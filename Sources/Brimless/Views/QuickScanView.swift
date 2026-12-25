@@ -2,6 +2,7 @@ import AppKit
 import SwiftUI
 
 struct QuickScanView: View {
+    let appSettings: AppSettingsService
     let quickScan: QuickScanService
     let memoryService: MemoryService
     let appScanner: AppScannerService
@@ -15,7 +16,7 @@ struct QuickScanView: View {
     @ViewState private var showAllJunkPreview = false
 
     private var snap: MemorySnapshot { memoryService.snapshot }
-    private var unusedApps: [InstalledApp] { appScanner.unusedApps(olderThanDays: 30) }
+    private var unusedApps: [InstalledApp] { appScanner.unusedApps(olderThanDays: appSettings.unusedAppDays) }
 
     private var memoryTint: Color {
         switch snap.pressure {
@@ -126,7 +127,8 @@ struct QuickScanView: View {
                         memoryService: memoryService,
                         appScanner: appScanner,
                         junkCleaner: junkCleaner,
-                        actionHUD: actionHUD
+                        actionHUD: actionHUD,
+                        unusedAppDays: appSettings.unusedAppDays
                     )
                 }
             }
@@ -214,7 +216,7 @@ struct QuickScanView: View {
                         .font(.system(size: 18, weight: .semibold))
                         .tracking(-0.2)
 
-                    Text("Safely reviews memory pressure, temporary app caches, outdated apps, and apps not opened in 30+ days. Personal history, logins, and system files are never touched.")
+                    Text("Safely reviews memory pressure, temporary app caches, outdated apps, and apps not opened in \(appSettings.unusedAppDays)+ days. Personal history, logins, and system files are never touched.")
                         .font(.system(size: 12.5))
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
@@ -828,7 +830,7 @@ struct QuickScanView: View {
                             .font(.system(size: 13.5, weight: .semibold))
                         Text(stale.isEmpty
                             ? "All installed third-party apps have been opened recently"
-                            : "Not opened in 30+ days — check any app you'd like to move to Trash")
+                            : "Not opened in \(appSettings.unusedAppDays)+ days — check any app you'd like to move to Trash")
                             .font(.system(size: 11.5))
                             .foregroundStyle(.secondary)
                     }
@@ -868,7 +870,7 @@ struct QuickScanView: View {
                     HairlineDivider()
                     VStack(spacing: 0) {
                         if stale.isEmpty {
-                            Text("No unused third-party apps older than 30 days were detected.")
+                            Text("No unused third-party apps older than \(appSettings.unusedAppDays) days were detected.")
                                 .font(.system(size: 12))
                                 .foregroundStyle(.secondary)
                                 .frame(maxWidth: .infinity)

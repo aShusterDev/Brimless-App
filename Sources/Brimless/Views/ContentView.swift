@@ -7,6 +7,11 @@ enum SidebarDestination: String, CaseIterable, Identifiable {
     case applications = "Applications"
     case softwareUpdater = "Software Updater"
     case junk = "System Junk"
+    case settings = "Settings"
+
+    static var mainNavItems: [SidebarDestination] {
+        [.quickScan, .memory, .applications, .softwareUpdater, .junk]
+    }
 
     var id: String { rawValue }
 
@@ -17,6 +22,7 @@ enum SidebarDestination: String, CaseIterable, Identifiable {
         case .applications: return "square.grid.2x2"
         case .softwareUpdater: return "arrow.down.app"
         case .junk: return "sparkles"
+        case .settings: return "gearshape.fill"
         }
     }
 }
@@ -35,6 +41,7 @@ private struct AnimatedSidebarActionPill: View {
     let accent: Accent
     let isCollapsed: Bool
     let showDot: Bool
+    var isSelected: Bool = false
     let helpText: String
     let action: () -> Void
 
@@ -42,6 +49,7 @@ private struct AnimatedSidebarActionPill: View {
     @ViewState private var isPressed = false
 
     private var iconColor: Color {
+        if isSelected { return BrimTheme.accentText }
         switch accent {
         case .neutral: return isHovered ? .primary : .secondary
         case .mint: return isHovered ? BrimTheme.ice : BrimTheme.accentText
@@ -50,6 +58,7 @@ private struct AnimatedSidebarActionPill: View {
     }
 
     private var textColor: Color {
+        if isSelected { return .primary }
         switch accent {
         case .neutral: return isHovered ? .primary : .secondary
         case .mint: return isHovered ? BrimTheme.mint : BrimTheme.accentText
@@ -58,6 +67,7 @@ private struct AnimatedSidebarActionPill: View {
     }
 
     private var fillColor: Color {
+        if isSelected { return BrimTheme.mint.opacity(0.18) }
         switch accent {
         case .neutral: return Color.primary.opacity(isHovered ? 0.10 : 0.055)
         case .mint: return BrimTheme.mint.opacity(isHovered ? 0.22 : 0.13)
@@ -66,6 +76,7 @@ private struct AnimatedSidebarActionPill: View {
     }
 
     private var borderColor: Color {
+        if isSelected { return BrimTheme.mint.opacity(0.38) }
         switch accent {
         case .neutral: return Color.white.opacity(isHovered ? 0.22 : 0.10)
         case .mint: return BrimTheme.mint.opacity(isHovered ? 0.45 : 0.26)
@@ -90,7 +101,9 @@ private struct AnimatedSidebarActionPill: View {
     }
 
     private var iconRotation: Double {
-        (isHovered && accent == .mint) ? -10 : 0
+        if isHovered && accent == .mint { return -10 }
+        if isHovered && icon == "gearshape.fill" { return 30 }
+        return 0
     }
 
     private var collapsedContent: some View {
@@ -180,6 +193,7 @@ private struct AnimatedSidebarActionPill: View {
 }
 
 struct ContentView: View {
+    let appSettings: AppSettingsService
     let quickScanService: QuickScanService
     let memoryService: MemoryService
     let appScanner: AppScannerService
@@ -264,6 +278,23 @@ struct ContentView: View {
                 userCollapsedSidebar.toggle()
             }
         }
+        .onReceive(NotificationCenter.default.publisher(for: .brimlessNavigate)) { note in
+            guard let raw = note.userInfo?["destination"] as? String,
+                  let dest = SidebarDestination(rawValue: raw) else { return }
+            withAnimation(BrimTheme.smoothSpring) {
+                selection = dest
+            }
+            if dest == .quickScan, (note.userInfo?["autoStartScan"] as? Bool) == true {
+                Task {
+                    await quickScanService.runScan(
+                        memoryService: memoryService,
+                        appScanner: appScanner,
+                        softwareUpdater: softwareUpdater,
+                        junkCleaner: junkCleaner
+                    )
+                }
+            }
+        }
     }
 
     private var sidebar: some View {
@@ -303,17 +334,17 @@ struct ContentView: View {
             }
 
             // Navigation items
-            VStack(spacing: 5) {
-                ForEach(SidebarDestination.allCases) { item in
+            VStack(spacing: 4) {
+                ForEach(SidebarDestination.mainNavItems) { item in
                     sidebarItem(item)
                 }
             }
             .padding(.horizontal, isCollapsed ? 8 : 10)
 
-            Spacer(minLength: 12)
+            Spacer(minLength: 10)
 
-            // Bottom Action Pills Stack (Update + Submit Feedback + Buy Me a Coffee)
-            VStack(spacing: 6) {
+            // Bottom Action Pills Stack (Update + Submit Feedback + Buy Me a Coffee + Settings)
+            VStack(spacing: 5.5) {
                 if let update = updateService.availableUpdate {
                     AnimatedSidebarActionPill(
                         title: "Update v\(update.version)",
@@ -384,9 +415,24 @@ struct ContentView: View {
                 ) {
                     NSWorkspace.shared.open(UpdateService.buyMeACoffeeURL)
                 }
+
+                AnimatedSidebarActionPill(
+                    title: "Settings",
+                    icon: "gearshape.fill",
+                    trailingIcon: "chevron.right",
+                    accent: .neutral,
+                    isCollapsed: isCollapsed,
+                    showDot: false,
+                    isSelected: selection == .settings,
+                    helpText: "Settings (⌘,)"
+                ) {
+                    withAnimation(BrimTheme.smoothSpring) {
+                        selection = .settings
+                    }
+                }
             }
             .padding(.horizontal, isCollapsed ? 8 : 12)
-            .padding(.bottom, 12)
+            .padding(.bottom, 10)
 
             if !isCollapsed {
                 HairlineDivider()
@@ -597,6 +643,8 @@ struct ContentView: View {
                     background: BrimTheme.mint.opacity(isSelected ? 0.30 : 0.18)
                 )
             }
+        case .settings:
+            EmptyView()
         }
     }
 
@@ -658,6 +706,8 @@ struct ContentView: View {
                     .foregroundStyle(isSelected ? BrimTheme.accentText : .secondary)
                     .monospacedDigit()
             }
+        case .settings:
+            EmptyView()
         }
     }
 
@@ -666,6 +716,7 @@ struct ContentView: View {
         switch selection {
         case .quickScan:
             QuickScanView(
+                appSettings: appSettings,
                 quickScan: quickScanService,
                 memoryService: memoryService,
                 appScanner: appScanner,
@@ -688,10 +739,17 @@ struct ContentView: View {
             SoftwareUpdaterView(updater: softwareUpdater, appScanner: appScanner, actionHUD: actionHUD)
         case .junk:
             JunkCleanerView(cleaner: junkCleaner, actionHUD: actionHUD)
+        case .settings:
+            SettingsView(
+                settings: appSettings,
+                updateService: updateService,
+                memoryService: memoryService
+            )
         }
     }
 }
 
 extension Notification.Name {
     static let toggleBrimlessSidebar = Notification.Name("com.brimless.toggleSidebar")
+    static let brimlessNavigate = Notification.Name("com.brimless.navigate")
 }

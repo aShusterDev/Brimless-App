@@ -1,0 +1,356 @@
+import SwiftUI
+
+struct SettingsView: View {
+    @Bindable var settings: AppSettingsService
+    @Bindable var updateService: UpdateService
+    let memoryService: MemoryService
+
+    @Environment(HolidayController.self) private var holiday
+
+    private var snap: MemorySnapshot { memoryService.snapshot }
+
+    private var pressureColor: Color {
+        switch snap.pressure {
+        case .normal: return BrimTheme.mint
+        case .warning: return Color.orange
+        case .critical: return Color.red
+        }
+    }
+
+    var body: some View {
+        BrimAmbientCanvas(includeBackdrop: false) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 20) {
+                    header
+                    menuBarCard
+                    generalCard
+                }
+                .padding(26)
+                .animation(BrimTheme.smoothSpring, value: settings.displayStyle)
+                .animation(BrimTheme.smoothSpring, value: settings.pressureColorAlert)
+                .animation(BrimTheme.smoothSpring, value: settings.launchAtLoginError)
+            }
+        }
+        .onAppear {
+            settings.refreshLaunchAtLoginStatus()
+        }
+    }
+
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("Settings")
+                .font(.system(size: 25, weight: .semibold))
+                .tracking(-0.45)
+            Text("Customize the macOS menu bar widget, quick actions, and app behavior.")
+                .font(.system(size: 13))
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    // MARK: - Menu Bar Card
+
+    private var menuBarCard: some View {
+        SubtleCard(padding: 20, accentGlow: true, glowTint: BrimTheme.mint) {
+            VStack(alignment: .leading, spacing: 16) {
+                HStack(spacing: 10) {
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                            .fill(BrimTheme.mint.opacity(0.14))
+                            .frame(width: 30, height: 30)
+                        Image(systemName: "menubar.rectangle")
+                            .font(.system(size: 13.5, weight: .semibold))
+                            .foregroundStyle(BrimTheme.accentText)
+                    }
+                    VStack(alignment: .leading, spacing: 1.5) {
+                        Text("Menu Bar")
+                            .font(.system(size: 14.5, weight: .semibold))
+                        Text("Live preview of what appears at the top of your Mac screen")
+                            .font(.system(size: 11.5))
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                }
+
+                // Live miniature macOS Menu Bar preview strip
+                liveMenuBarPreview
+
+                // 4 Display Mode Tiles
+                LazyVGrid(
+                    columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)],
+                    spacing: 10
+                ) {
+                    ForEach(MenuBarDisplayStyle.allCases) { style in
+                        displayStyleTile(style)
+                    }
+                }
+
+                HairlineDivider()
+
+                VStack(spacing: 12) {
+                    toggleRow(
+                        title: "Pressure Color Alert",
+                        subtitle: "Tint the menu bar readout orange above 80% or red above 90% RAM",
+                        isOn: $settings.pressureColorAlert
+                    )
+
+                    HairlineDivider()
+
+                    toggleRow(
+                        title: "One-Click Quick Scan",
+                        subtitle: "Show a Quick Scan button in the menu bar that opens Brimless and scans immediately",
+                        isOn: $settings.showQuickScanButton
+                    )
+
+                    HairlineDivider()
+
+                    toggleRow(
+                        title: "Top 3 Memory Apps",
+                        subtitle: "Show your top 3 active apps inside the menu bar with hover-to-quit",
+                        isOn: $settings.showTopApps
+                    )
+
+                    HairlineDivider()
+
+                    toggleRow(
+                        title: "Junk & Update Badges",
+                        subtitle: "Show quick-jump pills for System Junk size and available app updates",
+                        isOn: $settings.showHealthBadges
+                    )
+                }
+            }
+        }
+    }
+
+    private var liveMenuBarPreview: some View {
+        let shouldAlertColor = settings.pressureColorAlert && snap.pressure != .normal
+        let labelTint: Color = shouldAlertColor ? pressureColor : .primary
+
+        return HStack(spacing: 10) {
+            HStack(spacing: 10) {
+                Image(systemName: "apple.logo")
+                    .font(.system(size: 11, weight: .semibold))
+                Text("Brimless")
+                    .font(.system(size: 11, weight: .semibold))
+                Text("File")
+                    .font(.system(size: 11))
+                    .foregroundStyle(.tertiary)
+                Text("View")
+                    .font(.system(size: 11))
+                    .foregroundStyle(.tertiary)
+            }
+
+            Spacer()
+
+            // Highlighted live Brimless status item
+            HStack(spacing: 5) {
+                BrimlessMenuBarIcon()
+                    .foregroundStyle(labelTint)
+
+                switch settings.displayStyle {
+                case .percent:
+                    Text("\(snap.usagePercent)%")
+                        .font(.system(size: 11.5, weight: .semibold))
+                        .foregroundStyle(labelTint)
+                        .monospacedDigit()
+                case .free:
+                    Text(ByteFormat.compactShort(snap.availableBytes))
+                        .font(.system(size: 11.5, weight: .semibold))
+                        .foregroundStyle(labelTint)
+                        .monospacedDigit()
+                case .dot:
+                    Circle()
+                        .fill(pressureColor)
+                        .frame(width: 6.5, height: 6.5)
+                case .iconOnly:
+                    EmptyView()
+                }
+            }
+            .padding(.horizontal, 8)
+            .padding(.vertical, 3.5)
+            .background(
+                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                    .fill(BrimTheme.mint.opacity(0.14))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                    .strokeBorder(BrimTheme.mint.opacity(0.32), lineWidth: 1)
+            )
+
+            Text(Date.now.formatted(date: .omitted, time: .shortened))
+                .font(.system(size: 11))
+                .foregroundStyle(.secondary)
+                .monospacedDigit()
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .background(
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .fill(Color.primary.opacity(0.055))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .strokeBorder(Color.white.opacity(0.09), lineWidth: 1)
+        )
+    }
+
+    private func displayStyleTile(_ style: MenuBarDisplayStyle) -> some View {
+        let isSelected = settings.displayStyle == style
+        return Button {
+            withAnimation(BrimTheme.snappySpring) {
+                settings.displayStyle = style
+            }
+        } label: {
+            HStack(spacing: 8) {
+                Image(systemName: style.systemImage)
+                    .font(.system(size: 11.5, weight: .semibold))
+                    .foregroundStyle(isSelected ? BrimTheme.accentText : .secondary)
+                    .frame(width: 16)
+                Text(style.title)
+                    .font(.system(size: 12, weight: isSelected ? .semibold : .medium))
+                    .foregroundStyle(isSelected ? .primary : .secondary)
+                Spacer()
+                if isSelected {
+                    Image(systemName: "checkmark.circle.fill")
+                        .font(.system(size: 12.5))
+                        .foregroundStyle(BrimTheme.mint)
+                }
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 9.5)
+            .background(
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .fill(isSelected ? BrimTheme.mint.opacity(0.15) : Color.primary.opacity(0.04))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .strokeBorder(
+                        isSelected ? BrimTheme.mint.opacity(0.40) : Color.white.opacity(0.08),
+                        lineWidth: 1
+                    )
+            )
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    // MARK: - General & Quick Scan Card
+
+    private var generalCard: some View {
+        SubtleCard(padding: 20, accentGlow: false) {
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(spacing: 10) {
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                            .fill(BrimTheme.cyan.opacity(0.14))
+                            .frame(width: 30, height: 30)
+                        Image(systemName: "slider.horizontal.3")
+                            .font(.system(size: 13.5, weight: .semibold))
+                            .foregroundStyle(BrimTheme.cyan)
+                    }
+                    VStack(alignment: .leading, spacing: 1.5) {
+                        Text("General & Quick Scan")
+                            .font(.system(size: 14.5, weight: .semibold))
+                        Text("Startup behavior, background update checks, and scan preferences")
+                            .font(.system(size: 11.5))
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                }
+
+                HairlineDivider()
+
+                VStack(alignment: .leading, spacing: 6) {
+                    toggleRow(
+                        title: "Launch at Login",
+                        subtitle: "Start Brimless quietly in your menu bar when your Mac boots",
+                        isOn: Binding(
+                            get: { settings.launchAtLogin },
+                            set: { settings.setLaunchAtLogin($0) }
+                        )
+                    )
+                    if let err = settings.launchAtLoginError {
+                        Text(err)
+                            .font(.system(size: 11))
+                            .foregroundStyle(.orange)
+                    }
+                }
+
+                HairlineDivider()
+
+                toggleRow(
+                    title: "Automatic Updates",
+                    subtitle: "Check GitHub for new Brimless releases every 15 minutes while open",
+                    isOn: $updateService.automaticUpdatesEnabled
+                )
+
+                HairlineDivider()
+
+                HStack(spacing: 12) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Unused App Threshold")
+                            .font(.system(size: 12.5, weight: .semibold))
+                        Text("Suggest apps in Quick Scan that haven't been opened recently")
+                            .font(.system(size: 11))
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    HStack(spacing: 4) {
+                        ForEach([30, 60, 90], id: \.self) { days in
+                            let active = settings.unusedAppDays == days
+                            Button {
+                                withAnimation(BrimTheme.snappySpring) {
+                                    settings.unusedAppDays = days
+                                }
+                            } label: {
+                                Text("\(days)d")
+                                    .font(.system(size: 11.5, weight: active ? .semibold : .medium))
+                                    .foregroundStyle(active ? BrimTheme.accentText : .secondary)
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 5)
+                                    .background(
+                                        RoundedRectangle(cornerRadius: 7, style: .continuous)
+                                            .fill(active ? BrimTheme.mint.opacity(0.18) : Color.primary.opacity(0.05))
+                                    )
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: 7, style: .continuous)
+                                            .strokeBorder(active ? BrimTheme.mint.opacity(0.40) : Color.clear, lineWidth: 1)
+                                    )
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                }
+
+                if holiday.isHolidayActive {
+                    HairlineDivider()
+                    toggleRow(
+                        title: "Holiday Snowfall",
+                        subtitle: "Gentle festive snow inside Brimless through January 15",
+                        isOn: Binding(
+                            get: { holiday.isSnowEnabled },
+                            set: { _ in holiday.toggleSnow() }
+                        )
+                    )
+                }
+            }
+        }
+    }
+
+    private func toggleRow(title: String, subtitle: String, isOn: Binding<Bool>) -> some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(.system(size: 12.5, weight: .semibold))
+                Text(subtitle)
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+            Toggle("", isOn: isOn)
+                .labelsHidden()
+                .toggleStyle(.switch)
+                .controlSize(.small)
+                .tint(BrimTheme.mint)
+        }
+    }
+}

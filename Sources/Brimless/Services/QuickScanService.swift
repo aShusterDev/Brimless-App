@@ -149,10 +149,11 @@ final class QuickScanService {
         memoryService: MemoryService,
         appScanner: AppScannerService,
         junkCleaner: JunkCleanerService,
-        actionHUD: ActionHUDService
+        actionHUD: ActionHUDService,
+        unusedAppDays: Int = 30
     ) async {
         guard !isCleaning else { return }
-        let appsToRemove = appScanner.unusedApps(olderThanDays: 30).filter { selectedUnusedAppIDs.contains($0.id) }
+        let appsToRemove = appScanner.unusedApps(olderThanDays: unusedAppDays).filter { selectedUnusedAppIDs.contains($0.id) }
         let hasJunk = junkCleaner.totalSelectedCount > 0
         guard includeMemoryFlush || hasJunk || !appsToRemove.isEmpty else { return }
 

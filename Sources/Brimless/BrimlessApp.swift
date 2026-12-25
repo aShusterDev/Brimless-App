@@ -27,6 +27,7 @@ struct BrimlessApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @Environment(\.openWindow) private var openWindow
 
+    @ViewState private var appSettings = AppSettingsService()
     @ViewState private var quickScanService = QuickScanService()
     @ViewState private var memoryService = MemoryService()
     @ViewState private var appScanner = AppScannerService()
@@ -39,6 +40,7 @@ struct BrimlessApp: App {
     var body: some Scene {
         Window("Brimless", id: "main") {
             ContentView(
+                appSettings: appSettings,
                 quickScanService: quickScanService,
                 memoryService: memoryService,
                 appScanner: appScanner,
@@ -65,6 +67,19 @@ struct BrimlessApp: App {
                 }
             }
 
+            CommandGroup(replacing: .appSettings) {
+                Button("Settings…") {
+                    openWindow(id: "main")
+                    NSApp.activate(ignoringOtherApps: true)
+                    NotificationCenter.default.post(
+                        name: .brimlessNavigate,
+                        object: nil,
+                        userInfo: ["destination": SidebarDestination.settings.rawValue]
+                    )
+                }
+                .keyboardShortcut(",", modifiers: .command)
+            }
+
             CommandGroup(after: .sidebar) {
                 Button("Toggle Sidebar") {
                     NotificationCenter.default.post(name: .toggleBrimlessSidebar, object: nil)
@@ -89,16 +104,48 @@ struct BrimlessApp: App {
 
         MenuBarExtra {
             MenuBarContentView(
+                settings: appSettings,
                 memoryService: memoryService,
+                softwareUpdater: softwareUpdater,
+                junkCleaner: junkCleaner,
                 updateService: updateService
             )
         } label: {
-            HStack(spacing: 4) {
-                BrimlessMenuBarIcon()
-                Text("\(memoryService.snapshot.usagePercent)%")
-                    .monospacedDigit()
-            }
+            menuBarLabel
         }
         .menuBarExtraStyle(.window)
+    }
+
+    @ViewBuilder
+    private var menuBarLabel: some View {
+        let snap = memoryService.snapshot
+        let pressureColor: Color = {
+            switch snap.pressure {
+            case .normal: return BrimTheme.mint
+            case .warning: return Color.orange
+            case .critical: return Color.red
+            }
+        }()
+        let tintAlert = appSettings.pressureColorAlert && snap.pressure != .normal
+
+        HStack(spacing: 4) {
+            BrimlessMenuBarIcon()
+            switch appSettings.displayStyle {
+            case .percent:
+                Text("\(snap.usagePercent)%")
+                    .monospacedDigit()
+                    .foregroundStyle(tintAlert ? pressureColor : .primary)
+            case .free:
+                Text(ByteFormat.compactShort(snap.availableBytes))
+                    .monospacedDigit()
+                    .foregroundStyle(tintAlert ? pressureColor : .primary)
+            case .dot:
+                Image(systemName: "circle.fill")
+                    .font(.system(size: 6))
+                    .foregroundStyle(pressureColor)
+            case .iconOnly:
+                EmptyView()
+            }
+        }
     }
 }

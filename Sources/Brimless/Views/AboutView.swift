@@ -1,12 +1,45 @@
 import AppKit
 import SwiftUI
 
+/// Configures About Brimless to sit completely flush (no close/minimize/zoom traffic lights,
+/// draggable anywhere by background, matching the Software Update popup).
+private struct FlushAboutWindowConfigurator: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSView {
+        let view = NSView()
+        DispatchQueue.main.async {
+            configure(view.window)
+        }
+        return view
+    }
+
+    func updateNSView(_ nsView: NSView, context: Context) {
+        DispatchQueue.main.async {
+            configure(nsView.window)
+        }
+    }
+
+    private func configure(_ window: NSWindow?) {
+        guard let window else { return }
+        window.titleVisibility = .hidden
+        window.titlebarAppearsTransparent = true
+        window.styleMask.insert(.fullSizeContentView)
+        window.isMovableByWindowBackground = true
+        window.isOpaque = false
+        window.backgroundColor = .clear
+
+        window.standardWindowButton(.closeButton)?.isHidden = true
+        window.standardWindowButton(.miniaturizeButton)?.isHidden = true
+        window.standardWindowButton(.zoomButton)?.isHidden = true
+    }
+}
+
 struct AboutView: View {
     let updateService: UpdateService
     @Environment(\.openWindow) private var openWindow
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        VStack(spacing: 18) {
+        VStack(spacing: 16) {
             ZStack {
                 Circle()
                     .fill(
@@ -17,9 +50,9 @@ struct AboutView: View {
                             endRadius: 68
                         )
                     )
-                    .frame(width: 126, height: 126)
+                    .frame(width: 120, height: 120)
 
-                BrimlessLogoView(size: 84, showHolidayHat: true)
+                BrimlessLogoView(size: 82, showHolidayHat: true)
                     .shadow(color: BrimTheme.mint.opacity(0.22), radius: 14, y: 5)
             }
 
@@ -37,11 +70,12 @@ struct AboutView: View {
                     .monospacedDigit()
             }
 
-            Text("A clean, modern, minimalist macOS utility to flush memory, uninstall apps cleanly, and keep your Mac free of bloat.")
+            Text("A lightweight macOS utility to flush memory, uninstall apps cleanly, and keep your Mac clutter-free.")
                 .font(.system(size: 12.5))
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
-                .frame(maxWidth: 290)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, 8)
 
             HStack(spacing: 10) {
                 Label(SystemInfo.chipName, systemImage: "cpu")
@@ -52,9 +86,32 @@ struct AboutView: View {
             .foregroundStyle(.tertiary)
 
             HairlineDivider()
-                .padding(.horizontal, 8)
 
             HStack(spacing: 10) {
+                Button {
+                    NSWorkspace.shared.open(UpdateService.repoPageURL)
+                } label: {
+                    Text("GitHub")
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(.secondary)
+                }
+                .buttonStyle(.plain)
+
+                Spacer()
+
+                Button {
+                    dismiss()
+                } label: {
+                    Text("Close")
+                        .font(.system(size: 12.5, weight: .medium))
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 7.5)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .keyboardShortcut(.cancelAction)
+
                 Button {
                     openWindow(id: "updates")
                     NSApp.activate(ignoringOtherApps: true)
@@ -71,29 +128,22 @@ struct AboutView: View {
                     .fixedSize()
                 }
                 .buttonStyle(BrimPrimaryButtonStyle())
-
-                Button("GitHub") {
-                    NSWorkspace.shared.open(UpdateService.repoPageURL)
-                }
-                .font(.system(size: 12.5, weight: .medium))
-                .foregroundStyle(.secondary)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 7)
-                .background(
-                    RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .fill(Color.primary.opacity(0.06))
-                )
-                .buttonStyle(.plain)
             }
 
             Text("MIT License · Open Source")
                 .font(.system(size: 10.5))
                 .foregroundStyle(.quaternary)
         }
-        .padding(26)
-        .frame(width: 360)
+        .padding(.horizontal, 26)
+        .padding(.vertical, 24)
+        .frame(width: 396)
+        .fixedSize(horizontal: false, vertical: true)
         .background(
-            BrimAmbientCanvas { Color.clear }
+            ZStack {
+                BrimAmbientCanvas { Color.clear }
+                FlushAboutWindowConfigurator()
+            }
         )
+        .ignoresSafeArea(.container, edges: .top)
     }
 }

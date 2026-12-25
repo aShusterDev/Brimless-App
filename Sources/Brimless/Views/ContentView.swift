@@ -19,6 +19,164 @@ enum SidebarDestination: String, CaseIterable, Identifiable {
     }
 }
 
+/// Interactive hover-animated sidebar action pill (matches the tactile feel of the snowflake toggle).
+private struct AnimatedSidebarActionPill: View {
+    enum Accent {
+        case neutral
+        case mint
+        case amber
+    }
+
+    let title: String
+    let icon: String
+    let trailingIcon: String
+    let accent: Accent
+    let isCollapsed: Bool
+    let showDot: Bool
+    let helpText: String
+    let action: () -> Void
+
+    @ViewState private var isHovered = false
+    @ViewState private var isPressed = false
+
+    private var iconColor: Color {
+        switch accent {
+        case .neutral: return isHovered ? .primary : .secondary
+        case .mint: return isHovered ? BrimTheme.ice : BrimTheme.accentText
+        case .amber: return isHovered ? BrimTheme.amber : BrimTheme.amberText
+        }
+    }
+
+    private var textColor: Color {
+        switch accent {
+        case .neutral: return isHovered ? .primary : .secondary
+        case .mint: return isHovered ? BrimTheme.mint : BrimTheme.accentText
+        case .amber: return BrimTheme.amberText
+        }
+    }
+
+    private var fillColor: Color {
+        switch accent {
+        case .neutral: return Color.primary.opacity(isHovered ? 0.10 : 0.055)
+        case .mint: return BrimTheme.mint.opacity(isHovered ? 0.22 : 0.13)
+        case .amber: return BrimTheme.amber.opacity(isHovered ? 0.24 : 0.16)
+        }
+    }
+
+    private var borderColor: Color {
+        switch accent {
+        case .neutral: return Color.white.opacity(isHovered ? 0.22 : 0.10)
+        case .mint: return BrimTheme.mint.opacity(isHovered ? 0.45 : 0.26)
+        case .amber: return BrimTheme.amber.opacity(isHovered ? 0.50 : 0.32)
+        }
+    }
+
+    private var glowColor: Color {
+        switch accent {
+        case .neutral: return Color.white
+        case .mint: return BrimTheme.mint
+        case .amber: return BrimTheme.amber
+        }
+    }
+
+    private var trailingColor: Color {
+        switch accent {
+        case .mint: return BrimTheme.mint
+        case .amber: return BrimTheme.amberText
+        case .neutral: return isHovered ? .secondary : Color.secondary.opacity(0.6)
+        }
+    }
+
+    private var iconRotation: Double {
+        (isHovered && accent == .mint) ? -10 : 0
+    }
+
+    private var collapsedContent: some View {
+        ZStack(alignment: .topTrailing) {
+            Image(systemName: icon)
+                .font(.system(size: 13.5, weight: accent == .neutral ? .medium : .semibold))
+                .foregroundStyle(iconColor)
+                .rotationEffect(.degrees(iconRotation))
+                .scaleEffect(isHovered ? 1.10 : 1.0)
+                .frame(width: 44, height: 32)
+
+            if showDot {
+                Circle()
+                    .fill(BrimTheme.amber)
+                    .frame(width: 6, height: 6)
+                    .offset(x: -6, y: 5)
+            }
+        }
+    }
+
+    private var expandedContent: some View {
+        let isArrow = trailingIcon == "arrow.up.right"
+        let isHeart = trailingIcon == "heart.fill"
+        return HStack(spacing: 7) {
+            if showDot {
+                Circle()
+                    .fill(BrimTheme.amber)
+                    .frame(width: 7, height: 7)
+                    .scaleEffect(isHovered ? 1.18 : 1.0)
+            } else {
+                Image(systemName: icon)
+                    .font(.system(size: 11.5, weight: .medium))
+                    .foregroundStyle(iconColor)
+                    .rotationEffect(.degrees(iconRotation))
+                    .scaleEffect(isHovered ? 1.10 : 1.0)
+            }
+
+            Text(title)
+                .font(.system(size: 11.5, weight: accent == .neutral ? .medium : .semibold))
+                .foregroundStyle(textColor)
+
+            Spacer()
+
+            Image(systemName: trailingIcon)
+                .font(.system(size: 9.5, weight: .semibold))
+                .foregroundStyle(trailingColor)
+                .scaleEffect(isHovered && isHeart ? 1.22 : 1.0)
+                .offset(x: isHovered && isArrow ? 1.5 : 0, y: isHovered && isArrow ? -1.5 : 0)
+        }
+        .padding(.horizontal, 11)
+        .padding(.vertical, 7)
+    }
+
+    var body: some View {
+        let glowOpacity: Double = isHovered ? (accent == .neutral ? 0.08 : 0.22) : 0
+        Button(action: action) {
+            Group {
+                if isCollapsed {
+                    collapsedContent
+                } else {
+                    expandedContent
+                }
+            }
+            .background(
+                RoundedRectangle(cornerRadius: 9, style: .continuous)
+                    .fill(fillColor)
+                    .shadow(color: glowColor.opacity(glowOpacity), radius: isHovered ? 8 : 0, y: 2)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 9, style: .continuous)
+                    .strokeBorder(borderColor, lineWidth: 1)
+            )
+            .scaleEffect(isPressed ? 0.96 : (isHovered ? 1.02 : 1.0))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(helpText)
+        .animation(BrimTheme.snappySpring, value: isHovered)
+        .animation(BrimTheme.snappySpring, value: isPressed)
+        .onHover { isHovered = $0 }
+        .simultaneousGesture(
+            DragGesture(minimumDistance: 0)
+                .onChanged { _ in isPressed = true }
+                .onEnded { _ in isPressed = false }
+        )
+    }
+}
+
 struct ContentView: View {
     let memoryService: MemoryService
     let appScanner: AppScannerService
@@ -152,56 +310,18 @@ struct ContentView: View {
             // Bottom Action Pills Stack (Update + Submit Feedback + Buy Me a Coffee)
             VStack(spacing: 6) {
                 if let update = updateService.availableUpdate {
-                    Button {
+                    AnimatedSidebarActionPill(
+                        title: "Update v\(update.version)",
+                        icon: "arrow.down.circle.fill",
+                        trailingIcon: "arrow.up.right",
+                        accent: .amber,
+                        isCollapsed: isCollapsed,
+                        showDot: true,
+                        helpText: "Update Brimless to v\(update.version)"
+                    ) {
                         openWindow(id: "updates")
                         NSApp.activate(ignoringOtherApps: true)
-                    } label: {
-                        if isCollapsed {
-                            ZStack(alignment: .topTrailing) {
-                                Image(systemName: "arrow.down.circle.fill")
-                                    .font(.system(size: 15, weight: .semibold))
-                                    .foregroundStyle(BrimTheme.amber)
-                                    .frame(width: 44, height: 34)
-                                Circle()
-                                    .fill(BrimTheme.amber)
-                                    .frame(width: 6, height: 6)
-                                    .offset(x: -6, y: 5)
-                            }
-                            .background(
-                                RoundedRectangle(cornerRadius: 9, style: .continuous)
-                                    .fill(BrimTheme.amber.opacity(0.16))
-                            )
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 9, style: .continuous)
-                                    .strokeBorder(BrimTheme.amber.opacity(0.32), lineWidth: 1)
-                            )
-                        } else {
-                            HStack(spacing: 7) {
-                                Circle()
-                                    .fill(BrimTheme.amber)
-                                    .frame(width: 7, height: 7)
-                                Text("Update v\(update.version)")
-                                    .font(.system(size: 11.5, weight: .semibold))
-                                    .foregroundStyle(BrimTheme.amberText)
-                                Spacer()
-                                Image(systemName: "arrow.up.right")
-                                    .font(.system(size: 10, weight: .semibold))
-                                    .foregroundStyle(BrimTheme.amberText)
-                            }
-                            .padding(.horizontal, 11)
-                            .padding(.vertical, 7.5)
-                            .background(
-                                RoundedRectangle(cornerRadius: 9, style: .continuous)
-                                    .fill(BrimTheme.amber.opacity(0.16))
-                            )
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 9, style: .continuous)
-                                    .strokeBorder(BrimTheme.amber.opacity(0.32), lineWidth: 1)
-                            )
-                        }
                     }
-                    .buttonStyle(.plain)
-                    .help("Update Brimless to v\(update.version)")
                     .transition(.move(edge: .bottom).combined(with: .opacity))
                 } else if let updatedVer = updateService.justUpdatedVersion {
                     Group {
@@ -236,95 +356,29 @@ struct ContentView: View {
                     .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
 
-                // Submit Feedback pill
-                Button {
+                AnimatedSidebarActionPill(
+                    title: "Submit Feedback",
+                    icon: "bubble.left.and.text.bubble.right",
+                    trailingIcon: "arrow.up.right",
+                    accent: .neutral,
+                    isCollapsed: isCollapsed,
+                    showDot: false,
+                    helpText: "Submit Feedback"
+                ) {
                     NSWorkspace.shared.open(UpdateService.feedbackURL)
-                } label: {
-                    if isCollapsed {
-                        Image(systemName: "bubble.left.and.text.bubble.right")
-                            .font(.system(size: 13.5, weight: .medium))
-                            .foregroundStyle(.secondary)
-                            .frame(width: 44, height: 32)
-                            .background(
-                                RoundedRectangle(cornerRadius: 9, style: .continuous)
-                                    .fill(Color.primary.opacity(0.055))
-                            )
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 9, style: .continuous)
-                                    .strokeBorder(Color.white.opacity(0.10), lineWidth: 1)
-                            )
-                    } else {
-                        HStack(spacing: 7) {
-                            Image(systemName: "bubble.left.and.text.bubble.right")
-                                .font(.system(size: 11, weight: .medium))
-                                .foregroundStyle(.secondary)
-                            Text("Submit Feedback")
-                                .font(.system(size: 11.5, weight: .medium))
-                                .foregroundStyle(.secondary)
-                            Spacer()
-                            Image(systemName: "arrow.up.right")
-                                .font(.system(size: 9.5, weight: .medium))
-                                .foregroundStyle(.tertiary)
-                        }
-                        .padding(.horizontal, 11)
-                        .padding(.vertical, 7)
-                        .background(
-                            RoundedRectangle(cornerRadius: 9, style: .continuous)
-                                .fill(Color.primary.opacity(0.055))
-                        )
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 9, style: .continuous)
-                                .strokeBorder(Color.white.opacity(0.10), lineWidth: 1)
-                        )
-                    }
                 }
-                .buttonStyle(.plain)
-                .help("Submit Feedback")
 
-                // Buy Me a Coffee pill
-                Button {
+                AnimatedSidebarActionPill(
+                    title: "Buy Me a Coffee",
+                    icon: "cup.and.saucer.fill",
+                    trailingIcon: "heart.fill",
+                    accent: .mint,
+                    isCollapsed: isCollapsed,
+                    showDot: false,
+                    helpText: "Buy Me a Coffee"
+                ) {
                     NSWorkspace.shared.open(UpdateService.buyMeACoffeeURL)
-                } label: {
-                    if isCollapsed {
-                        Image(systemName: "cup.and.saucer.fill")
-                            .font(.system(size: 13.5, weight: .medium))
-                            .foregroundStyle(BrimTheme.accentText)
-                            .frame(width: 44, height: 32)
-                            .background(
-                                RoundedRectangle(cornerRadius: 9, style: .continuous)
-                                    .fill(BrimTheme.mint.opacity(0.13))
-                            )
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 9, style: .continuous)
-                                    .strokeBorder(BrimTheme.mint.opacity(0.26), lineWidth: 1)
-                            )
-                    } else {
-                        HStack(spacing: 7) {
-                            Image(systemName: "cup.and.saucer.fill")
-                                .font(.system(size: 11, weight: .medium))
-                                .foregroundStyle(BrimTheme.accentText)
-                            Text("Buy Me a Coffee")
-                                .font(.system(size: 11.5, weight: .semibold))
-                                .foregroundStyle(BrimTheme.accentText)
-                            Spacer()
-                            Image(systemName: "heart.fill")
-                                .font(.system(size: 9, weight: .semibold))
-                                .foregroundStyle(BrimTheme.mint)
-                        }
-                        .padding(.horizontal, 11)
-                        .padding(.vertical, 7)
-                        .background(
-                            RoundedRectangle(cornerRadius: 9, style: .continuous)
-                                .fill(BrimTheme.mint.opacity(0.13))
-                        )
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 9, style: .continuous)
-                                .strokeBorder(BrimTheme.mint.opacity(0.26), lineWidth: 1)
-                        )
-                    }
                 }
-                .buttonStyle(.plain)
-                .help("Buy Me a Coffee")
             }
             .padding(.horizontal, isCollapsed ? 8 : 12)
             .padding(.bottom, 12)

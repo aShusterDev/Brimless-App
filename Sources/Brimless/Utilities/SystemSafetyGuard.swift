@@ -22,11 +22,9 @@ enum SystemSafetyGuard {
         "Library/Logs",
         "Library/HTTPStorages",
         "Library/WebKit",
-        "Library/Cookies",
         "Library/Application Scripts",
         "Library/LaunchAgents",
-        "Library/Developer/Xcode/DerivedData",
-        ".Trash"
+        "Library/Developer/Xcode/DerivedData"
     ].map { "\(homePath)/\($0)" }
 
     /// Protected system / Apple prefixes and sensitive directory names that must never be touched.

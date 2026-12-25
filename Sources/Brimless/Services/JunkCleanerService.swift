@@ -5,7 +5,6 @@ enum JunkCategoryKind: String, CaseIterable, Identifiable, Sendable {
     case userCaches = "App Caches"
     case userLogs = "Application Logs"
     case xcodeDerived = "Xcode Derived Data"
-    case trash = "Trash"
 
     var id: String { rawValue }
 
@@ -17,8 +16,6 @@ enum JunkCategoryKind: String, CaseIterable, Identifiable, Sendable {
             return "Diagnostic and crash logs in ~/Library/Logs"
         case .xcodeDerived:
             return "Re-buildable Xcode build intermediates"
-        case .trash:
-            return "Items waiting in your macOS Trash"
         }
     }
 
@@ -27,7 +24,6 @@ enum JunkCategoryKind: String, CaseIterable, Identifiable, Sendable {
         case .userCaches: return "archivebox"
         case .userLogs: return "doc.text"
         case .xcodeDerived: return "hammer"
-        case .trash: return "trash"
         }
     }
 }
@@ -121,16 +117,11 @@ final class JunkCleanerService {
             var removed = 0
 
             for item in selectedItems {
-                guard fm.fileExists(atPath: item.url.path) else { continue }
+                guard fm.fileExists(atPath: item.url.path),
+                      SystemSafetyGuard.isSafeToTrash(item.url) else { continue }
                 do {
-                    if item.category == .trash {
-                        guard SystemSafetyGuard.isSafeToPermanentlyEmptyFromTrash(item.url) else { continue }
-                        try fm.removeItem(at: item.url)
-                    } else {
-                        guard SystemSafetyGuard.isSafeToTrash(item.url) else { continue }
-                        var outURL: NSURL?
-                        try fm.trashItem(at: item.url, resultingItemURL: &outURL)
-                    }
+                    var outURL: NSURL?
+                    try fm.trashItem(at: item.url, resultingItemURL: &outURL)
                     reclaimed += item.sizeBytes
                     removed += 1
                 } catch {
@@ -180,13 +171,6 @@ final class JunkCleanerService {
             if !derivedItems.isEmpty {
                 result.append(JunkCategoryGroup(kind: .xcodeDerived, items: derivedItems))
             }
-        }
-
-        // 4. Trash
-        let trashURL = home.appendingPathComponent(".Trash")
-        let trashItems = scanDirectory(trashURL, category: .trash, defaultSelected: false)
-        if !trashItems.isEmpty {
-            result.append(JunkCategoryGroup(kind: .trash, items: trashItems))
         }
 
         return result

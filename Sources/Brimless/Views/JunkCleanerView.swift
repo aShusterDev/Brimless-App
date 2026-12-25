@@ -7,58 +7,62 @@ struct JunkCleanerView: View {
     @ViewState private var showCleanConfirmation = false
 
     var body: some View {
-        VStack(spacing: 0) {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
-                    header
+        BrimAmbientCanvas {
+            VStack(spacing: 0) {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 20) {
+                        header
 
-                    if let cleaned = cleaner.lastCleanedBytes {
-                        StatusBanner(
-                            icon: "checkmark.circle.fill",
-                            text: "Cleaned \(cleaner.lastCleanedCount) item\(cleaner.lastCleanedCount == 1 ? "" : "s") and reclaimed \(ByteFormat.string(cleaned)).",
-                            tint: Color(red: 0.16, green: 0.67, blue: 0.50)
-                        )
-                    }
+                        if let cleaned = cleaner.lastCleanedBytes {
+                            StatusBanner(
+                                icon: "checkmark.circle.fill",
+                                text: "Moved \(cleaner.lastCleanedCount) item\(cleaner.lastCleanedCount == 1 ? "" : "s") (\(ByteFormat.string(cleaned))) safely to Trash.",
+                                tint: BrimTheme.accentText
+                            )
+                            .transition(.move(edge: .top).combined(with: .opacity))
+                        }
 
-                    if cleaner.isScanning {
-                        HStack {
-                            Spacer()
-                            ProgressView("Scanning caches, logs & Trash…")
-                                .controlSize(.small)
-                                .padding(.vertical, 48)
-                            Spacer()
-                        }
-                    } else if cleaner.groups.isEmpty {
-                        SubtleCard(padding: 36) {
-                            VStack(spacing: 8) {
-                                Image(systemName: "sparkles")
-                                    .font(.system(size: 28, weight: .light))
-                                    .foregroundStyle(.tertiary)
-                                Text("Everything Looks Clean")
-                                    .font(.system(size: 15, weight: .semibold))
-                                Text("No cleanable caches, logs, or Trash items were found.")
-                                    .font(.system(size: 12.5))
-                                    .foregroundStyle(.secondary)
+                        if cleaner.isScanning {
+                            HStack {
+                                Spacer()
+                                ProgressView("Scanning safe app caches & logs…")
+                                    .controlSize(.small)
+                                    .tint(BrimTheme.mint)
+                                    .padding(.vertical, 48)
+                                Spacer()
                             }
-                            .frame(maxWidth: .infinity)
-                        }
-                    } else {
-                        VStack(spacing: 12) {
-                            ForEach(cleaner.groups) { group in
-                                categoryCard(group)
+                        } else if cleaner.groups.isEmpty {
+                            SubtleCard(padding: 38, accentGlow: true) {
+                                VStack(spacing: 9) {
+                                    Image(systemName: "sparkles")
+                                        .font(.system(size: 30, weight: .light))
+                                        .foregroundStyle(BrimTheme.mintGradient)
+                                    Text("Everything Looks Clean")
+                                        .font(.system(size: 15.5, weight: .semibold))
+                                    Text("No cleanable third-party caches or logs were found.")
+                                        .font(.system(size: 12.5))
+                                        .foregroundStyle(.secondary)
+                                }
+                                .frame(maxWidth: .infinity)
+                            }
+                        } else {
+                            VStack(spacing: 12) {
+                                ForEach(cleaner.groups) { group in
+                                    categoryCard(group)
+                                }
                             }
                         }
                     }
+                    .padding(28)
+                    .animation(BrimTheme.smoothSpring, value: cleaner.lastCleanedBytes)
                 }
-                .padding(28)
-            }
 
-            if !cleaner.groups.isEmpty {
-                HairlineDivider()
-                bottomBar
+                if !cleaner.groups.isEmpty {
+                    HairlineDivider()
+                    bottomBar
+                }
             }
         }
-        .background(Color(nsColor: .windowBackgroundColor))
         .onAppear {
             if cleaner.groups.isEmpty && !cleaner.isScanning {
                 cleaner.scan()
@@ -69,12 +73,12 @@ struct JunkCleanerView: View {
             isPresented: $showCleanConfirmation,
             titleVisibility: .visible
         ) {
-            Button("Clean \(ByteFormat.string(cleaner.totalSelectedBytes))", role: .destructive) {
+            Button("Move \(ByteFormat.string(cleaner.totalSelectedBytes)) to Trash", role: .destructive) {
                 Task { await cleaner.cleanSelected() }
             }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("Caches and logs are moved safely to Trash. Any selected Trash items will be permanently removed.")
+            Text("All selected third-party caches and logs are moved safely to Trash. No system files are ever touched.")
         }
     }
 
@@ -82,9 +86,9 @@ struct JunkCleanerView: View {
         HStack(alignment: .firstTextBaseline) {
             VStack(alignment: .leading, spacing: 4) {
                 Text("System Junk")
-                    .font(.system(size: 24, weight: .semibold))
-                    .tracking(-0.4)
-                Text("Safely review and clear user app caches, logs, and Trash.")
+                    .font(.system(size: 25, weight: .semibold))
+                    .tracking(-0.45)
+                Text("Safely preview and move third-party app caches and logs to Trash.")
                     .font(.system(size: 13))
                     .foregroundStyle(.secondary)
             }
@@ -94,16 +98,20 @@ struct JunkCleanerView: View {
             } label: {
                 HStack(spacing: 5) {
                     Image(systemName: "arrow.clockwise")
-                        .font(.system(size: 11.5, weight: .medium))
+                        .font(.system(size: 11.5, weight: .semibold))
                     Text("Rescan")
-                        .font(.system(size: 12, weight: .medium))
+                        .font(.system(size: 12, weight: .semibold))
                 }
-                .foregroundStyle(.secondary)
-                .padding(.horizontal, 11)
-                .padding(.vertical, 6)
+                .foregroundStyle(BrimTheme.accentText)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6.5)
                 .background(
-                    RoundedRectangle(cornerRadius: 7, style: .continuous)
-                        .fill(Color.primary.opacity(0.05))
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .fill(BrimTheme.mint.opacity(0.12))
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .strokeBorder(BrimTheme.mint.opacity(0.22), lineWidth: 1)
                 )
             }
             .buttonStyle(.plain)
@@ -114,17 +122,21 @@ struct JunkCleanerView: View {
     private func categoryCard(_ group: JunkCategoryGroup) -> some View {
         let isExpanded = expandedGroups.contains(group.kind)
 
-        return SubtleCard(padding: 0) {
+        return SubtleCard(padding: 0, accentGlow: isExpanded) {
             VStack(spacing: 0) {
                 HStack(spacing: 12) {
                     MinimalCheckbox(isChecked: group.allSelected) {
                         cleaner.toggleCategory(group.kind)
                     }
 
-                    Image(systemName: group.kind.systemImage)
-                        .font(.system(size: 15, weight: .medium))
-                        .foregroundStyle(.secondary)
-                        .frame(width: 24)
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                            .fill(BrimTheme.mint.opacity(0.13))
+                            .frame(width: 30, height: 30)
+                        Image(systemName: group.kind.systemImage)
+                            .font(.system(size: 13.5, weight: .semibold))
+                            .foregroundStyle(BrimTheme.accentText)
+                    }
 
                     VStack(alignment: .leading, spacing: 2) {
                         Text(group.kind.rawValue)
@@ -138,10 +150,11 @@ struct JunkCleanerView: View {
 
                     Text(ByteFormat.string(group.totalBytes))
                         .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(BrimTheme.accentText)
                         .monospacedDigit()
 
                     Button {
-                        withAnimation(.easeInOut(duration: 0.18)) {
+                        withAnimation(BrimTheme.smoothSpring) {
                             if isExpanded {
                                 expandedGroups.remove(group.kind)
                             } else {
@@ -202,6 +215,7 @@ struct JunkCleanerView: View {
                                 .padding(.vertical, 8)
                         }
                     }
+                    .transition(.opacity)
                 }
             }
         }
@@ -211,11 +225,12 @@ struct JunkCleanerView: View {
         HStack {
             VStack(alignment: .leading, spacing: 2) {
                 Text("\(cleaner.totalSelectedCount) item\(cleaner.totalSelectedCount == 1 ? "" : "s") selected")
-                    .font(.system(size: 12.5, weight: .medium))
-                Text("Total to reclaim: \(ByteFormat.string(cleaner.totalSelectedBytes))")
+                    .font(.system(size: 12.5, weight: .semibold))
+                Text("Total to move to Trash: \(ByteFormat.string(cleaner.totalSelectedBytes))")
                     .font(.system(size: 11.5))
                     .foregroundStyle(.secondary)
                     .monospacedDigit()
+                    .contentTransition(.numericText())
             }
 
             Spacer()
@@ -234,20 +249,15 @@ struct JunkCleanerView: View {
                     Text(cleaner.isCleaning ? "Cleaning…" : "Clean Selected")
                         .font(.system(size: 13, weight: .semibold))
                 }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 8)
-                .foregroundStyle(Color(nsColor: .windowBackgroundColor))
-                .background(
-                    RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .fill(Color.primary)
-                )
+                .padding(.horizontal, 17)
+                .padding(.vertical, 8.5)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(BrimPrimaryButtonStyle())
             .disabled(cleaner.totalSelectedCount == 0 || cleaner.isCleaning)
-            .opacity((cleaner.totalSelectedCount == 0 || cleaner.isCleaning) ? 0.4 : 1)
+            .opacity((cleaner.totalSelectedCount == 0 || cleaner.isCleaning) ? 0.42 : 1)
         }
         .padding(.horizontal, 28)
         .padding(.vertical, 14)
-        .background(Color(nsColor: .controlBackgroundColor).opacity(0.45))
+        .background(Color(nsColor: .controlBackgroundColor).opacity(0.5))
     }
 }

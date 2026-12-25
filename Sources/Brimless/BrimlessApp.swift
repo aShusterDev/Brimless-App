@@ -25,31 +25,62 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 @main
 struct BrimlessApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+    @Environment(\.openWindow) private var openWindow
 
     @ViewState private var memoryService = MemoryService()
     @ViewState private var appScanner = AppScannerService()
     @ViewState private var junkCleaner = JunkCleanerService()
+    @ViewState private var updateService = UpdateService()
 
     var body: some Scene {
         Window("Brimless", id: "main") {
             ContentView(
                 memoryService: memoryService,
                 appScanner: appScanner,
-                junkCleaner: junkCleaner
+                junkCleaner: junkCleaner,
+                updateService: updateService
             )
             .ignoresSafeArea(.container, edges: .top)
+            .onAppear {
+                updateService.checkOnLaunchSilently()
+            }
         }
         .windowStyle(.hiddenTitleBar)
-        .defaultSize(width: 920, height: 610)
+        .defaultSize(width: 940, height: 620)
         .commands {
             CommandGroup(replacing: .newItem) {}
+
+            CommandGroup(replacing: .appInfo) {
+                Button("About Brimless") {
+                    openWindow(id: "about")
+                    NSApp.activate(ignoringOtherApps: true)
+                }
+            }
+
+            CommandGroup(after: .appInfo) {
+                Button("Check for Updates…") {
+                    openWindow(id: "main")
+                    NSApp.activate(ignoringOtherApps: true)
+                    Task { await updateService.checkForUpdates(presentSheet: true) }
+                }
+                .keyboardShortcut("u", modifiers: [.command, .shift])
+            }
         }
 
+        Window("About Brimless", id: "about") {
+            AboutView(updateService: updateService)
+        }
+        .windowStyle(.hiddenTitleBar)
+        .windowResizability(.contentSize)
+
         MenuBarExtra {
-            MenuBarContentView(memoryService: memoryService)
+            MenuBarContentView(
+                memoryService: memoryService,
+                updateService: updateService
+            )
         } label: {
             HStack(spacing: 4) {
-                Image(systemName: "square.2.layers.3d.top.filled")
+                BrimlessMenuBarIcon()
                 Text("\(memoryService.snapshot.usagePercent)%")
                     .monospacedDigit()
             }

@@ -446,8 +446,8 @@ final class AppScannerService {
             )
         )
 
-        // Strictly scoped to user-level ~/Library locations only.
-        // System-wide /Library and /System directories are never touched.
+        // Strictly scoped to standard user-level ~/Library locations that do NOT require Full Disk Access.
+        // System-wide /Library, /System, and TCC-protected folders (like ~/Library/Cookies) are never touched.
         let searchTargets: [(URL, AssociatedFileCategory, Bool)] = [
             (home.appendingPathComponent("Library/Application Support"), .appSupport, true),
             (home.appendingPathComponent("Library/Caches"), .caches, true),
@@ -459,7 +459,6 @@ final class AppScannerService {
             (home.appendingPathComponent("Library/Logs"), .logs, true),
             (home.appendingPathComponent("Library/HTTPStorages"), .webData, false),
             (home.appendingPathComponent("Library/WebKit"), .webData, false),
-            (home.appendingPathComponent("Library/Cookies"), .webData, false),
             (home.appendingPathComponent("Library/Application Scripts"), .other, false),
             (home.appendingPathComponent("Library/LaunchAgents"), .launchItems, false)
         ]

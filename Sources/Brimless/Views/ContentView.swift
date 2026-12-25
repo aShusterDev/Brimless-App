@@ -21,41 +21,56 @@ struct ContentView: View {
     let memoryService: MemoryService
     let appScanner: AppScannerService
     let junkCleaner: JunkCleanerService
+    @Bindable var updateService: UpdateService
 
     @ViewState private var selection: SidebarDestination = .memory
+    @ViewState private var hoveredNav: SidebarDestination?
+    @Namespace private var sidebarNamespace
 
     var body: some View {
         HStack(spacing: 0) {
             sidebar
-                .frame(width: 208)
+                .frame(width: 218)
 
             Rectangle()
                 .fill(Color.primary.opacity(0.08))
                 .frame(width: 1)
 
-            detailView
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            ZStack {
+                detailView
+                    .id(selection)
+                    .transition(.asymmetric(
+                        insertion: .opacity.combined(with: .offset(y: 6)),
+                        removal: .opacity
+                    ))
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .animation(BrimTheme.smoothSpring, value: selection)
         }
-        .frame(minWidth: 820, minHeight: 540)
+        .frame(minWidth: 840, minHeight: 560)
+        .sheet(isPresented: $updateService.isShowingSheet) {
+            UpdateSheetView(updateService: updateService)
+        }
     }
 
     private var sidebar: some View {
         VStack(alignment: .leading, spacing: 0) {
-            // App wordmark (spaced below macOS traffic lights)
-            HStack(spacing: 9) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 7, style: .continuous)
-                        .fill(Color.primary)
-                        .frame(width: 24, height: 24)
-                    Image(systemName: "square.2.layers.3d.top.filled")
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(Color(nsColor: .windowBackgroundColor))
+            // Real Brimless open-brim logo + wordmark (spaced below traffic lights)
+            HStack(spacing: 10) {
+                BrimlessLogoView(size: 30)
+                    .shadow(color: BrimTheme.mint.opacity(0.22), radius: 6, y: 2)
+
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("Brimless")
+                        .font(.system(size: 15.5, weight: .semibold))
+                        .tracking(-0.3)
+                    Text("v\(updateService.currentVersion)")
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundStyle(BrimTheme.accentText.opacity(0.85))
+                        .monospacedDigit()
                 }
-                Text("Brimless")
-                    .font(.system(size: 15, weight: .semibold))
-                    .tracking(-0.3)
             }
-            .padding(.horizontal, 18)
+            .padding(.horizontal, 16)
             .padding(.top, 36)
             .padding(.bottom, 22)
 
@@ -68,35 +83,82 @@ struct ContentView: View {
 
             Spacer()
 
+            // Subtle glowing update pill when a newer GitHub release is available
+            if let update = updateService.availableUpdate {
+                Button {
+                    updateService.isShowingSheet = true
+                } label: {
+                    HStack(spacing: 7) {
+                        Circle()
+                            .fill(BrimTheme.mint)
+                            .frame(width: 7, height: 7)
+                        Text("Update v\(update.version)")
+                            .font(.system(size: 11.5, weight: .semibold))
+                            .foregroundStyle(BrimTheme.accentText)
+                        Spacer()
+                        Image(systemName: "arrow.up.right")
+                            .font(.system(size: 10, weight: .semibold))
+                            .foregroundStyle(BrimTheme.accentText)
+                    }
+                    .padding(.horizontal, 11)
+                    .padding(.vertical, 8)
+                    .background(
+                        RoundedRectangle(cornerRadius: 9, style: .continuous)
+                            .fill(BrimTheme.mint.opacity(0.13))
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 9, style: .continuous)
+                            .strokeBorder(BrimTheme.mint.opacity(0.28), lineWidth: 1)
+                    )
+                }
+                .buttonStyle(.plain)
+                .padding(.horizontal, 12)
+                .padding(.bottom, 12)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+
+            HairlineDivider()
+                .padding(.horizontal, 14)
+                .padding(.bottom, 12)
+
             VStack(alignment: .leading, spacing: 3) {
-                Text(SystemInfo.chipName)
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                HStack(spacing: 6) {
+                    Circle()
+                        .fill(BrimTheme.mint)
+                        .frame(width: 6, height: 6)
+                    Text(SystemInfo.chipName)
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
                 Text("\(ByteFormat.memoryString(memoryService.snapshot.totalBytes)) \(SystemInfo.isAppleSilicon ? "Unified Memory" : "Memory")")
                     .font(.system(size: 10.5, weight: .medium))
                     .foregroundStyle(.tertiary)
                     .monospacedDigit()
                 Text("macOS \(ProcessInfo.processInfo.operatingSystemVersion.majorVersion).\(ProcessInfo.processInfo.operatingSystemVersion.minorVersion)")
-                    .font(.system(size: 10.5))
+                    .font(.system(size: 10))
                     .foregroundStyle(.quaternary)
             }
-            .padding(.horizontal, 18)
+            .padding(.horizontal, 16)
             .padding(.bottom, 16)
         }
         .background(.ultraThinMaterial)
+        .animation(BrimTheme.smoothSpring, value: updateService.availableUpdate)
     }
 
     private func sidebarItem(_ item: SidebarDestination) -> some View {
         let isSelected = selection == item
+        let isHovered = hoveredNav == item
 
         return Button {
-            selection = item
+            withAnimation(BrimTheme.smoothSpring) {
+                selection = item
+            }
         } label: {
-            HStack(spacing: 9) {
+            HStack(spacing: 10) {
                 Image(systemName: item.icon)
                     .font(.system(size: 13.5, weight: isSelected ? .semibold : .regular))
-                    .foregroundStyle(isSelected ? .primary : .secondary)
+                    .foregroundStyle(isSelected ? BrimTheme.accentText : .secondary)
                     .frame(width: 18)
 
                 Text(item.rawValue)
@@ -105,39 +167,55 @@ struct ContentView: View {
 
                 Spacer()
 
-                badge(for: item)
+                badge(for: item, isSelected: isSelected)
             }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 8)
-            .background(
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .fill(isSelected ? Color.primary.opacity(0.09) : Color.clear)
-            )
+            .padding(.horizontal, 11)
+            .padding(.vertical, 8.5)
+            .background {
+                if isSelected {
+                    RoundedRectangle(cornerRadius: 9, style: .continuous)
+                        .fill(BrimTheme.mint.opacity(0.14))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 9, style: .continuous)
+                                .strokeBorder(BrimTheme.mint.opacity(0.24), lineWidth: 1)
+                        )
+                        .matchedGeometryEffect(id: "sidebarSelection", in: sidebarNamespace)
+                } else if isHovered {
+                    RoundedRectangle(cornerRadius: 9, style: .continuous)
+                        .fill(Color.primary.opacity(0.05))
+                }
+            }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .onHover { hovering in
+            withAnimation(BrimTheme.snappySpring) {
+                hoveredNav = hovering ? item : (hoveredNav == item ? nil : hoveredNav)
+            }
+        }
     }
 
     @ViewBuilder
-    private func badge(for item: SidebarDestination) -> some View {
+    private func badge(for item: SidebarDestination, isSelected: Bool) -> some View {
         switch item {
         case .memory:
             Text("\(memoryService.snapshot.usagePercent)%")
-                .font(.system(size: 11, weight: .medium))
-                .foregroundStyle(.tertiary)
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(isSelected ? BrimTheme.accentText : .secondary)
                 .monospacedDigit()
+                .contentTransition(.numericText())
         case .applications:
             if !appScanner.apps.isEmpty {
                 Text("\(appScanner.apps.count)")
                     .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(isSelected ? BrimTheme.accentText : .secondary)
                     .monospacedDigit()
             }
         case .junk:
             if junkCleaner.totalSelectedBytes > 0 {
                 Text(ByteFormat.string(junkCleaner.totalSelectedBytes))
                     .font(.system(size: 10.5, weight: .medium))
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(isSelected ? BrimTheme.accentText : .secondary)
                     .monospacedDigit()
             }
         }

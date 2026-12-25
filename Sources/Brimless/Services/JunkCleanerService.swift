@@ -54,6 +54,10 @@ struct JunkCategoryGroup: Identifiable, Sendable, Equatable {
     var allSelected: Bool {
         !items.isEmpty && items.allSatisfy(\.isSelected)
     }
+
+    var isPartiallySelected: Bool {
+        !allSelected && items.contains(where: \.isSelected)
+    }
 }
 
 @MainActor
@@ -72,6 +76,18 @@ final class JunkCleanerService {
 
     var totalSelectedCount: Int {
         groups.reduce(0) { $0 + $1.items.filter(\.isSelected).count }
+    }
+
+    var allItemsSelected: Bool {
+        !groups.isEmpty && groups.allSatisfy(\.allSelected)
+    }
+
+    func setAllSelected(_ selected: Bool) {
+        for gIdx in groups.indices {
+            for iIdx in groups[gIdx].items.indices {
+                groups[gIdx].items[iIdx].isSelected = selected
+            }
+        }
     }
 
     func scan() {

@@ -93,6 +93,24 @@ struct JunkCleanerView: View {
                     .foregroundStyle(.secondary)
             }
             Spacer()
+            if !cleaner.groups.isEmpty {
+                Button {
+                    withAnimation(BrimTheme.snappySpring) {
+                        cleaner.setAllSelected(!cleaner.allItemsSelected)
+                    }
+                } label: {
+                    Text(cleaner.allItemsSelected ? "Deselect All" : "Select All")
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, 11)
+                        .padding(.vertical, 6.5)
+                        .background(
+                            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                .fill(Color.primary.opacity(0.055))
+                        )
+                }
+                .buttonStyle(.plain)
+            }
             Button {
                 cleaner.scan()
             } label: {
@@ -125,7 +143,7 @@ struct JunkCleanerView: View {
         return SubtleCard(padding: 0, accentGlow: isExpanded) {
             VStack(spacing: 0) {
                 HStack(spacing: 12) {
-                    MinimalCheckbox(isChecked: group.allSelected) {
+                    MinimalCheckbox(isChecked: group.allSelected, isMixed: group.isPartiallySelected) {
                         cleaner.toggleCategory(group.kind)
                     }
 
@@ -195,6 +213,8 @@ struct JunkCleanerView: View {
                                     Image(systemName: "folder")
                                         .font(.system(size: 10.5))
                                         .foregroundStyle(.tertiary)
+                                        .padding(4)
+                                        .contentShape(Rectangle())
                                 }
                                 .buttonStyle(.plain)
                                 .help("Reveal in Finder")
@@ -205,8 +225,12 @@ struct JunkCleanerView: View {
                                     .monospacedDigit()
                                     .frame(width: 66, alignment: .trailing)
                             }
-                            .padding(.horizontal, 18)
-                            .padding(.vertical, 8)
+                            .padding(.horizontal, 15)
+                            .padding(.vertical, 7)
+                            .contentShape(Rectangle())
+                            .onTapGesture {
+                                cleaner.toggleItem(category: group.kind, itemID: item.id)
+                            }
                         }
                         if group.items.count > 40 {
                             Text("+ \(group.items.count - 40) more smaller items")

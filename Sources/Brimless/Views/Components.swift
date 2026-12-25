@@ -30,17 +30,20 @@ struct AppIconImage: View {
 
 struct MinimalCheckbox: View {
     let isChecked: Bool
+    var isMixed: Bool = false
     let action: () -> Void
+
+    private var isActive: Bool { isChecked || isMixed }
 
     var body: some View {
         Button(action: action) {
             ZStack {
                 RoundedRectangle(cornerRadius: 5.5, style: .continuous)
-                    .fill(isChecked ? AnyShapeStyle(BrimTheme.mintGradient) : AnyShapeStyle(Color.clear))
+                    .fill(isActive ? AnyShapeStyle(BrimTheme.mintGradient) : AnyShapeStyle(Color.primary.opacity(0.03)))
                     .overlay(
                         RoundedRectangle(cornerRadius: 5.5, style: .continuous)
                             .strokeBorder(
-                                isChecked ? BrimTheme.mint.opacity(0.9) : Color.secondary.opacity(0.42),
+                                isActive ? BrimTheme.mint.opacity(0.9) : Color.secondary.opacity(0.45),
                                 lineWidth: 1.25
                             )
                     )
@@ -51,9 +54,17 @@ struct MinimalCheckbox: View {
                         .font(.system(size: 9.5, weight: .bold))
                         .foregroundStyle(Color(red: 0.04, green: 0.14, blue: 0.12))
                         .transition(.scale.combined(with: .opacity))
+                } else if isMixed {
+                    Image(systemName: "minus")
+                        .font(.system(size: 9.5, weight: .bold))
+                        .foregroundStyle(Color(red: 0.04, green: 0.14, blue: 0.12))
+                        .transition(.scale.combined(with: .opacity))
                 }
             }
+            .frame(width: 22, height: 22)
+            .contentShape(Rectangle())
             .animation(BrimTheme.snappySpring, value: isChecked)
+            .animation(BrimTheme.snappySpring, value: isMixed)
         }
         .buttonStyle(.plain)
     }

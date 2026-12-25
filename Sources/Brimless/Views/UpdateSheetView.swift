@@ -2,11 +2,11 @@ import AppKit
 import SwiftUI
 
 struct UpdateSheetView: View {
-    let updateService: UpdateService
+    @Bindable var updateService: UpdateService
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        VStack(spacing: 20) {
+        VStack(spacing: 18) {
             HStack(spacing: 14) {
                 BrimlessLogoView(size: 46)
                 VStack(alignment: .leading, spacing: 2) {
@@ -26,6 +26,8 @@ struct UpdateSheetView: View {
             statusBody
                 .frame(minHeight: 132)
 
+            automaticUpdatesRow
+
             HairlineDivider()
 
             footerButtons
@@ -36,6 +38,34 @@ struct UpdateSheetView: View {
             BrimAmbientCanvas { Color.clear }
         )
         .animation(BrimTheme.smoothSpring, value: updateService.status)
+    }
+
+    private var automaticUpdatesRow: some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Automatic Updates")
+                    .font(.system(size: 12.5, weight: .semibold))
+                Text("Check for new Brimless releases in the background")
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+            Toggle("", isOn: $updateService.automaticUpdatesEnabled)
+                .labelsHidden()
+                .toggleStyle(.switch)
+                .controlSize(.small)
+                .tint(BrimTheme.mint)
+        }
+        .padding(.horizontal, 13)
+        .padding(.vertical, 10)
+        .background(
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .fill(Color.primary.opacity(0.04))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .strokeBorder(Color.primary.opacity(0.07), lineWidth: 1)
+        )
     }
 
     @ViewBuilder
@@ -96,34 +126,31 @@ struct UpdateSheetView: View {
                         .monospacedDigit()
                 }
 
-                // Concise bullet-point summary of bug fixes & changes
+                // Concise bullet-point summary of bug fixes & changes (plain VStack so it never collapses to 0 height)
                 let bullets = release.conciseBullets
                 if !bullets.isEmpty {
-                    VStack(alignment: .leading, spacing: 7) {
+                    VStack(alignment: .leading, spacing: 8) {
                         Text("What's New")
                             .font(.system(size: 11.5, weight: .semibold))
                             .foregroundStyle(.secondary)
 
-                        ScrollView {
-                            VStack(alignment: .leading, spacing: 6) {
-                                ForEach(Array(bullets.enumerated()), id: \.offset) { _, bullet in
-                                    HStack(alignment: .top, spacing: 8) {
-                                        Circle()
-                                            .fill(BrimTheme.amber)
-                                            .frame(width: 5.5, height: 5.5)
-                                            .padding(.top, 5)
-                                        Text(bullet)
-                                            .font(.system(size: 12))
-                                            .foregroundStyle(.primary.opacity(0.88))
-                                            .fixedSize(horizontal: false, vertical: true)
-                                    }
+                        VStack(alignment: .leading, spacing: 7) {
+                            ForEach(Array(bullets.enumerated()), id: \.offset) { _, bullet in
+                                HStack(alignment: .top, spacing: 8) {
+                                    Circle()
+                                        .fill(BrimTheme.amber)
+                                        .frame(width: 5.5, height: 5.5)
+                                        .padding(.top, 5)
+                                    Text(bullet)
+                                        .font(.system(size: 12))
+                                        .foregroundStyle(.primary.opacity(0.9))
+                                        .fixedSize(horizontal: false, vertical: true)
                                 }
                             }
-                            .frame(maxWidth: .infinity, alignment: .leading)
                         }
-                        .frame(maxHeight: 120)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    .padding(12)
+                    .padding(13)
                     .background(
                         RoundedRectangle(cornerRadius: 11, style: .continuous)
                             .fill(BrimTheme.amber.opacity(0.08))

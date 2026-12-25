@@ -88,12 +88,37 @@ final class UpdateService {
     nonisolated static let releasesPageURL = URL(string: "https://github.com/aShusterDev/Brimless-App/releases/latest")!
     nonisolated static let repoPageURL = URL(string: "https://github.com/aShusterDev/Brimless-App")!
 
+    private static let autoUpdateDefaultsKey = "brimless.automaticUpdatesEnabled"
+
     private(set) var status: UpdateStatus = .idle
     private(set) var availableUpdate: AppReleaseInfo?
     var isShowingSheet: Bool = false
 
+    var automaticUpdatesEnabled: Bool {
+        didSet {
+            UserDefaults.standard.set(automaticUpdatesEnabled, forKey: Self.autoUpdateDefaultsKey)
+            if automaticUpdatesEnabled {
+                schedulePeriodicChecks()
+            } else {
+                backgroundTask?.cancel()
+                backgroundTask = nil
+            }
+        }
+    }
+
+    @ObservationIgnored
+    private var backgroundTask: Task<Void, Never>?
+
+    init() {
+        if UserDefaults.standard.object(forKey: Self.autoUpdateDefaultsKey) == nil {
+            self.automaticUpdatesEnabled = true
+        } else {
+            self.automaticUpdatesEnabled = UserDefaults.standard.bool(forKey: Self.autoUpdateDefaultsKey)
+        }
+    }
+
     var currentVersion: String {
-        (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String) ?? "1.2.0"
+        (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String) ?? "1.2.3"
     }
 
     var currentBuild: String {
@@ -101,9 +126,19 @@ final class UpdateService {
     }
 
     func checkOnLaunchSilently() {
-        Task {
+        guard automaticUpdatesEnabled else { return }
+        schedulePeriodicChecks()
+    }
+
+    private func schedulePeriodicChecks() {
+        backgroundTask?.cancel()
+        backgroundTask = Task { [weak self] in
             try? await Task.sleep(for: .seconds(2.5))
-            await checkForUpdates(silent: true)
+            while !Task.isCancelled {
+                guard let self, self.automaticUpdatesEnabled else { break }
+                await self.checkForUpdates(silent: true)
+                try? await Task.sleep(for: .seconds(6 * 60 * 60))
+            }
         }
     }
 

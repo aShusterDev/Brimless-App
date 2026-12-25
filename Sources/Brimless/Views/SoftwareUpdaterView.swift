@@ -3,7 +3,11 @@ import SwiftUI
 
 struct SoftwareUpdaterView: View {
     let updater: SoftwareUpdaterService
-    @ViewState private var expandedIDs: Set<String> = []
+    let appScanner: AppScannerService
+
+    @ViewState private var expandedFullLogIDs: Set<String> = []
+    @ViewState private var uninstallTarget: AvailableAppUpdate?
+    @ViewState private var uninstallBanner: String?
 
     var body: some View {
         BrimAmbientCanvas {
@@ -11,10 +15,10 @@ struct SoftwareUpdaterView: View {
                 VStack(alignment: .leading, spacing: 20) {
                     header
 
-                    if let msg = updater.statusMessage {
+                    if let banner = uninstallBanner ?? updater.statusMessage {
                         StatusBanner(
                             icon: "checkmark.circle.fill",
-                            text: msg,
+                            text: banner,
                             tint: BrimTheme.accentText
                         )
                         .transition(.move(edge: .top).combined(with: .opacity))
@@ -59,12 +63,43 @@ struct SoftwareUpdaterView: View {
                 .animation(BrimTheme.smoothSpring, value: updater.updates)
                 .animation(BrimTheme.smoothSpring, value: updater.isChecking)
                 .animation(BrimTheme.smoothSpring, value: updater.statusMessage)
+                .animation(BrimTheme.smoothSpring, value: uninstallBanner)
             }
         }
         .onAppear {
             if updater.lastChecked == nil && !updater.isChecking {
                 updater.checkForAppUpdates()
             }
+        }
+        .confirmationDialog(
+            "Uninstall \(uninstallTarget?.appName ?? "Application")?",
+            isPresented: Binding(
+                get: { uninstallTarget != nil },
+                set: { if !$0 { uninstallTarget = nil } }
+            ),
+            titleVisibility: .visible
+        ) {
+            if let target = uninstallTarget {
+                Button("Move \(target.appName) & Leftovers to Trash", role: .destructive) {
+                    let appToRemove = target
+                    uninstallTarget = nil
+                    Task {
+                        if let summary = await appScanner.quickUninstall(
+                            appURL: appToRemove.appURL,
+                            appName: appToRemove.appName,
+                            bundleIdentifier: appToRemove.bundleIdentifier
+                        ) {
+                            updater.removeAppFromList(bundleIdentifier: appToRemove.bundleIdentifier)
+                            uninstallBanner = "Moved \(summary.appName) (\(summary.itemsTrashed) item\(summary.itemsTrashed == 1 ? "" : "s"), \(ByteFormat.string(summary.reclaimedBytes))) to Trash."
+                        }
+                    }
+                }
+            }
+            Button("Cancel", role: .cancel) {
+                uninstallTarget = nil
+            }
+        } message: {
+            Text("The application and all its ~/Library support files will be moved safely to your Trash.")
         }
     }
 
@@ -74,12 +109,13 @@ struct SoftwareUpdaterView: View {
                 Text("Software Updater")
                     .font(.system(size: 25, weight: .semibold))
                     .tracking(-0.45)
-                Text("See which installed apps have new versions and preview their changelogs.")
+                Text("See which installed apps have new versions, review summarized changelogs, or uninstall unused apps.")
                     .font(.system(size: 13))
                     .foregroundStyle(.secondary)
             }
             Spacer()
             Button {
+                uninstallBanner = nil
                 updater.checkForAppUpdates()
             } label: {
                 HStack(spacing: 6) {
@@ -161,9 +197,11 @@ struct SoftwareUpdaterView: View {
     }
 
     private func updateCard(_ item: AvailableAppUpdate) -> some View {
-        let isExpanded = expandedIDs.contains(item.id) || updater.updates.count <= 3
+        let isShowingFullLog = expandedFullLogIDs.contains(item.id)
         let isUpdating = updater.updatingAppIDs.contains(item.id)
-        let lines = item.changelogLines
+        let allLines = item.changelogLines
+        let displayedLines = isShowingFullLog ? allLines : item.summaryLines
+        let extraCount = max(0, allLines.count - item.summaryLines.count)
 
         return SubtleCard(padding: 0, accentGlow: false) {
             VStack(alignment: .leading, spacing: 0) {
@@ -203,33 +241,27 @@ struct SoftwareUpdaterView: View {
 
                     Spacer(minLength: 10)
 
-                    if updater.updates.count > 3 && !lines.isEmpty {
-                        Button {
-                            withAnimation(BrimTheme.smoothSpring) {
-                                if expandedIDs.contains(item.id) {
-                                    expandedIDs.remove(item.id)
-                                } else {
-                                    expandedIDs.insert(item.id)
-                                }
-                            }
-                        } label: {
-                            HStack(spacing: 4) {
-                                Text("Notes")
-                                    .font(.system(size: 11.5, weight: .medium))
-                                Image(systemName: "chevron.right")
-                                    .font(.system(size: 10, weight: .semibold))
-                                    .rotationEffect(.degrees(isExpanded ? 90 : 0))
-                            }
-                            .foregroundStyle(.secondary)
-                            .padding(.horizontal, 9)
-                            .padding(.vertical, 6)
+                    // Quick uninstall trash button right beside update action
+                    Button {
+                        uninstallTarget = item
+                    } label: {
+                        Image(systemName: "trash")
+                            .font(.system(size: 12.5, weight: .semibold))
+                            .foregroundStyle(.red.opacity(0.88))
+                            .frame(width: 32, height: 32)
                             .background(
-                                RoundedRectangle(cornerRadius: 7, style: .continuous)
-                                    .fill(Color.primary.opacity(0.05))
+                                RoundedRectangle(cornerRadius: 9, style: .continuous)
+                                    .fill(Color.red.opacity(0.11))
                             )
-                        }
-                        .buttonStyle(.plain)
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 9, style: .continuous)
+                                    .strokeBorder(Color.red.opacity(0.22), lineWidth: 1)
+                            )
+                            .contentShape(Rectangle())
                     }
+                    .buttonStyle(.plain)
+                    .help("Uninstall \(item.appName)")
+                    .disabled(appScanner.isUninstalling || isUpdating)
 
                     Button {
                         Task { await updater.performUpdate(for: item) }
@@ -254,46 +286,67 @@ struct SoftwareUpdaterView: View {
                 }
                 .padding(16)
 
-                if isExpanded {
-                    HairlineDivider()
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text("What's New")
-                            .font(.system(size: 11, weight: .semibold))
-                            .foregroundStyle(.secondary)
+                HairlineDivider()
 
-                        if lines.isEmpty {
-                            Text("No changelog provided by the developer for this release.")
-                                .font(.system(size: 12))
-                                .foregroundStyle(.tertiary)
-                                .italic()
-                        } else {
-                            VStack(alignment: .leading, spacing: 5) {
-                                ForEach(Array(lines.prefix(8).enumerated()), id: \.offset) { _, line in
-                                    HStack(alignment: .top, spacing: 7) {
-                                        Circle()
-                                            .fill(BrimTheme.amber)
-                                            .frame(width: 5, height: 5)
-                                            .padding(.top, 5)
-                                        Text(line)
-                                            .font(.system(size: 12))
-                                            .foregroundStyle(.primary.opacity(0.86))
-                                            .fixedSize(horizontal: false, vertical: true)
-                                    }
-                                }
-                                if lines.count > 8 {
-                                    Text("+ \(lines.count - 8) more lines")
-                                        .font(.system(size: 11))
-                                        .foregroundStyle(.tertiary)
-                                        .padding(.top, 2)
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(isShowingFullLog ? "Full Changelog" : "Summary")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(.secondary)
+
+                    if displayedLines.isEmpty {
+                        Text("No changelog provided by the developer for this release.")
+                            .font(.system(size: 12))
+                            .foregroundStyle(.tertiary)
+                            .italic()
+                    } else {
+                        VStack(alignment: .leading, spacing: 6) {
+                            ForEach(Array(displayedLines.enumerated()), id: \.offset) { _, line in
+                                HStack(alignment: .top, spacing: 7) {
+                                    Circle()
+                                        .fill(BrimTheme.amber)
+                                        .frame(width: 5, height: 5)
+                                        .padding(.top, 5.5)
+                                    Text(line)
+                                        .font(.system(size: 12))
+                                        .foregroundStyle(.primary.opacity(0.88))
+                                        .fixedSize(horizontal: false, vertical: true)
                                 }
                             }
                         }
+
+                        if extraCount > 0 {
+                            Button {
+                                withAnimation(BrimTheme.smoothSpring) {
+                                    if isShowingFullLog {
+                                        expandedFullLogIDs.remove(item.id)
+                                    } else {
+                                        expandedFullLogIDs.insert(item.id)
+                                    }
+                                }
+                            } label: {
+                                HStack(spacing: 5) {
+                                    Text(isShowingFullLog ? "Hide full changelog" : "Show full changelog (+\(extraCount) more)")
+                                        .font(.system(size: 11.5, weight: .semibold))
+                                    Image(systemName: isShowingFullLog ? "chevron.up" : "chevron.down")
+                                        .font(.system(size: 9.5, weight: .bold))
+                                }
+                                .foregroundStyle(BrimTheme.amberText)
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 5)
+                                .background(
+                                    Capsule()
+                                        .fill(BrimTheme.amber.opacity(0.14))
+                                )
+                            }
+                            .buttonStyle(.plain)
+                            .padding(.top, 3)
+                        }
                     }
-                    .padding(.horizontal, 18)
-                    .padding(.vertical, 12)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(BrimTheme.amber.opacity(0.04))
                 }
+                .padding(.horizontal, 18)
+                .padding(.vertical, 12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(BrimTheme.amber.opacity(0.04))
             }
         }
     }

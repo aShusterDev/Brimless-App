@@ -24,6 +24,15 @@ enum SystemInfo {
         return false
         #endif
     }
+
+    /// Always reads the exact live macOS version (including patch release, e.g. "macOS 27.3.1").
+    static var macOSVersionString: String {
+        let v = ProcessInfo.processInfo.operatingSystemVersion
+        if v.patchVersion > 0 {
+            return "macOS \(v.majorVersion).\(v.minorVersion).\(v.patchVersion)"
+        }
+        return "macOS \(v.majorVersion).\(v.minorVersion)"
+    }
 }
 
 enum ByteFormat {

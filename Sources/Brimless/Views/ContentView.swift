@@ -85,40 +85,103 @@ struct ContentView: View {
 
             Spacer()
 
-            // Glowing yellow Brimless Update pill directly above the chip info
-            if let update = updateService.availableUpdate {
+            // Action pills stack above the hardware info:
+            // 1. Dynamic yellow Update pill (when a newer Brimless release exists)
+            // 2. Always-visible Submit Feedback & Buy Me a Coffee pills
+            VStack(spacing: 6) {
+                if let update = updateService.availableUpdate {
+                    Button {
+                        openWindow(id: "updates")
+                        NSApp.activate(ignoringOtherApps: true)
+                    } label: {
+                        HStack(spacing: 7) {
+                            Circle()
+                                .fill(BrimTheme.amber)
+                                .frame(width: 7, height: 7)
+                            Text("Update v\(update.version)")
+                                .font(.system(size: 11.5, weight: .semibold))
+                                .foregroundStyle(BrimTheme.amberText)
+                            Spacer()
+                            Image(systemName: "arrow.up.right")
+                                .font(.system(size: 10, weight: .semibold))
+                                .foregroundStyle(BrimTheme.amberText)
+                        }
+                        .padding(.horizontal, 11)
+                        .padding(.vertical, 7.5)
+                        .background(
+                            RoundedRectangle(cornerRadius: 9, style: .continuous)
+                                .fill(BrimTheme.amber.opacity(0.15))
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 9, style: .continuous)
+                                .strokeBorder(BrimTheme.amber.opacity(0.32), lineWidth: 1)
+                        )
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
+
                 Button {
-                    openWindow(id: "updates")
-                    NSApp.activate(ignoringOtherApps: true)
+                    NSWorkspace.shared.open(UpdateService.feedbackURL)
                 } label: {
                     HStack(spacing: 7) {
-                        Circle()
-                            .fill(BrimTheme.amber)
-                            .frame(width: 7, height: 7)
-                        Text("Update v\(update.version)")
-                            .font(.system(size: 11.5, weight: .semibold))
-                            .foregroundStyle(BrimTheme.amberText)
+                        Image(systemName: "bubble.left.and.text.bubble.right")
+                            .font(.system(size: 11, weight: .medium))
+                            .foregroundStyle(.secondary)
+                        Text("Submit Feedback")
+                            .font(.system(size: 11.5, weight: .medium))
+                            .foregroundStyle(.secondary)
                         Spacer()
                         Image(systemName: "arrow.up.right")
-                            .font(.system(size: 10, weight: .semibold))
-                            .foregroundStyle(BrimTheme.amberText)
+                            .font(.system(size: 9.5, weight: .medium))
+                            .foregroundStyle(.tertiary)
                     }
                     .padding(.horizontal, 11)
-                    .padding(.vertical, 8)
+                    .padding(.vertical, 7)
                     .background(
                         RoundedRectangle(cornerRadius: 9, style: .continuous)
-                            .fill(BrimTheme.amber.opacity(0.15))
+                            .fill(Color.primary.opacity(0.045))
                     )
                     .overlay(
                         RoundedRectangle(cornerRadius: 9, style: .continuous)
-                            .strokeBorder(BrimTheme.amber.opacity(0.32), lineWidth: 1)
+                            .strokeBorder(Color.primary.opacity(0.08), lineWidth: 1)
                     )
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .padding(.horizontal, 12)
-                .padding(.bottom, 12)
-                .transition(.move(edge: .bottom).combined(with: .opacity))
+
+                Button {
+                    NSWorkspace.shared.open(UpdateService.buyMeACoffeeURL)
+                } label: {
+                    HStack(spacing: 7) {
+                        Image(systemName: "cup.and.saucer.fill")
+                            .font(.system(size: 11, weight: .medium))
+                            .foregroundStyle(BrimTheme.accentText)
+                        Text("Buy Me a Coffee")
+                            .font(.system(size: 11.5, weight: .semibold))
+                            .foregroundStyle(BrimTheme.accentText)
+                        Spacer()
+                        Image(systemName: "heart.fill")
+                            .font(.system(size: 9, weight: .semibold))
+                            .foregroundStyle(BrimTheme.mint)
+                    }
+                    .padding(.horizontal, 11)
+                    .padding(.vertical, 7)
+                    .background(
+                        RoundedRectangle(cornerRadius: 9, style: .continuous)
+                            .fill(BrimTheme.mint.opacity(0.11))
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 9, style: .continuous)
+                            .strokeBorder(BrimTheme.mint.opacity(0.22), lineWidth: 1)
+                    )
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
             }
+            .padding(.horizontal, 12)
+            .padding(.bottom, 12)
 
             HairlineDivider()
                 .padding(.horizontal, 14)
@@ -138,9 +201,10 @@ struct ContentView: View {
                     .font(.system(size: 10.5, weight: .medium))
                     .foregroundStyle(.tertiary)
                     .monospacedDigit()
-                Text("macOS \(ProcessInfo.processInfo.operatingSystemVersion.majorVersion).\(ProcessInfo.processInfo.operatingSystemVersion.minorVersion)")
+                Text(SystemInfo.macOSVersionString)
                     .font(.system(size: 10))
                     .foregroundStyle(.quaternary)
+                    .monospacedDigit()
             }
             .padding(.horizontal, 16)
             .padding(.bottom, 16)
@@ -243,7 +307,7 @@ struct ContentView: View {
         case .applications:
             ApplicationsView(scanner: appScanner)
         case .softwareUpdater:
-            SoftwareUpdaterView(updater: softwareUpdater)
+            SoftwareUpdaterView(updater: softwareUpdater, appScanner: appScanner)
         case .junk:
             JunkCleanerView(cleaner: junkCleaner)
         }

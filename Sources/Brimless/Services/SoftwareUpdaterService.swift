@@ -35,20 +35,93 @@ struct AvailableAppUpdate: Identifiable, Sendable, Equatable {
         "v\(currentVersion) → v\(latestVersion)"
     }
 
+    /// Clean, human-readable changelog lines with zero CSS, HTML comments, or punctuation-only noise.
     var changelogLines: [String] {
         guard let raw = releaseNotes?.trimmingCharacters(in: .whitespacesAndNewlines), !raw.isEmpty else {
             return []
         }
-        return raw
-            .components(separatedBy: .newlines)
-            .map { line in
-                var s = line.trimmingCharacters(in: .whitespacesAndNewlines)
-                if s.hasPrefix("- ") || s.hasPrefix("* ") || s.hasPrefix("• ") {
-                    s = String(s.dropFirst(2))
+
+        var cleaned: [String] = []
+        var seen = Set<String>()
+
+        for rawLine in raw.components(separatedBy: .newlines) {
+            var s = rawLine.trimmingCharacters(in: .whitespacesAndNewlines)
+
+            // Strip common bullet prefixes and leftover comment/tag markers
+            for prefix in ["- ", "* ", "• ", "· ", "— ", "– "] {
+                if s.hasPrefix(prefix) {
+                    s = String(s.dropFirst(prefix.count)).trimmingCharacters(in: .whitespacesAndNewlines)
                 }
-                return s.trimmingCharacters(in: .whitespacesAndNewlines)
             }
-            .filter { !$0.isEmpty }
+            s = s.replacingOccurrences(of: #"^#+\s*"#, with: "", options: .regularExpression)
+                .replacingOccurrences(of: "**", with: "")
+                .replacingOccurrences(of: "__", with: "")
+                .replacingOccurrences(of: "`", with: "")
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+
+            // Must contain real wording (at least 4 characters and actual letters, no CSS rules or stray symbols)
+            guard Self.isMeaningfulLine(s) else { continue }
+
+            let key = s.lowercased()
+            if !seen.contains(key) {
+                seen.insert(key)
+                cleaned.append(s)
+            }
+        }
+        return cleaned
+    }
+
+    /// Concise top summary bullets (max 3 short highlights) shown before expanding the full changelog.
+    var summaryLines: [String] {
+        let all = changelogLines
+        guard !all.isEmpty else { return [] }
+
+        // Prefer lines that describe real changes/fixes over generic "write a review" or bare version headers
+        let substantive = all.filter { !Self.isLowSignalHeaderOrPromo($0, appName: appName) }
+        let source = substantive.isEmpty ? all : substantive
+
+        return Array(source.prefix(3)).map { line in
+            if line.count > 135 {
+                let idx = line.index(line.startIndex, offsetBy: 132)
+                return String(line[..<idx]).trimmingCharacters(in: .whitespaces) + "…"
+            }
+            return line
+        }
+    }
+
+    var hasMoreChangelog: Bool {
+        changelogLines.count > summaryLines.count
+    }
+
+    private static func isMeaningfulLine(_ line: String) -> Bool {
+        guard line.count >= 4 else { return false }
+
+        // Reject stray HTML/comment fragments or CSS rules
+        let lower = line.lowercased()
+        if lower == "-->" || lower == "<!--" || lower.hasPrefix("-->") || lower.hasPrefix("<!--") {
+            return false
+        }
+        if line.contains("{") && line.contains("}") {
+            return false
+        }
+        if lower.hasPrefix("html ") || lower.hasPrefix("body ") || lower.hasPrefix("@media") || lower.hasPrefix("font-") {
+            return false
+        }
+
+        // Require at least 2 actual letters (rejects "---", "1.0", "-->", pure emoji/punctuation)
+        let letterCount = line.unicodeScalars.filter { CharacterSet.letters.contains($0) }.count
+        return letterCount >= 2
+    }
+
+    private static func isLowSignalHeaderOrPromo(_ line: String, appName: String) -> Bool {
+        let lower = line.lowercased()
+        if lower == appName.lowercased() || lower.hasPrefix("\(appName.lowercased()) ") && line.count <= appName.count + 14 {
+            return true
+        }
+        if lower.contains("write a review") || lower.contains("product hunt") || lower.contains("email ") && lower.contains("ideas") {
+            return true
+        }
+        return false
     }
 }
 
@@ -133,6 +206,10 @@ final class SoftwareUpdaterService {
             self.lastChecked = Date()
             self.isChecking = false
         }
+    }
+
+    func removeAppFromList(bundleIdentifier: String) {
+        updates.removeAll { $0.bundleIdentifier.caseInsensitiveCompare(bundleIdentifier) == .orderedSame }
     }
 
     func performUpdate(for item: AvailableAppUpdate) async {
@@ -476,16 +553,29 @@ final class SoftwareUpdaterService {
 
     private nonisolated static func stripHTML(_ html: String) -> String? {
         var text = html
-            .replacingOccurrences(of: #"<br\s*/?>"#, with: "\n", options: .regularExpression)
-            .replacingOccurrences(of: #"</(p|li|div|h[1-6])>"#, with: "\n", options: .regularExpression)
-            .replacingOccurrences(of: #"<li[^>]*>"#, with: "- ", options: .regularExpression)
+            // 1. Remove <style>, <script>, <head> blocks completely (prevents CSS like "html { font-size: 11px }")
+            .replacingOccurrences(of: #"(?is)<style\b[^>]*>.*?</style>"#, with: "\n", options: .regularExpression)
+            .replacingOccurrences(of: #"(?is)<script\b[^>]*>.*?</script>"#, with: "\n", options: .regularExpression)
+            .replacingOccurrences(of: #"(?is)<head\b[^>]*>.*?</head>"#, with: "\n", options: .regularExpression)
+            // 2. Remove HTML comments completely (prevents stray "-->")
+            .replacingOccurrences(of: #"(?s)<!--.*?-->"#, with: "\n", options: .regularExpression)
+            // 3. Preserve structural line breaks before removing remaining tags
+            .replacingOccurrences(of: #"(?i)<br\s*/?>"#, with: "\n", options: .regularExpression)
+            .replacingOccurrences(of: #"(?i)</(p|li|div|h[1-6]|tr)>"#, with: "\n", options: .regularExpression)
+            .replacingOccurrences(of: #"(?i)<li[^>]*>"#, with: "- ", options: .regularExpression)
             .replacingOccurrences(of: #"<[^>]+>"#, with: "", options: .regularExpression)
+            // 4. Clean stray comment terminators and decode HTML entities
+            .replacingOccurrences(of: "-->", with: "")
+            .replacingOccurrences(of: "<!--", with: "")
             .replacingOccurrences(of: "&amp;", with: "&")
             .replacingOccurrences(of: "&lt;", with: "<")
             .replacingOccurrences(of: "&gt;", with: ">")
             .replacingOccurrences(of: "&quot;", with: "\"")
             .replacingOccurrences(of: "&#39;", with: "'")
+            .replacingOccurrences(of: "&apos;", with: "'")
             .replacingOccurrences(of: "&nbsp;", with: " ")
+            .replacingOccurrences(of: "&mdash;", with: "—")
+            .replacingOccurrences(of: "&ndash;", with: "–")
             .trimmingCharacters(in: .whitespacesAndNewlines)
 
         // Collapse excessive blank lines

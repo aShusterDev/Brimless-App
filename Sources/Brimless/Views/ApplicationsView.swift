@@ -4,6 +4,7 @@ import SwiftUI
 struct ApplicationsView: View {
     @Bindable var scanner: AppScannerService
     @ViewState private var showUninstallConfirmation = false
+    @ViewState private var quickUninstallTarget: InstalledApp?
     @ViewState private var hoveredFileID: String?
     @ViewState private var hoveredAppID: String?
 
@@ -40,6 +41,36 @@ struct ApplicationsView: View {
                 ? " It is currently running and will be quit first."
                 : ""
             Text("Selected files (\(ByteFormat.string(scanner.selectedAssociatedSize))) will be moved safely to your Trash.\(runningNote)")
+        }
+        .confirmationDialog(
+            "Uninstall \(quickUninstallTarget?.name ?? "Application")?",
+            isPresented: Binding(
+                get: { quickUninstallTarget != nil },
+                set: { if !$0 { quickUninstallTarget = nil } }
+            ),
+            titleVisibility: .visible
+        ) {
+            if let target = quickUninstallTarget {
+                Button("Move \(target.name) & Leftovers to Trash", role: .destructive) {
+                    let appToRemove = target
+                    quickUninstallTarget = nil
+                    Task {
+                        _ = await scanner.quickUninstall(
+                            appURL: appToRemove.url,
+                            appName: appToRemove.name,
+                            bundleIdentifier: appToRemove.bundleIdentifier
+                        )
+                    }
+                }
+            }
+            Button("Cancel", role: .cancel) {
+                quickUninstallTarget = nil
+            }
+        } message: {
+            let runningNote = (quickUninstallTarget?.isRunning == true)
+                ? " It is currently running and will be quit first."
+                : ""
+            Text("The application and its ~/Library leftovers will be moved safely to Trash.\(runningNote)")
         }
     }
 
@@ -180,7 +211,7 @@ struct ApplicationsView: View {
                     }
                 }
 
-                Spacer(minLength: 8)
+                Spacer(minLength: 6)
 
                 if app.isSizeLoaded {
                     Text(ByteFormat.string(app.sizeBytes))
@@ -192,6 +223,23 @@ struct ApplicationsView: View {
                         .font(.system(size: 11.5))
                         .foregroundStyle(.quaternary)
                 }
+
+                Button {
+                    quickUninstallTarget = app
+                } label: {
+                    Image(systemName: "trash")
+                        .font(.system(size: 11.5, weight: .medium))
+                        .foregroundStyle(isHovered || isSelected ? Color.red.opacity(0.85) : Color.secondary.opacity(0.5))
+                        .frame(width: 24, height: 24)
+                        .background(
+                            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                .fill(isHovered ? Color.red.opacity(0.11) : Color.clear)
+                        )
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help("Uninstall \(app.name)")
+                .disabled(scanner.isUninstalling)
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 8)

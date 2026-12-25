@@ -287,6 +287,106 @@ final class AppScannerService {
         isUninstalling = false
     }
 
+    /// Safely uninstalls an app and all its associated ~/Library leftovers directly to Trash
+    /// (used by the quick trash-bin buttons in Applications and Software Updater).
+    func quickUninstall(appURL: URL, appName: String, bundleIdentifier: String?) async -> UninstallSummary? {
+        guard !isUninstalling else { return nil }
+        guard SystemSafetyGuard.isSafeThirdPartyAppBundle(appURL, bundleIdentifier: bundleIdentifier) else {
+            return nil
+        }
+
+        let targetApp = apps.first { $0.url.standardizedFileURL == appURL.standardizedFileURL } ?? InstalledApp(
+            id: appURL.standardizedFileURL.path,
+            name: appName,
+            bundleIdentifier: bundleIdentifier,
+            version: nil,
+            url: appURL,
+            sizeBytes: 0,
+            isSizeLoaded: false,
+            lastUsedDate: nil
+        )
+
+        isUninstalling = true
+        errorMessage = nil
+
+        if targetApp.isRunning {
+            let running = NSWorkspace.shared.runningApplications.filter {
+                if let bid = targetApp.bundleIdentifier, let rbid = $0.bundleIdentifier {
+                    return bid == rbid
+                }
+                return $0.bundleURL?.standardizedFileURL == targetApp.url.standardizedFileURL
+            }
+            for proc in running { proc.terminate() }
+            try? await Task.sleep(for: .milliseconds(900))
+            for proc in running where !proc.isTerminated { proc.forceTerminate() }
+            try? await Task.sleep(for: .milliseconds(300))
+        }
+
+        let itemsToDelete = await Task.detached(priority: .userInitiated) {
+            Self.findAssociatedFiles(for: targetApp)
+        }.value
+
+        var trashedCount = 0
+        var reclaimedBytes: UInt64 = 0
+        var adminNeeded: [AssociatedFileItem] = []
+        var failedPaths: [String] = []
+
+        let fm = FileManager.default
+        for item in itemsToDelete {
+            guard SystemSafetyGuard.isSafeToTrash(item.url),
+                  fm.fileExists(atPath: item.url.path) else { continue }
+            do {
+                var trashedURL: NSURL?
+                try fm.trashItem(at: item.url, resultingItemURL: &trashedURL)
+                trashedCount += 1
+                reclaimedBytes += item.sizeBytes
+            } catch {
+                adminNeeded.append(item)
+            }
+        }
+
+        if !adminNeeded.isEmpty {
+            do {
+                try await PrivilegedRunner.movePathsToTrashWithAdminPrivileges(
+                    adminNeeded.map(\.url),
+                    prompt: "Brimless needs administrator permission to move \(targetApp.name) and its files to Trash."
+                )
+                for item in adminNeeded {
+                    if !fm.fileExists(atPath: item.url.path) {
+                        trashedCount += 1
+                        reclaimedBytes += item.sizeBytes
+                    } else {
+                        failedPaths.append(item.displayPath)
+                    }
+                }
+            } catch PrivilegedError.cancelled {
+                isUninstalling = false
+                return nil
+            } catch {
+                errorMessage = error.localizedDescription
+                failedPaths.append(contentsOf: adminNeeded.map(\.displayPath))
+            }
+        }
+
+        if !fm.fileExists(atPath: targetApp.url.path) {
+            apps.removeAll { $0.id == targetApp.id }
+            if selectedAppID == targetApp.id {
+                selectedAppID = nil
+                associatedFiles = []
+            }
+        }
+
+        let summary = UninstallSummary(
+            appName: targetApp.name,
+            itemsTrashed: trashedCount,
+            reclaimedBytes: reclaimedBytes,
+            failedPaths: failedPaths
+        )
+        lastSummary = summary
+        isUninstalling = false
+        return summary
+    }
+
     // MARK: - Background Size Calculation
 
     private func computeSizesInBackground(for initialApps: [InstalledApp]) {

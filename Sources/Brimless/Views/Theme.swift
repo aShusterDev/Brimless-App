@@ -146,6 +146,63 @@ struct BrimPrimaryButtonStyle: ButtonStyle {
     }
 }
 
+/// Subtle, restrained hover & press micro-animation for secondary/grey buttons
+/// ("Close", "Later", "GitHub", "Deselect All", icon buttons, etc.).
+struct BrimSubtleButtonStyle: ButtonStyle {
+    var cornerRadius: CGFloat = 8
+    var hoverFillOpacity: Double = 0.085
+    var restingFillOpacity: Double = 0.0
+    var showHoverBorder: Bool = false
+
+    @ViewState private var isHovered = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .foregroundStyle(isHovered ? Color.primary : Color.secondary)
+            .background(
+                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                    .fill(Color.primary.opacity(isHovered ? hoverFillOpacity : restingFillOpacity))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                    .strokeBorder(
+                        Color.white.opacity(showHoverBorder && isHovered ? 0.14 : 0),
+                        lineWidth: 1
+                    )
+            )
+            .contentShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+            .scaleEffect(configuration.isPressed ? 0.96 : (isHovered ? 1.02 : 1.0))
+            .animation(BrimTheme.snappySpring, value: isHovered)
+            .animation(BrimTheme.snappySpring, value: configuration.isPressed)
+            .onHover { isHovered = $0 }
+    }
+}
+
+/// Tactile hover/press micro-animation for pill-styled toggle/refresh buttons.
+struct BrimTintedPillButtonStyle: ButtonStyle {
+    var tint: Color = BrimTheme.mint
+    var cornerRadius: CGFloat = 8
+
+    @ViewState private var isHovered = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .background(
+                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                    .fill(tint.opacity(isHovered ? 0.21 : 0.13))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                    .strokeBorder(tint.opacity(isHovered ? 0.42 : 0.26), lineWidth: 1)
+            )
+            .contentShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+            .scaleEffect(configuration.isPressed ? 0.96 : (isHovered ? 1.02 : 1.0))
+            .animation(BrimTheme.snappySpring, value: isHovered)
+            .animation(BrimTheme.snappySpring, value: configuration.isPressed)
+            .onHover { isHovered = $0 }
+    }
+}
+
 struct BrimDestructiveButtonStyle: ButtonStyle {
     @ViewState private var isHovered = false
 

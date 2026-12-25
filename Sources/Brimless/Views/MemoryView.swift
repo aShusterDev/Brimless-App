@@ -3,7 +3,6 @@ import SwiftUI
 struct MemoryView: View {
     let memoryService: MemoryService
     let actionHUD: ActionHUDService
-    @ViewState private var hoveredPID: pid_t?
     @ViewState private var flushPulse = false
 
     private var snap: MemorySnapshot { memoryService.snapshot }
@@ -390,25 +389,53 @@ struct MemoryView: View {
                                 HairlineDivider()
                                     .padding(.leading, 54)
                             }
-                            runningAppRow(app: app, maxBytes: maxMem)
+                            RunningAppRowView(app: app, maxBytes: maxMem) {
+                                memoryService.terminateApp(pid: app.id)
+                            }
                         }
                     }
                 }
             }
         }
     }
+}
 
-    private func runningAppRow(app: RunningAppMemory, maxBytes: UInt64) -> some View {
-        let isHovered = hoveredPID == app.id
-        let ratio = min(1.0, Double(app.memoryBytes) / Double(maxBytes))
+/// Isolated row view for Active Applications using the Morph Quit transition:
+/// the trailing memory slot cross-fades cleanly into a frosted red Quit pill on hover
+/// while the memory bar width stays 100% unchanged and the footprint peeks beside the name.
+private struct RunningAppRowView: View {
+    let app: RunningAppMemory
+    let maxBytes: UInt64
+    let onQuit: () -> Void
 
-        return HStack(spacing: 12) {
+    @ViewState private var isHovered = false
+    @ViewState private var isQuitHovered = false
+    @ViewState private var isQuitPressed = false
+
+    private var ratio: Double {
+        min(1.0, Double(app.memoryBytes) / Double(maxBytes))
+    }
+
+    var body: some View {
+        let memText = ByteFormat.memoryString(app.memoryBytes)
+
+        HStack(spacing: 12) {
             AppIconImage(path: app.bundlePath, size: 28)
 
             VStack(alignment: .leading, spacing: 4) {
-                Text(app.name)
-                    .font(.system(size: 13, weight: .medium))
-                    .lineLimit(1)
+                HStack(spacing: 6) {
+                    Text(app.name)
+                        .font(.system(size: 13, weight: .medium))
+                        .lineLimit(1)
+
+                    Text("· \(memText)")
+                        .font(.system(size: 11.5, weight: .medium))
+                        .foregroundStyle(.secondary)
+                        .monospacedDigit()
+                        .lineLimit(1)
+                        .opacity(isHovered ? 1 : 0)
+                        .offset(x: isHovered ? 0 : -4)
+                }
 
                 GeometryReader { geo in
                     ZStack(alignment: .leading) {
@@ -429,38 +456,58 @@ struct MemoryView: View {
                 .frame(height: 4.5)
             }
 
-            Spacer(minLength: 12)
+            // Fixed-width trailing slot: morphs smoothly between memory footprint and Quit pill
+            ZStack(alignment: .trailing) {
+                Text(memText)
+                    .font(.system(size: 12.5, weight: .medium))
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+                    .contentTransition(.numericText())
+                    .opacity(isHovered ? 0 : 1)
+                    .scaleEffect(isHovered ? 0.88 : 1)
 
-            if isHovered {
-                Button("Quit") {
-                    memoryService.terminateApp(pid: app.id)
+                Button(action: onQuit) {
+                    Text("Quit")
+                        .font(.system(size: 11.5, weight: .semibold))
+                        .foregroundStyle(isQuitHovered ? Color(red: 1.0, green: 0.42, blue: 0.42) : .red)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 4.5)
+                        .background(
+                            RoundedRectangle(cornerRadius: 7, style: .continuous)
+                                .fill(Color.red.opacity(isQuitHovered ? 0.24 : 0.14))
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 7, style: .continuous)
+                                .strokeBorder(Color.red.opacity(isQuitHovered ? 0.48 : 0.30), lineWidth: 1)
+                        )
+                        .scaleEffect(isQuitPressed ? 0.94 : (isQuitHovered ? 1.03 : 1.0))
+                        .contentShape(Rectangle())
                 }
-                .font(.system(size: 11.5, weight: .semibold))
-                .padding(.horizontal, 10)
-                .padding(.vertical, 4)
-                .background(
-                    RoundedRectangle(cornerRadius: 6, style: .continuous)
-                        .fill(Color.red.opacity(0.14))
-                )
-                .foregroundStyle(.red)
                 .buttonStyle(.plain)
-                .transition(.scale(scale: 0.9).combined(with: .opacity))
+                .opacity(isHovered ? 1 : 0)
+                .scaleEffect(isHovered ? 1 : 0.88)
+                .allowsHitTesting(isHovered)
+                .onHover { isQuitHovered = $0 }
+                .simultaneousGesture(
+                    DragGesture(minimumDistance: 0)
+                        .onChanged { _ in isQuitPressed = true }
+                        .onEnded { _ in isQuitPressed = false }
+                )
             }
-
-            Text(ByteFormat.memoryString(app.memoryBytes))
-                .font(.system(size: 12.5, weight: .medium))
-                .foregroundStyle(.secondary)
-                .monospacedDigit()
-                .contentTransition(.numericText())
-                .frame(width: 72, alignment: .trailing)
+            .frame(width: 76, height: 24, alignment: .trailing)
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 11)
         .background(isHovered ? BrimTheme.mint.opacity(0.065) : Color.clear)
         .contentShape(Rectangle())
+        .animation(BrimTheme.snappySpring, value: isHovered)
+        .animation(BrimTheme.snappySpring, value: isQuitHovered)
+        .animation(BrimTheme.snappySpring, value: isQuitPressed)
         .onHover { hovering in
-            withAnimation(BrimTheme.snappySpring) {
-                hoveredPID = hovering ? app.id : (hoveredPID == app.id ? nil : hoveredPID)
+            isHovered = hovering
+            if !hovering {
+                isQuitHovered = false
+                isQuitPressed = false
             }
         }
     }

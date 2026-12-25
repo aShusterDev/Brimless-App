@@ -201,16 +201,8 @@ struct SoftwareUpdaterView: View {
             .foregroundStyle(BrimTheme.accentText)
             .padding(.horizontal, 12)
             .padding(.vertical, 6.5)
-            .background(
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .fill(BrimTheme.mint.opacity(0.13))
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .strokeBorder(BrimTheme.mint.opacity(0.26), lineWidth: 1)
-            )
         }
-        .buttonStyle(.plain)
+        .buttonStyle(BrimTintedPillButtonStyle(tint: BrimTheme.mint, cornerRadius: 8))
         .disabled(updater.isChecking)
     }
 
@@ -328,19 +320,9 @@ struct SoftwareUpdaterView: View {
                         } label: {
                             Image(systemName: "globe")
                                 .font(.system(size: 12.5, weight: .medium))
-                                .foregroundStyle(.secondary)
                                 .frame(width: 32, height: 32)
-                                .background(
-                                    RoundedRectangle(cornerRadius: 9, style: .continuous)
-                                        .fill(Color.primary.opacity(0.055))
-                                )
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: 9, style: .continuous)
-                                        .strokeBorder(Color.primary.opacity(0.08), lineWidth: 1)
-                                )
-                                .contentShape(Rectangle())
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(BrimSubtleButtonStyle(cornerRadius: 9, hoverFillOpacity: 0.12, restingFillOpacity: 0.055, showHoverBorder: true))
                         .help("Open \(item.appName) website")
                     }
 
@@ -433,12 +415,8 @@ struct SoftwareUpdaterView: View {
                                 .foregroundStyle(BrimTheme.amberText)
                                 .padding(.horizontal, 10)
                                 .padding(.vertical, 5)
-                                .background(
-                                    Capsule()
-                                        .fill(BrimTheme.amber.opacity(0.14))
-                                )
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(BrimTintedPillButtonStyle(tint: BrimTheme.amber, cornerRadius: 999))
                             .padding(.top, 3)
                         }
                     }

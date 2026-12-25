@@ -94,9 +94,10 @@ struct AboutView: View {
                 } label: {
                     Text("GitHub")
                         .font(.system(size: 12, weight: .medium))
-                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 6)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(BrimSubtleButtonStyle(cornerRadius: 8, hoverFillOpacity: 0.09, showHoverBorder: true))
 
                 Spacer()
 
@@ -105,12 +106,10 @@ struct AboutView: View {
                 } label: {
                     Text("Close")
                         .font(.system(size: 12.5, weight: .medium))
-                        .foregroundStyle(.secondary)
                         .padding(.horizontal, 14)
                         .padding(.vertical, 7.5)
-                        .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(BrimSubtleButtonStyle(cornerRadius: 9, hoverFillOpacity: 0.09, showHoverBorder: true))
                 .keyboardShortcut(.cancelAction)
 
                 Button {

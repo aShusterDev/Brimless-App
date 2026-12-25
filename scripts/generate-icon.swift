@@ -382,19 +382,18 @@ func renderPNGData(pixelSize: Int) throws -> Data {
             )
         }
 
-        // Crisp minimalist snowflakes & drifting snow dots around the open-brim chamber
+        // Crisp minimalist snowflakes & drifting snow dots cleanly separated around the open-brim chamber
         let snowDots: [(CGFloat, CGFloat, CGFloat, CGFloat)] = [
-            (0.18, 0.82, 0.016, 0.82),
-            (0.30, 0.90, 0.011, 0.65),
-            (0.74, 0.87, 0.015, 0.85),
-            (0.84, 0.76, 0.012, 0.72),
-            (0.14, 0.60, 0.010, 0.52),
-            (0.86, 0.56, 0.013, 0.60),
-            (0.22, 0.16, 0.011, 0.45),
-            (0.80, 0.18, 0.012, 0.50),
-            (0.62, 0.89, 0.009, 0.58),
-            (0.15, 0.36, 0.009, 0.42),
-            (0.87, 0.35, 0.010, 0.44)
+            (0.24, 0.89, 0.014, 0.82),
+            (0.13, 0.87, 0.010, 0.62),
+            (0.73, 0.89, 0.014, 0.84),
+            (0.86, 0.82, 0.011, 0.72),
+            (0.13, 0.54, 0.011, 0.56),
+            (0.86, 0.44, 0.012, 0.58),
+            (0.21, 0.16, 0.011, 0.48),
+            (0.80, 0.17, 0.012, 0.52),
+            (0.62, 0.90, 0.009, 0.56),
+            (0.15, 0.34, 0.009, 0.44)
         ]
         for (nx, ny, nr, alpha) in snowDots {
             let cx = rect.minX + rect.width * nx
@@ -404,10 +403,10 @@ func renderPNGData(pixelSize: Int) throws -> Data {
             ctx.fillEllipse(in: CGRect(x: cx - r, y: cy - r, width: r * 2, height: r * 2))
         }
 
-        // Two tiny geometric 6-point winter snow stars floating cleanly in open space
+        // Two tiny geometric 6-point winter snow stars floating cleanly in their own open space
         let starSpecs: [(CGFloat, CGFloat, CGFloat, CGFloat)] = [
-            (0.17, 0.75, 0.030, 0.85),
-            (0.84, 0.77, 0.026, 0.80)
+            (0.15, 0.73, 0.029, 0.86),
+            (0.85, 0.66, 0.026, 0.84)
         ]
         for (sx, sy, sr, alpha) in starSpecs {
             let center = CGPoint(x: rect.minX + rect.width * sx, y: rect.minY + rect.height * sy)

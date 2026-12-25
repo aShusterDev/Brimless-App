@@ -308,9 +308,10 @@ struct UpdateSheetView: View {
             } label: {
                 Text("Full Notes on GitHub")
                     .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 9)
+                    .padding(.vertical, 6)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(BrimSubtleButtonStyle(cornerRadius: 8, hoverFillOpacity: 0.09, showHoverBorder: true))
 
             Spacer()
 
@@ -321,11 +322,10 @@ struct UpdateSheetView: View {
                 } label: {
                     Text("Later")
                         .font(.system(size: 12.5, weight: .medium))
-                        .foregroundStyle(.secondary)
                         .padding(.horizontal, 14)
                         .padding(.vertical, 8)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(BrimSubtleButtonStyle(cornerRadius: 9, hoverFillOpacity: 0.09, showHoverBorder: true))
                 .keyboardShortcut(.cancelAction)
 
                 Button {
@@ -352,11 +352,10 @@ struct UpdateSheetView: View {
                 } label: {
                     Text("Close")
                         .font(.system(size: 12.5, weight: .medium))
-                        .foregroundStyle(.secondary)
                         .padding(.horizontal, 12)
                         .padding(.vertical, 8)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(BrimSubtleButtonStyle(cornerRadius: 9, hoverFillOpacity: 0.09, showHoverBorder: true))
                 .keyboardShortcut(.cancelAction)
 
                 Button {

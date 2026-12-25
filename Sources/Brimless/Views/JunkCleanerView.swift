@@ -5,6 +5,7 @@ struct JunkCleanerView: View {
     let cleaner: JunkCleanerService
     let actionHUD: ActionHUDService
     @ViewState private var expandedGroups: Set<JunkCategoryKind> = [.userCaches]
+    @ViewState private var expandedAllItemGroups: Set<JunkCategoryKind> = []
     @ViewState private var showCleanConfirmation = false
 
     var body: some View {
@@ -132,15 +133,10 @@ struct JunkCleanerView: View {
                 } label: {
                     Text(cleaner.allItemsSelected ? "Deselect All" : "Select All")
                         .font(.system(size: 12, weight: .medium))
-                        .foregroundStyle(.secondary)
                         .padding(.horizontal, 11)
                         .padding(.vertical, 6.5)
-                        .background(
-                            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                .fill(Color.primary.opacity(0.06))
-                        )
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(BrimSubtleButtonStyle(cornerRadius: 8, hoverFillOpacity: 0.12, restingFillOpacity: 0.06, showHoverBorder: true))
             }
             Button {
                 cleaner.scan()
@@ -154,16 +150,8 @@ struct JunkCleanerView: View {
                 .foregroundStyle(BrimTheme.accentText)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 6.5)
-                .background(
-                    RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .fill(BrimTheme.mint.opacity(0.13))
-                )
-                .overlay(
-                    RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .strokeBorder(BrimTheme.mint.opacity(0.26), lineWidth: 1)
-                )
             }
-            .buttonStyle(.plain)
+            .buttonStyle(BrimTintedPillButtonStyle(tint: BrimTheme.mint, cornerRadius: 8))
             .disabled(cleaner.isScanning)
         }
     }
@@ -223,9 +211,14 @@ struct JunkCleanerView: View {
                 .padding(.vertical, 14)
 
                 if isExpanded {
+                    let previewLimit = 40
+                    let isShowingAll = expandedAllItemGroups.contains(group.kind)
+                    let displayedItems = isShowingAll ? group.items : Array(group.items.prefix(previewLimit))
+                    let hiddenCount = max(0, group.items.count - previewLimit)
+
                     HairlineDivider()
                     VStack(spacing: 0) {
-                        ForEach(Array(group.items.prefix(40).enumerated()), id: \.element.id) { idx, item in
+                        ForEach(Array(displayedItems.enumerated()), id: \.element.id) { idx, item in
                             if idx > 0 {
                                 HairlineDivider().padding(.leading, 44)
                             }
@@ -243,11 +236,9 @@ struct JunkCleanerView: View {
                                 } label: {
                                     Image(systemName: "folder")
                                         .font(.system(size: 10.5))
-                                        .foregroundStyle(.tertiary)
-                                        .padding(4)
-                                        .contentShape(Rectangle())
+                                        .padding(5)
                                 }
-                                .buttonStyle(.plain)
+                                .buttonStyle(BrimSubtleButtonStyle(cornerRadius: 6, hoverFillOpacity: 0.10))
                                 .help("Reveal in Finder")
 
                                 Text(ByteFormat.string(item.sizeBytes))
@@ -263,11 +254,38 @@ struct JunkCleanerView: View {
                                 cleaner.toggleItem(category: group.kind, itemID: item.id)
                             }
                         }
-                        if group.items.count > 40 {
-                            Text("+ \(group.items.count - 40) more smaller items")
-                                .font(.system(size: 11))
-                                .foregroundStyle(.tertiary)
-                                .padding(.vertical, 8)
+
+                        if hiddenCount > 0 {
+                            HairlineDivider().padding(.leading, 44)
+                            HStack {
+                                Button {
+                                    withAnimation(BrimTheme.smoothSpring) {
+                                        if isShowingAll {
+                                            expandedAllItemGroups.remove(group.kind)
+                                        } else {
+                                            expandedAllItemGroups.insert(group.kind)
+                                        }
+                                    }
+                                } label: {
+                                    HStack(spacing: 5) {
+                                        Text(
+                                            isShowingAll
+                                                ? "Show fewer items"
+                                                : "Show all items (+\(hiddenCount) more)"
+                                        )
+                                        .font(.system(size: 11.5, weight: .semibold))
+                                        Image(systemName: isShowingAll ? "chevron.up" : "chevron.down")
+                                            .font(.system(size: 9.5, weight: .bold))
+                                    }
+                                    .foregroundStyle(BrimTheme.accentText)
+                                    .padding(.horizontal, 11)
+                                    .padding(.vertical, 5.5)
+                                }
+                                .buttonStyle(BrimTintedPillButtonStyle(tint: BrimTheme.mint, cornerRadius: 999))
+                                Spacer()
+                            }
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 10)
                         }
                     }
                     .transition(.opacity)

@@ -235,11 +235,9 @@ struct ApplicationsView: View {
                     } label: {
                         Image(systemName: "arrow.clockwise")
                             .font(.system(size: 12, weight: .medium))
-                            .foregroundStyle(.secondary)
                             .padding(6)
-                            .background(Circle().fill(Color.primary.opacity(0.05)))
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(BrimSubtleButtonStyle(cornerRadius: 999, hoverFillOpacity: 0.12, restingFillOpacity: 0.05, showHoverBorder: true))
                     .help("Rescan installed applications")
                 }
 
@@ -431,14 +429,9 @@ struct ApplicationsView: View {
                 } label: {
                     Image(systemName: "folder")
                         .font(.system(size: 12.5))
-                        .foregroundStyle(.secondary)
                         .padding(7)
-                        .background(
-                            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                .fill(Color.primary.opacity(0.06))
-                        )
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(BrimSubtleButtonStyle(cornerRadius: 8, hoverFillOpacity: 0.12, restingFillOpacity: 0.06, showHoverBorder: true))
                 .help("Reveal application in Finder")
             }
         }
@@ -455,14 +448,18 @@ struct ApplicationsView: View {
                     .foregroundStyle(.secondary)
                 Spacer()
                 let allSelected = !scanner.associatedFiles.isEmpty && scanner.associatedFiles.allSatisfy(\.isSelected)
-                Button(allSelected ? "Deselect All" : "Select All") {
+                Button {
                     withAnimation(BrimTheme.snappySpring) {
                         scanner.setAllAssociatedFilesSelected(!allSelected)
                     }
+                } label: {
+                    Text(allSelected ? "Deselect All" : "Select All")
+                        .font(.system(size: 11.5, weight: .semibold))
+                        .foregroundStyle(BrimTheme.accentText)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
                 }
-                .font(.system(size: 11.5, weight: .semibold))
-                .foregroundStyle(BrimTheme.accentText)
-                .buttonStyle(.plain)
+                .buttonStyle(BrimSubtleButtonStyle(cornerRadius: 6, hoverFillOpacity: 0.09))
             }
             .padding(.horizontal, 22)
             .padding(.top, 14)

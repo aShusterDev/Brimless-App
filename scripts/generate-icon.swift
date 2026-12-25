@@ -15,24 +15,6 @@ if CommandLine.arguments.count >= 4, CommandLine.arguments[2] == "--png" {
     outputPNG = URL(fileURLWithPath: CommandLine.arguments[3])
 }
 
-/// Builds a smooth, precision isometric diamond/tile path with rounded corners.
-func isometricTilePath(center: CGPoint, halfWidth: CGFloat, halfHeight: CGFloat, cornerRadius: CGFloat) -> CGPath {
-    let top = CGPoint(x: center.x, y: center.y + halfHeight)
-    let right = CGPoint(x: center.x + halfWidth, y: center.y)
-    let bottom = CGPoint(x: center.x, y: center.y - halfHeight)
-    let left = CGPoint(x: center.x - halfWidth, y: center.y)
-
-    let path = CGMutablePath()
-    let midTopLeft = CGPoint(x: (top.x + left.x) * 0.5, y: (top.y + left.y) * 0.5)
-    path.move(to: midTopLeft)
-    path.addArc(tangent1End: top, tangent2End: right, radius: cornerRadius)
-    path.addArc(tangent1End: right, tangent2End: bottom, radius: cornerRadius)
-    path.addArc(tangent1End: bottom, tangent2End: left, radius: cornerRadius)
-    path.addArc(tangent1End: left, tangent2End: top, radius: cornerRadius)
-    path.closeSubpath()
-    return path
-}
-
 func renderPNGData(pixelSize: Int) throws -> Data {
     let colorSpace = CGColorSpaceCreateDeviceRGB()
     let bitmapInfo = CGImageAlphaInfo.premultipliedLast.rawValue
@@ -59,7 +41,7 @@ func renderPNGData(pixelSize: Int) throws -> Data {
     let radius = rect.width * 0.225
     let bgPath = CGPath(roundedRect: rect, cornerWidth: radius, cornerHeight: radius, transform: nil)
 
-    // Soft outer squircle drop shadow
+    // Outer soft drop shadow
     ctx.saveGState()
     ctx.setShadow(
         offset: CGSize(width: 0, height: -s * 0.018),
@@ -76,7 +58,7 @@ func renderPNGData(pixelSize: Int) throws -> Data {
     ctx.addPath(bgPath)
     ctx.clip()
 
-    // Deep slate-obsidian vertical background gradient
+    // Deep obsidian-slate vertical background gradient
     let bgColors = [
         CGColor(colorSpace: colorSpace, components: [0.14, 0.16, 0.20, 1])!,
         CGColor(colorSpace: colorSpace, components: [0.06, 0.07, 0.09, 1])!
@@ -90,14 +72,14 @@ func renderPNGData(pixelSize: Int) throws -> Data {
         )
     }
 
-    // Subtle atmospheric teal-mint lift glow behind the floating planes
-    let glowCenter = CGPoint(x: rect.midX, y: rect.midY + rect.height * 0.04)
+    // Subtle atmospheric mint glow centered inside the vessel
+    let glowCenter = CGPoint(x: rect.midX, y: rect.midY - rect.height * 0.03)
     let glowColors = [
-        CGColor(colorSpace: colorSpace, components: [0.24, 0.84, 0.72, 0.25])!,
-        CGColor(colorSpace: colorSpace, components: [0.18, 0.66, 0.62, 0.07])!,
-        CGColor(colorSpace: colorSpace, components: [0.10, 0.30, 0.35, 0.0])!
+        CGColor(colorSpace: colorSpace, components: [0.22, 0.86, 0.72, 0.24])!,
+        CGColor(colorSpace: colorSpace, components: [0.15, 0.62, 0.56, 0.07])!,
+        CGColor(colorSpace: colorSpace, components: [0.08, 0.20, 0.24, 0.0])!
     ] as CFArray
-    if let glow = CGGradient(colorsSpace: colorSpace, colors: glowColors, locations: [0.0, 0.55, 1.0]) {
+    if let glow = CGGradient(colorsSpace: colorSpace, colors: glowColors, locations: [0.0, 0.52, 1.0]) {
         ctx.drawRadialGradient(
             glow,
             startCenter: glowCenter,
@@ -108,116 +90,277 @@ func renderPNGData(pixelSize: Int) throws -> Data {
         )
     }
 
-    // Geometry for two layered floating planes lifting apart
-    let tileHW = rect.width * 0.325
-    let tileHH = rect.height * 0.185
-    let tileCorner = rect.width * 0.055
-    let bottomCenter = CGPoint(x: rect.midX, y: rect.midY - rect.height * 0.115)
-    let topCenter = CGPoint(x: rect.midX, y: rect.midY + rect.height * 0.105)
+    // --- Precision Open-Top Memory Chamber ("Brimless": open top, calm low fill, zero overflow) ---
+    let vesselW = rect.width * 0.58
+    let vesselH = rect.height * 0.44
+    let vesselX = rect.midX - vesselW * 0.5
+    let vesselBottomY = rect.midY - rect.height * 0.255
+    let vesselTopY = vesselBottomY + vesselH
+    let bottomCornerR = vesselW * 0.22
+    let strokeW = max(1.5, rect.width * 0.030)
 
-    let bottomTile = isometricTilePath(center: bottomCenter, halfWidth: tileHW, halfHeight: tileHH, cornerRadius: tileCorner)
-    let topTile = isometricTilePath(center: topCenter, halfWidth: tileHW, halfHeight: tileHH, cornerRadius: tileCorner)
+    // Symmetrical subtle dashed "brim" reference line across the open top (shows headroom below the brim!)
+    ctx.saveGState()
+    ctx.setStrokeColor(CGColor(colorSpace: colorSpace, components: [0.80, 0.90, 0.94, 0.24])!)
+    ctx.setLineWidth(max(1.0, rect.width * 0.008))
+    ctx.setLineCap(.round)
+    let brimInset = strokeW * 1.6
+    let brimStartX = vesselX + brimInset
+    let brimSpan = vesselW - brimInset * 2
+    let dashCount = 7
+    let dashLen = brimSpan * 0.072
+    let gapLen = (brimSpan - CGFloat(dashCount) * dashLen) / CGFloat(dashCount - 1)
+    for i in 0..<dashCount {
+        let x0 = brimStartX + CGFloat(i) * (dashLen + gapLen)
+        ctx.move(to: CGPoint(x: x0, y: vesselTopY))
+        ctx.addLine(to: CGPoint(x: x0 + dashLen, y: vesselTopY))
+    }
+    ctx.strokePath()
+    ctx.restoreGState()
 
-    // --- 1. Bottom Foundation Plane (frosted dark slate glass) ---
+    // Closed interior clip shape for subtle glass chamber backing
+    let interiorPath = CGMutablePath()
+    interiorPath.move(to: CGPoint(x: vesselX, y: vesselTopY))
+    interiorPath.addLine(to: CGPoint(x: vesselX, y: vesselBottomY + bottomCornerR))
+    interiorPath.addArc(
+        center: CGPoint(x: vesselX + bottomCornerR, y: vesselBottomY + bottomCornerR),
+        radius: bottomCornerR,
+        startAngle: .pi,
+        endAngle: .pi * 1.5,
+        clockwise: false
+    )
+    interiorPath.addLine(to: CGPoint(x: vesselX + vesselW - bottomCornerR, y: vesselBottomY))
+    interiorPath.addArc(
+        center: CGPoint(x: vesselX + vesselW - bottomCornerR, y: vesselBottomY + bottomCornerR),
+        radius: bottomCornerR,
+        startAngle: .pi * 1.5,
+        endAngle: 0,
+        clockwise: false
+    )
+    interiorPath.addLine(to: CGPoint(x: vesselX + vesselW, y: vesselTopY))
+    interiorPath.closeSubpath()
+
+    ctx.saveGState()
+    ctx.addPath(interiorPath)
+    ctx.clip()
+    let glassBgColors = [
+        CGColor(colorSpace: colorSpace, components: [1, 1, 1, 0.00])!,
+        CGColor(colorSpace: colorSpace, components: [0.65, 0.80, 0.88, 0.06])!,
+        CGColor(colorSpace: colorSpace, components: [0.40, 0.60, 0.68, 0.11])!
+    ] as CFArray
+    if let glassGrad = CGGradient(colorsSpace: colorSpace, colors: glassBgColors, locations: [0.0, 0.55, 1.0]) {
+        ctx.drawLinearGradient(
+            glassGrad,
+            start: CGPoint(x: rect.midX, y: vesselTopY),
+            end: CGPoint(x: rect.midX, y: vesselBottomY),
+            options: []
+        )
+    }
+    ctx.restoreGState()
+
+    // --- Calm Freed-Memory Fill (precision inset pill-bottom chamber fill at ~44% height) ---
+    let innerGap = strokeW * 1.15
+    let innerRect = CGRect(
+        x: vesselX + innerGap,
+        y: vesselBottomY + innerGap,
+        width: vesselW - innerGap * 2,
+        height: vesselH * 0.44
+    )
+    let innerBottomR = max(2, bottomCornerR - innerGap)
+    let innerTopR = rect.width * 0.028
+
+    let fillPath = CGMutablePath()
+    fillPath.move(to: CGPoint(x: innerRect.minX + innerTopR, y: innerRect.maxY))
+    fillPath.addLine(to: CGPoint(x: innerRect.maxX - innerTopR, y: innerRect.maxY))
+    fillPath.addArc(
+        center: CGPoint(x: innerRect.maxX - innerTopR, y: innerRect.maxY - innerTopR),
+        radius: innerTopR,
+        startAngle: .pi * 0.5,
+        endAngle: 0,
+        clockwise: true
+    )
+    fillPath.addLine(to: CGPoint(x: innerRect.maxX, y: innerRect.minY + innerBottomR))
+    fillPath.addArc(
+        center: CGPoint(x: innerRect.maxX - innerBottomR, y: innerRect.minY + innerBottomR),
+        radius: innerBottomR,
+        startAngle: 0,
+        endAngle: -.pi * 0.5,
+        clockwise: true
+    )
+    fillPath.addLine(to: CGPoint(x: innerRect.minX + innerBottomR, y: innerRect.minY))
+    fillPath.addArc(
+        center: CGPoint(x: innerRect.minX + innerBottomR, y: innerRect.minY + innerBottomR),
+        radius: innerBottomR,
+        startAngle: -.pi * 0.5,
+        endAngle: -.pi,
+        clockwise: true
+    )
+    fillPath.addLine(to: CGPoint(x: innerRect.minX, y: innerRect.maxY - innerTopR))
+    fillPath.addArc(
+        center: CGPoint(x: innerRect.minX + innerTopR, y: innerRect.maxY - innerTopR),
+        radius: innerTopR,
+        startAngle: .pi,
+        endAngle: .pi * 0.5,
+        clockwise: true
+    )
+    fillPath.closeSubpath()
+
     ctx.saveGState()
     ctx.setShadow(
-        offset: CGSize(width: 0, height: -s * 0.028),
-        blur: s * 0.055,
-        color: CGColor(colorSpace: colorSpace, components: [0, 0, 0, 0.55])!
+        offset: CGSize(width: 0, height: 0),
+        blur: s * 0.032,
+        color: CGColor(colorSpace: colorSpace, components: [0.22, 0.88, 0.74, 0.35])!
     )
-    ctx.addPath(bottomTile)
-    ctx.setFillColor(CGColor(colorSpace: colorSpace, components: [0.18, 0.21, 0.26, 0.92])!)
+    ctx.addPath(fillPath)
+    ctx.setFillColor(CGColor(colorSpace: colorSpace, components: [0.24, 0.84, 0.70, 0.94])!)
     ctx.fillPath()
     ctx.restoreGState()
 
     ctx.saveGState()
-    ctx.addPath(bottomTile)
+    ctx.addPath(fillPath)
     ctx.clip()
-    let bottomColors = [
-        CGColor(colorSpace: colorSpace, components: [0.27, 0.31, 0.38, 0.88])!,
-        CGColor(colorSpace: colorSpace, components: [0.14, 0.17, 0.22, 0.92])!
+    let liquidColors = [
+        CGColor(colorSpace: colorSpace, components: [0.76, 0.99, 0.93, 0.98])!,
+        CGColor(colorSpace: colorSpace, components: [0.26, 0.86, 0.72, 0.96])!,
+        CGColor(colorSpace: colorSpace, components: [0.10, 0.56, 0.50, 0.98])!
     ] as CFArray
-    if let bGrad = CGGradient(colorsSpace: colorSpace, colors: bottomColors, locations: [0.0, 1.0]) {
+    if let lGrad = CGGradient(colorsSpace: colorSpace, colors: liquidColors, locations: [0.0, 0.42, 1.0]) {
         ctx.drawLinearGradient(
-            bGrad,
-            start: CGPoint(x: bottomCenter.x - tileHW, y: bottomCenter.y + tileHH),
-            end: CGPoint(x: bottomCenter.x + tileHW, y: bottomCenter.y - tileHH),
+            lGrad,
+            start: CGPoint(x: innerRect.midX, y: innerRect.maxY),
+            end: CGPoint(x: innerRect.midX, y: innerRect.minY),
             options: []
         )
     }
     ctx.restoreGState()
 
-    // Crisp rim on bottom plane
-    ctx.addPath(bottomTile)
-    ctx.setStrokeColor(CGColor(colorSpace: colorSpace, components: [0.76, 0.84, 0.92, 0.32])!)
-    ctx.setLineWidth(max(1.0, s * 0.008))
+    // Crisp luminous top edge highlight on the calm memory bar
+    ctx.addPath(fillPath)
+    ctx.setStrokeColor(CGColor(colorSpace: colorSpace, components: [0.95, 1.0, 0.99, 0.55])!)
+    ctx.setLineWidth(max(0.8, rect.width * 0.007))
     ctx.strokePath()
 
-    // --- 2. Subtle vertical air-gap sheen between planes ---
-    let gapCenter = CGPoint(x: rect.midX, y: rect.midY - rect.height * 0.005)
-    let gapGlowColors = [
-        CGColor(colorSpace: colorSpace, components: [0.30, 0.92, 0.78, 0.24])!,
-        CGColor(colorSpace: colorSpace, components: [0.30, 0.92, 0.78, 0.0])!
-    ] as CFArray
-    if let gapGrad = CGGradient(colorsSpace: colorSpace, colors: gapGlowColors, locations: [0.0, 1.0]) {
-        ctx.drawRadialGradient(
-            gapGrad,
-            startCenter: gapCenter,
-            startRadius: 0,
-            endCenter: gapCenter,
-            endRadius: tileHW * 0.95,
-            options: []
-        )
-    }
-
-    // --- 3. Top Lifted Plane (luminous crystalline mint-to-ice glass) ---
-    ctx.saveGState()
-    ctx.setShadow(
-        offset: CGSize(width: 0, height: -s * 0.035),
-        blur: s * 0.06,
-        color: CGColor(colorSpace: colorSpace, components: [0.0, 0.05, 0.06, 0.55])!
+    // --- Open-Top U-Shaped Vessel Outline (fades cleanly at upper tips -> truly brimless) ---
+    let uStrokePath = CGMutablePath()
+    uStrokePath.move(to: CGPoint(x: vesselX, y: vesselTopY))
+    uStrokePath.addLine(to: CGPoint(x: vesselX, y: vesselBottomY + bottomCornerR))
+    uStrokePath.addArc(
+        center: CGPoint(x: vesselX + bottomCornerR, y: vesselBottomY + bottomCornerR),
+        radius: bottomCornerR,
+        startAngle: .pi,
+        endAngle: .pi * 1.5,
+        clockwise: false
     )
-    ctx.addPath(topTile)
-    ctx.setFillColor(CGColor(colorSpace: colorSpace, components: [0.34, 0.88, 0.74, 0.90])!)
-    ctx.fillPath()
-    ctx.restoreGState()
+    uStrokePath.addLine(to: CGPoint(x: vesselX + vesselW - bottomCornerR, y: vesselBottomY))
+    uStrokePath.addArc(
+        center: CGPoint(x: vesselX + vesselW - bottomCornerR, y: vesselBottomY + bottomCornerR),
+        radius: bottomCornerR,
+        startAngle: .pi * 1.5,
+        endAngle: 0,
+        clockwise: false
+    )
+    uStrokePath.addLine(to: CGPoint(x: vesselX + vesselW, y: vesselTopY))
+
+    let strokedU = uStrokePath.copy(
+        strokingWithWidth: strokeW,
+        lineCap: .round,
+        lineJoin: .round,
+        miterLimit: 10
+    )
 
     ctx.saveGState()
-    ctx.addPath(topTile)
+    ctx.addPath(strokedU)
     ctx.clip()
-    let topColors = [
-        CGColor(colorSpace: colorSpace, components: [0.90, 0.99, 0.97, 0.96])!,
-        CGColor(colorSpace: colorSpace, components: [0.42, 0.90, 0.78, 0.92])!,
-        CGColor(colorSpace: colorSpace, components: [0.16, 0.68, 0.60, 0.94])!
+    let vesselStrokeColors = [
+        CGColor(colorSpace: colorSpace, components: [0.85, 0.94, 0.96, 0.25])!,
+        CGColor(colorSpace: colorSpace, components: [0.90, 0.95, 0.98, 0.88])!,
+        CGColor(colorSpace: colorSpace, components: [0.76, 0.85, 0.92, 0.96])!
     ] as CFArray
-    if let tGrad = CGGradient(colorsSpace: colorSpace, colors: topColors, locations: [0.0, 0.48, 1.0]) {
+    if let vsGrad = CGGradient(colorsSpace: colorSpace, colors: vesselStrokeColors, locations: [0.0, 0.45, 1.0]) {
         ctx.drawLinearGradient(
-            tGrad,
-            start: CGPoint(x: topCenter.x - tileHW * 0.85, y: topCenter.y + tileHH),
-            end: CGPoint(x: topCenter.x + tileHW * 0.85, y: topCenter.y - tileHH),
+            vsGrad,
+            start: CGPoint(x: rect.midX, y: vesselTopY + strokeW),
+            end: CGPoint(x: rect.midX, y: vesselBottomY - strokeW),
             options: []
         )
     }
-
-    // Diagonal glass specular sweep across top plane
-    let sheenPath = CGMutablePath()
-    sheenPath.move(to: CGPoint(x: topCenter.x - tileHW, y: topCenter.y + tileHH * 0.25))
-    sheenPath.addLine(to: CGPoint(x: topCenter.x + tileHW * 0.15, y: topCenter.y + tileHH * 1.1))
-    sheenPath.addLine(to: CGPoint(x: topCenter.x + tileHW * 0.65, y: topCenter.y + tileHH * 0.7))
-    sheenPath.addLine(to: CGPoint(x: topCenter.x - tileHW * 0.45, y: topCenter.y - tileHH * 0.15))
-    sheenPath.closeSubpath()
-    ctx.addPath(sheenPath)
-    ctx.setFillColor(CGColor(colorSpace: colorSpace, components: [1, 1, 1, 0.22])!)
-    ctx.fillPath()
     ctx.restoreGState()
 
-    // Razor-sharp glass highlight border on top plane
-    ctx.addPath(topTile)
-    ctx.setStrokeColor(CGColor(colorSpace: colorSpace, components: [1, 1, 1, 0.65])!)
-    ctx.setLineWidth(max(1.0, s * 0.0085))
-    ctx.strokePath()
+    // --- Sleek Upright Lifted Memory/App Bars Evaporating Upward Out of the Open Brim ---
+    // Three aligned horizontal translucent bars rising higher, narrowing & fading — unmistakably
+    // reads as "lifting away bloat & flushing memory up and out past the brim".
+    struct RisingBar {
+        let y: CGFloat
+        let width: CGFloat
+        let height: CGFloat
+        let alpha: CGFloat
+    }
 
-    // Outer squircle inner hairline highlight rim
+    let bars: [RisingBar] = [
+        RisingBar(
+            y: vesselTopY - rect.height * 0.055,
+            width: innerRect.width * 0.72,
+            height: rect.height * 0.058,
+            alpha: 0.92
+        ),
+        RisingBar(
+            y: vesselTopY + rect.height * 0.055,
+            width: innerRect.width * 0.48,
+            height: rect.height * 0.048,
+            alpha: 0.68
+        ),
+        RisingBar(
+            y: vesselTopY + rect.height * 0.145,
+            width: innerRect.width * 0.26,
+            height: rect.height * 0.038,
+            alpha: 0.42
+        )
+    ]
+
+    for bar in bars {
+        let bRect = CGRect(
+            x: rect.midX - bar.width * 0.5,
+            y: bar.y - bar.height * 0.5,
+            width: bar.width,
+            height: bar.height
+        )
+        let bPath = CGPath(
+            roundedRect: bRect,
+            cornerWidth: bar.height * 0.5,
+            cornerHeight: bar.height * 0.5,
+            transform: nil
+        )
+
+        ctx.saveGState()
+        ctx.setShadow(
+            offset: CGSize(width: 0, height: -s * 0.006),
+            blur: s * 0.022,
+            color: CGColor(colorSpace: colorSpace, components: [0.22, 0.88, 0.74, bar.alpha * 0.35])!
+        )
+        ctx.addPath(bPath)
+        ctx.clip()
+
+        let barColors = [
+            CGColor(colorSpace: colorSpace, components: [0.92, 1.0, 0.98, bar.alpha])!,
+            CGColor(colorSpace: colorSpace, components: [0.36, 0.90, 0.78, bar.alpha * 0.88])!
+        ] as CFArray
+        if let barGrad = CGGradient(colorsSpace: colorSpace, colors: barColors, locations: [0.0, 1.0]) {
+            ctx.drawLinearGradient(
+                barGrad,
+                start: CGPoint(x: bRect.midX, y: bRect.maxY),
+                end: CGPoint(x: bRect.midX, y: bRect.minY),
+                options: []
+            )
+        }
+        ctx.restoreGState()
+
+        ctx.addPath(bPath)
+        ctx.setStrokeColor(CGColor(colorSpace: colorSpace, components: [1, 1, 1, bar.alpha * 0.55])!)
+        ctx.setLineWidth(max(0.75, s * 0.005))
+        ctx.strokePath()
+    }
+
+    // Subtle outer squircle hairline rim
     ctx.addPath(bgPath)
     ctx.setStrokeColor(CGColor(colorSpace: colorSpace, components: [1, 1, 1, 0.14])!)
     ctx.setLineWidth(max(1.0, s * 0.0075))

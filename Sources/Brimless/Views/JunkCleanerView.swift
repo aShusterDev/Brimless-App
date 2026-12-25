@@ -291,6 +291,7 @@ struct JunkCleanerView: View {
                 }
                 .padding(.horizontal, 17)
                 .padding(.vertical, 8.5)
+                .fixedSize()
             }
             .buttonStyle(BrimPrimaryButtonStyle())
             .disabled(cleaner.totalSelectedCount == 0 || cleaner.isCleaning)

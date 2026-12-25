@@ -31,56 +31,70 @@ struct ContentView: View {
     @ViewState private var selection: SidebarDestination = .memory
     @ViewState private var hoveredNav: SidebarDestination?
     @ViewState private var userCollapsedSidebar: Bool = false
-    @ViewState private var isAutoCompact: Bool = false
+    @ViewState private var isWindowTooNarrow: Bool = false
     @Namespace private var sidebarNamespace
 
+    private let minWidthForExpandedSidebar: CGFloat = 680
+
     private var isCollapsed: Bool {
-        userCollapsedSidebar || isAutoCompact
+        isWindowTooNarrow || userCollapsedSidebar
     }
 
     var body: some View {
         GeometryReader { geo in
-            HStack(spacing: 0) {
-                sidebar
-                    .frame(width: isCollapsed ? 68 : 234)
+            ZStack {
+                // Single continuous frosted glass backing across the entire window — zero seam or slit!
+                VisualEffectBackdrop(material: .underWindowBackground, blendingMode: .behindWindow)
+                    .ignoresSafeArea()
 
-                Rectangle()
-                    .fill(Color.white.opacity(0.09))
-                    .frame(width: 1)
+                HStack(spacing: 0) {
+                    sidebar
+                        .frame(width: isCollapsed ? 74 : 234)
+                        .overlay(alignment: .trailing) {
+                            Rectangle()
+                                .fill(Color.white.opacity(0.09))
+                                .frame(width: 1)
+                                .ignoresSafeArea()
+                        }
 
-                ZStack {
-                    detailView
-                        .id(selection)
-                        .transition(.asymmetric(
-                            insertion: .opacity.combined(with: .offset(y: 6)),
-                            removal: .opacity
-                        ))
+                    ZStack {
+                        detailView
+                            .id(selection)
+                            .transition(.asymmetric(
+                                insertion: .opacity.combined(with: .offset(y: 6)),
+                                removal: .opacity
+                            ))
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .animation(BrimTheme.smoothSpring, value: selection)
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .animation(BrimTheme.smoothSpring, value: selection)
             }
             .background(MainWindowGlassConfigurator())
             .onChange(of: geo.size.width) { _, newWidth in
-                let shouldCompact = newWidth < 650
-                if shouldCompact != isAutoCompact {
+                let narrow = newWidth < minWidthForExpandedSidebar
+                if narrow != isWindowTooNarrow {
                     withAnimation(BrimTheme.smoothSpring) {
-                        isAutoCompact = shouldCompact
+                        isWindowTooNarrow = narrow
+                        if narrow {
+                            // Stay in minimized mode when widened again until the user toggles it open
+                            userCollapsedSidebar = true
+                        }
                     }
                 }
             }
             .onAppear {
-                isAutoCompact = geo.size.width < 650
+                let narrow = geo.size.width < minWidthForExpandedSidebar
+                isWindowTooNarrow = narrow
+                if narrow {
+                    userCollapsedSidebar = true
+                }
             }
         }
         .frame(minWidth: 500, minHeight: 440)
         .onReceive(NotificationCenter.default.publisher(for: .toggleBrimlessSidebar)) { _ in
+            guard !isWindowTooNarrow else { return }
             withAnimation(BrimTheme.smoothSpring) {
-                if isAutoCompact {
-                    isAutoCompact = false
-                    userCollapsedSidebar = false
-                } else {
-                    userCollapsedSidebar.toggle()
-                }
+                userCollapsedSidebar.toggle()
             }
         }
     }
@@ -127,7 +141,7 @@ struct ContentView: View {
                     sidebarItem(item)
                 }
             }
-            .padding(.horizontal, isCollapsed ? 10 : 10)
+            .padding(.horizontal, isCollapsed ? 8 : 10)
 
             Spacer(minLength: 12)
 
@@ -143,11 +157,11 @@ struct ContentView: View {
                                 Image(systemName: "arrow.down.circle.fill")
                                     .font(.system(size: 15, weight: .semibold))
                                     .foregroundStyle(BrimTheme.amber)
-                                    .frame(width: 38, height: 32)
+                                    .frame(width: 44, height: 34)
                                 Circle()
                                     .fill(BrimTheme.amber)
                                     .frame(width: 6, height: 6)
-                                    .offset(x: -5, y: 5)
+                                    .offset(x: -6, y: 5)
                             }
                             .background(
                                 RoundedRectangle(cornerRadius: 9, style: .continuous)
@@ -195,7 +209,7 @@ struct ContentView: View {
                         Image(systemName: "bubble.left.and.text.bubble.right")
                             .font(.system(size: 13.5, weight: .medium))
                             .foregroundStyle(.secondary)
-                            .frame(width: 38, height: 32)
+                            .frame(width: 44, height: 32)
                             .background(
                                 RoundedRectangle(cornerRadius: 9, style: .continuous)
                                     .fill(Color.primary.opacity(0.055))
@@ -240,7 +254,7 @@ struct ContentView: View {
                         Image(systemName: "cup.and.saucer.fill")
                             .font(.system(size: 13.5, weight: .medium))
                             .foregroundStyle(BrimTheme.accentText)
-                            .frame(width: 38, height: 32)
+                            .frame(width: 44, height: 32)
                             .background(
                                 RoundedRectangle(cornerRadius: 9, style: .continuous)
                                     .fill(BrimTheme.mint.opacity(0.13))
@@ -277,7 +291,7 @@ struct ContentView: View {
                 .buttonStyle(.plain)
                 .help("Buy Me a Coffee")
             }
-            .padding(.horizontal, isCollapsed ? 10 : 12)
+            .padding(.horizontal, isCollapsed ? 8 : 12)
             .padding(.bottom, 12)
 
             if !isCollapsed {
@@ -329,26 +343,28 @@ struct ContentView: View {
 
     private var sidebarToggleButton: some View {
         Button {
+            guard !isWindowTooNarrow else { return }
             withAnimation(BrimTheme.smoothSpring) {
-                if isAutoCompact && !userCollapsedSidebar {
-                    isAutoCompact = false
-                } else {
-                    userCollapsedSidebar.toggle()
-                }
+                userCollapsedSidebar.toggle()
             }
         } label: {
             Image(systemName: isCollapsed ? "sidebar.squares.right" : "sidebar.left")
                 .font(.system(size: 12.5, weight: .medium))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(isWindowTooNarrow ? Color.secondary.opacity(0.35) : .secondary)
                 .frame(width: 26, height: 26)
                 .background(
                     RoundedRectangle(cornerRadius: 7, style: .continuous)
-                        .fill(Color.primary.opacity(0.06))
+                        .fill(Color.primary.opacity(isWindowTooNarrow ? 0.03 : 0.06))
                 )
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .help(isCollapsed ? "Expand Sidebar (⌥⌘S)" : "Collapse Sidebar (⌥⌘S)")
+        .disabled(isWindowTooNarrow)
+        .help(
+            isWindowTooNarrow
+                ? "Widen window to expand sidebar"
+                : (isCollapsed ? "Expand Sidebar (⌥⌘S)" : "Collapse Sidebar (⌥⌘S)")
+        )
     }
 
     private func sidebarItem(_ item: SidebarDestination) -> some View {
@@ -366,14 +382,10 @@ struct ContentView: View {
                         Image(systemName: item.icon)
                             .font(.system(size: 15.5, weight: isSelected ? .semibold : .regular))
                             .foregroundStyle(isSelected ? BrimTheme.accentText : .secondary)
-                            .frame(width: 44, height: 38)
+                            .frame(width: 54, height: 40)
 
-                        if item == .softwareUpdater && !softwareUpdater.updates.isEmpty {
-                            Circle()
-                                .fill(BrimTheme.amber)
-                                .frame(width: 7, height: 7)
-                                .offset(x: -7, y: 7)
-                        }
+                        collapsedBadge(for: item, isSelected: isSelected)
+                            .offset(x: -2, y: 2)
                     }
                 } else {
                     HStack(spacing: 10) {
@@ -424,6 +436,55 @@ struct ContentView: View {
                 hoveredNav = hovering ? item : (hoveredNav == item ? nil : hoveredNav)
             }
         }
+    }
+
+    @ViewBuilder
+    private func collapsedBadge(for item: SidebarDestination, isSelected: Bool) -> some View {
+        switch item {
+        case .memory:
+            miniCornerPill(
+                text: "\(memoryService.snapshot.usagePercent)%",
+                foreground: isSelected ? BrimTheme.ice : BrimTheme.accentText,
+                background: BrimTheme.mint.opacity(isSelected ? 0.30 : 0.20)
+            )
+        case .applications:
+            if !appScanner.apps.isEmpty {
+                miniCornerPill(
+                    text: "\(appScanner.apps.count)",
+                    foreground: isSelected ? BrimTheme.ice : .secondary,
+                    background: Color.primary.opacity(0.14)
+                )
+            }
+        case .softwareUpdater:
+            if !softwareUpdater.updates.isEmpty {
+                Circle()
+                    .fill(BrimTheme.amber)
+                    .frame(width: 7.5, height: 7.5)
+                    .shadow(color: BrimTheme.amber.opacity(0.55), radius: 3)
+                    .padding(.top, 3)
+                    .padding(.trailing, 4)
+            }
+        case .junk:
+            if junkCleaner.totalSelectedBytes > 0 {
+                miniCornerPill(
+                    text: ByteFormat.compactShort(junkCleaner.totalSelectedBytes),
+                    foreground: isSelected ? BrimTheme.ice : BrimTheme.accentText,
+                    background: BrimTheme.mint.opacity(isSelected ? 0.30 : 0.18)
+                )
+            }
+        }
+    }
+
+    private func miniCornerPill(text: String, foreground: Color, background: Color) -> some View {
+        Text(text)
+            .font(.system(size: 8.5, weight: .bold, design: .rounded))
+            .foregroundStyle(foreground)
+            .monospacedDigit()
+            .contentTransition(.numericText())
+            .padding(.horizontal, 4.5)
+            .padding(.vertical, 1.5)
+            .background(Capsule().fill(background))
+            .fixedSize()
     }
 
     @ViewBuilder

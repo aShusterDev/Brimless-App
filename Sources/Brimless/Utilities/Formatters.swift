@@ -57,6 +57,22 @@ enum ByteFormat {
     static func gbValue(_ bytes: UInt64) -> Double {
         Double(bytes) / 1_073_741_824.0
     }
+
+    /// Ultra-compact badge string for collapsed sidebar icons (e.g. "4.3G", "512M", "84K").
+    static func compactShort(_ bytes: UInt64) -> String {
+        let d = Double(bytes)
+        if d >= 1_000_000_000 {
+            let gb = d / 1_000_000_000
+            return gb >= 10 ? "\(Int(gb.rounded()))G" : String(format: "%.1fG", gb)
+        } else if d >= 1_000_000 {
+            let mb = d / 1_000_000
+            return "\(Int(mb.rounded()))M"
+        } else if d >= 1_000 {
+            let kb = d / 1_000
+            return "\(Int(kb.rounded()))K"
+        }
+        return "\(bytes)B"
+    }
 }
 
 enum ShellEscape {

@@ -231,12 +231,15 @@ struct BrimlessMenuBarIcon: View {
 /// Translucent frosted glass backdrop with delicate dual-tone mint & cyan aurora wash.
 /// Composited natively on GPU with zero background timers or CPU overhead.
 struct BrimAmbientCanvas<Content: View>: View {
+    var includeBackdrop: Bool = true
     @ViewBuilder let content: () -> Content
 
     var body: some View {
         ZStack {
-            VisualEffectBackdrop(material: .underWindowBackground, blendingMode: .behindWindow)
-                .ignoresSafeArea()
+            if includeBackdrop {
+                VisualEffectBackdrop(material: .underWindowBackground, blendingMode: .behindWindow)
+                    .ignoresSafeArea()
+            }
 
             // Delicate top-right mint atmospheric glow
             RadialGradient(

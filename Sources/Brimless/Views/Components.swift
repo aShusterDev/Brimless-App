@@ -6,14 +6,38 @@ import SwiftUI
 /// (where `@State` otherwise prefers the Xcode-only `SwiftUIMacros` plugin).
 typealias ViewState<Value> = SwiftUI.State<Value>
 
+/// Fast in-memory icon cache so scrolling through Applications never performs
+/// disk reads or LaunchServices icon lookups on the main thread.
+@MainActor
+final class AppIconCache {
+    static let shared = AppIconCache()
+    private let cache = NSCache<NSString, NSImage>()
+
+    private init() {
+        cache.countLimit = 400
+    }
+
+    func icon(forPath path: String) -> NSImage? {
+        let key = path as NSString
+        if let cached = cache.object(forKey: key) {
+            return cached
+        }
+        guard FileManager.default.fileExists(atPath: path) else { return nil }
+        let icon = NSWorkspace.shared.icon(forFile: path)
+        icon.size = NSSize(width: 64, height: 64)
+        cache.setObject(icon, forKey: key)
+        return icon
+    }
+}
+
 struct AppIconImage: View {
     let path: String?
     let size: CGFloat
 
     var body: some View {
         Group {
-            if let path, FileManager.default.fileExists(atPath: path) {
-                Image(nsImage: NSWorkspace.shared.icon(forFile: path))
+            if let path, let image = AppIconCache.shared.icon(forPath: path) {
+                Image(nsImage: image)
                     .resizable()
                     .interpolation(.high)
             } else {

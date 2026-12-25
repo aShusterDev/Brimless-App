@@ -1,6 +1,53 @@
 import AppKit
 import SwiftUI
 
+/// Minimalist trash button that rests in calm neutral grey and smoothly animates to
+/// red with a gentle lift & subtle tilt on hover.
+private struct AnimatedTrashButton: View {
+    let appName: String
+    let disabled: Bool
+    let action: () -> Void
+
+    @ViewState private var isHovered = false
+    @ViewState private var isPressed = false
+
+    var body: some View {
+        Button {
+            action()
+        } label: {
+            Image(systemName: isHovered ? "trash.fill" : "trash")
+                .font(.system(size: 12.5, weight: .semibold))
+                .foregroundStyle(isHovered ? Color.red : Color.secondary.opacity(0.68))
+                .rotationEffect(.degrees(isHovered ? -8 : 0))
+                .scaleEffect(isPressed ? 0.90 : (isHovered ? 1.07 : 1.0))
+                .frame(width: 32, height: 32)
+                .background(
+                    RoundedRectangle(cornerRadius: 9, style: .continuous)
+                        .fill(isHovered ? Color.red.opacity(0.14) : Color.primary.opacity(0.055))
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 9, style: .continuous)
+                        .strokeBorder(isHovered ? Color.red.opacity(0.30) : Color.primary.opacity(0.08), lineWidth: 1)
+                )
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(disabled)
+        .opacity(disabled ? 0.45 : 1)
+        .help("Uninstall \(appName)")
+        .animation(BrimTheme.snappySpring, value: isHovered)
+        .animation(BrimTheme.snappySpring, value: isPressed)
+        .onHover { hovering in
+            isHovered = hovering
+        }
+        .simultaneousGesture(
+            DragGesture(minimumDistance: 0)
+                .onChanged { _ in isPressed = true }
+                .onEnded { _ in isPressed = false }
+        )
+    }
+}
+
 struct SoftwareUpdaterView: View {
     let updater: SoftwareUpdaterService
     let appScanner: AppScannerService
@@ -241,27 +288,35 @@ struct SoftwareUpdaterView: View {
 
                     Spacer(minLength: 10)
 
-                    // Quick uninstall trash button right beside update action
-                    Button {
+                    // Animated grey -> red uninstall trash button
+                    AnimatedTrashButton(
+                        appName: item.appName,
+                        disabled: appScanner.isUninstalling || isUpdating
+                    ) {
                         uninstallTarget = item
-                    } label: {
-                        Image(systemName: "trash")
-                            .font(.system(size: 12.5, weight: .semibold))
-                            .foregroundStyle(.red.opacity(0.88))
-                            .frame(width: 32, height: 32)
-                            .background(
-                                RoundedRectangle(cornerRadius: 9, style: .continuous)
-                                    .fill(Color.red.opacity(0.11))
-                            )
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 9, style: .continuous)
-                                    .strokeBorder(Color.red.opacity(0.22), lineWidth: 1)
-                            )
-                            .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
-                    .help("Uninstall \(item.appName)")
-                    .disabled(appScanner.isUninstalling || isUpdating)
+
+                    if item.source == .sparkle, let webURL = item.actionURL {
+                        Button {
+                            NSWorkspace.shared.open(webURL)
+                        } label: {
+                            Image(systemName: "globe")
+                                .font(.system(size: 12.5, weight: .medium))
+                                .foregroundStyle(.secondary)
+                                .frame(width: 32, height: 32)
+                                .background(
+                                    RoundedRectangle(cornerRadius: 9, style: .continuous)
+                                        .fill(Color.primary.opacity(0.055))
+                                )
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 9, style: .continuous)
+                                        .strokeBorder(Color.primary.opacity(0.08), lineWidth: 1)
+                                )
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .help("Open \(item.appName) website")
+                    }
 
                     Button {
                         Task { await updater.performUpdate(for: item) }
@@ -354,7 +409,7 @@ struct SoftwareUpdaterView: View {
     private func actionTitle(for source: AppUpdateSource) -> String {
         switch source {
         case .appStore: return "Open App Store"
-        case .sparkle: return "Download"
+        case .sparkle: return "Update in App"
         case .homebrew: return "Update"
         case .microsoft: return "Update Office"
         }
@@ -363,7 +418,7 @@ struct SoftwareUpdaterView: View {
     private func actionIcon(for source: AppUpdateSource) -> String {
         switch source {
         case .appStore: return "arrow.up.right"
-        case .sparkle: return "arrow.down.circle.fill"
+        case .sparkle: return "arrow.up.forward.app"
         case .homebrew: return "arrow.down.circle.fill"
         case .microsoft: return "arrow.up.right"
         }

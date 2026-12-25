@@ -1,12 +1,153 @@
 import AppKit
 import SwiftUI
 
+/// Isolated row view so hovering a single app never invalidates the parent list or re-sorts apps.
+private struct AppListRowView: View {
+    let app: InstalledApp
+    let isSelected: Bool
+    let isRunning: Bool
+    let onSelect: () -> Void
+
+    @ViewState private var isHovered = false
+
+    var body: some View {
+        Button(action: onSelect) {
+            HStack(spacing: 10) {
+                AppIconImage(path: app.url.path, size: 28)
+
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: 5) {
+                        Text(app.name)
+                            .font(.system(size: 13, weight: isSelected ? .semibold : .medium))
+                            .foregroundStyle(.primary)
+                            .lineLimit(1)
+                        if isRunning {
+                            Circle()
+                                .fill(BrimTheme.mint)
+                                .frame(width: 6, height: 6)
+                                .help("Currently running")
+                        }
+                    }
+                    if let version = app.version {
+                        Text("v\(version)")
+                            .font(.system(size: 11))
+                            .foregroundStyle(.tertiary)
+                            .lineLimit(1)
+                    }
+                }
+
+                Spacer(minLength: 8)
+
+                if app.isSizeLoaded {
+                    Text(ByteFormat.string(app.sizeBytes))
+                        .font(.system(size: 11.5, weight: .medium))
+                        .foregroundStyle(isSelected ? BrimTheme.accentText : .secondary)
+                        .monospacedDigit()
+                } else {
+                    Text("—")
+                        .font(.system(size: 11.5))
+                        .foregroundStyle(.quaternary)
+                }
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 8)
+            .background(
+                RoundedRectangle(cornerRadius: 9, style: .continuous)
+                    .fill(
+                        isSelected
+                            ? BrimTheme.mint.opacity(0.14)
+                            : (isHovered ? Color.primary.opacity(0.045) : Color.clear)
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 9, style: .continuous)
+                            .strokeBorder(isSelected ? BrimTheme.mint.opacity(0.24) : Color.clear, lineWidth: 1)
+                    )
+            )
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering in
+            isHovered = hovering
+        }
+    }
+}
+
+private struct AssociatedFileRowView: View {
+    let item: AssociatedFileItem
+    let onToggle: () -> Void
+
+    @ViewState private var isHovered = false
+
+    var body: some View {
+        HStack(spacing: 11) {
+            MinimalCheckbox(isChecked: item.isSelected, action: onToggle)
+
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 6) {
+                    Text(item.name)
+                        .font(.system(size: 12.5, weight: item.isMainBundle ? .semibold : .medium))
+                        .lineLimit(1)
+
+                    Text(item.category.rawValue)
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(item.isMainBundle ? BrimTheme.accentText : .secondary)
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 2)
+                        .background(
+                            Capsule().fill(item.isMainBundle ? BrimTheme.mint.opacity(0.14) : Color.primary.opacity(0.06))
+                        )
+
+                    if item.requiresAdmin {
+                        Image(systemName: "lock.fill")
+                            .font(.system(size: 9.5))
+                            .foregroundStyle(.tertiary)
+                            .help("Requires administrator permission to move to Trash")
+                    }
+                }
+
+                Text(item.displayPath)
+                    .font(.system(size: 11))
+                    .foregroundStyle(.tertiary)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+            }
+
+            Spacer(minLength: 8)
+
+            if isHovered {
+                Button {
+                    NSWorkspace.shared.activateFileViewerSelecting([item.url])
+                } label: {
+                    Image(systemName: "magnifyingglass")
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
+                        .padding(5)
+                }
+                .buttonStyle(.plain)
+                .help("Reveal in Finder")
+            }
+
+            Text(ByteFormat.string(item.sizeBytes))
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(.secondary)
+                .monospacedDigit()
+                .frame(minWidth: 58, alignment: .trailing)
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 8.5)
+        .background(
+            RoundedRectangle(cornerRadius: 9, style: .continuous)
+                .fill(isHovered ? BrimTheme.mint.opacity(0.05) : Color.clear)
+        )
+        .onHover { hovering in
+            isHovered = hovering
+        }
+    }
+}
+
 struct ApplicationsView: View {
     @Bindable var scanner: AppScannerService
     @ViewState private var showUninstallConfirmation = false
-    @ViewState private var quickUninstallTarget: InstalledApp?
-    @ViewState private var hoveredFileID: String?
-    @ViewState private var hoveredAppID: String?
 
     var body: some View {
         BrimAmbientCanvas {
@@ -37,47 +178,19 @@ struct ApplicationsView: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: {
-            let runningNote = (scanner.selectedApp?.isRunning == true)
+            let runningNote = (scanner.selectedApp.map { scanner.isAppRunning($0) } == true)
                 ? " It is currently running and will be quit first."
                 : ""
             Text("Selected files (\(ByteFormat.string(scanner.selectedAssociatedSize))) will be moved safely to your Trash.\(runningNote)")
-        }
-        .confirmationDialog(
-            "Uninstall \(quickUninstallTarget?.name ?? "Application")?",
-            isPresented: Binding(
-                get: { quickUninstallTarget != nil },
-                set: { if !$0 { quickUninstallTarget = nil } }
-            ),
-            titleVisibility: .visible
-        ) {
-            if let target = quickUninstallTarget {
-                Button("Move \(target.name) & Leftovers to Trash", role: .destructive) {
-                    let appToRemove = target
-                    quickUninstallTarget = nil
-                    Task {
-                        _ = await scanner.quickUninstall(
-                            appURL: appToRemove.url,
-                            appName: appToRemove.name,
-                            bundleIdentifier: appToRemove.bundleIdentifier
-                        )
-                    }
-                }
-            }
-            Button("Cancel", role: .cancel) {
-                quickUninstallTarget = nil
-            }
-        } message: {
-            let runningNote = (quickUninstallTarget?.isRunning == true)
-                ? " It is currently running and will be quit first."
-                : ""
-            Text("The application and its ~/Library leftovers will be moved safely to Trash.\(runningNote)")
         }
     }
 
     // MARK: - Left Pane: Installed Apps List
 
     private var appListPane: some View {
-        VStack(spacing: 0) {
+        let displayedApps = scanner.filteredApps
+
+        return VStack(spacing: 0) {
             VStack(spacing: 10) {
                 HStack {
                     Text("Applications")
@@ -125,7 +238,7 @@ struct ApplicationsView: View {
                 )
 
                 HStack {
-                    Text("\(scanner.filteredApps.count) app\(scanner.filteredApps.count == 1 ? "" : "s")")
+                    Text("\(displayedApps.count) app\(displayedApps.count == 1 ? "" : "s")")
                         .font(.system(size: 11))
                         .foregroundStyle(.tertiary)
                     Spacer()
@@ -154,7 +267,7 @@ struct ApplicationsView: View {
                     .font(.system(size: 12.5))
                     .foregroundStyle(.secondary)
                 Spacer()
-            } else if scanner.filteredApps.isEmpty {
+            } else if displayedApps.isEmpty {
                 Spacer()
                 VStack(spacing: 6) {
                     Image(systemName: "app.dashed")
@@ -168,99 +281,20 @@ struct ApplicationsView: View {
             } else {
                 ScrollView {
                     LazyVStack(spacing: 2) {
-                        ForEach(scanner.filteredApps) { app in
-                            appRow(app)
+                        ForEach(displayedApps) { app in
+                            AppListRowView(
+                                app: app,
+                                isSelected: scanner.selectedAppID == app.id,
+                                isRunning: scanner.isAppRunning(app)
+                            ) {
+                                withAnimation(BrimTheme.snappySpring) {
+                                    scanner.selectApp(app)
+                                }
+                            }
                         }
                     }
                     .padding(8)
                 }
-            }
-        }
-    }
-
-    private func appRow(_ app: InstalledApp) -> some View {
-        let isSelected = scanner.selectedAppID == app.id
-        let isHovered = hoveredAppID == app.id
-
-        return Button {
-            withAnimation(BrimTheme.smoothSpring) {
-                scanner.selectApp(app)
-            }
-        } label: {
-            HStack(spacing: 10) {
-                AppIconImage(path: app.url.path, size: 28)
-
-                VStack(alignment: .leading, spacing: 2) {
-                    HStack(spacing: 5) {
-                        Text(app.name)
-                            .font(.system(size: 13, weight: isSelected ? .semibold : .medium))
-                            .foregroundStyle(.primary)
-                            .lineLimit(1)
-                        if app.isRunning {
-                            Circle()
-                                .fill(BrimTheme.mint)
-                                .frame(width: 6, height: 6)
-                                .help("Currently running")
-                        }
-                    }
-                    if let version = app.version {
-                        Text("v\(version)")
-                            .font(.system(size: 11))
-                            .foregroundStyle(.tertiary)
-                            .lineLimit(1)
-                    }
-                }
-
-                Spacer(minLength: 6)
-
-                if app.isSizeLoaded {
-                    Text(ByteFormat.string(app.sizeBytes))
-                        .font(.system(size: 11.5, weight: .medium))
-                        .foregroundStyle(isSelected ? BrimTheme.accentText : .secondary)
-                        .monospacedDigit()
-                } else {
-                    Text("—")
-                        .font(.system(size: 11.5))
-                        .foregroundStyle(.quaternary)
-                }
-
-                Button {
-                    quickUninstallTarget = app
-                } label: {
-                    Image(systemName: "trash")
-                        .font(.system(size: 11.5, weight: .medium))
-                        .foregroundStyle(isHovered || isSelected ? Color.red.opacity(0.85) : Color.secondary.opacity(0.5))
-                        .frame(width: 24, height: 24)
-                        .background(
-                            RoundedRectangle(cornerRadius: 6, style: .continuous)
-                                .fill(isHovered ? Color.red.opacity(0.11) : Color.clear)
-                        )
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .help("Uninstall \(app.name)")
-                .disabled(scanner.isUninstalling)
-            }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 8)
-            .background(
-                RoundedRectangle(cornerRadius: 9, style: .continuous)
-                    .fill(
-                        isSelected
-                            ? BrimTheme.mint.opacity(0.14)
-                            : (isHovered ? Color.primary.opacity(0.045) : Color.clear)
-                    )
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 9, style: .continuous)
-                            .strokeBorder(isSelected ? BrimTheme.mint.opacity(0.24) : Color.clear, lineWidth: 1)
-                    )
-            )
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .onHover { hovering in
-            withAnimation(BrimTheme.snappySpring) {
-                hoveredAppID = hovering ? app.id : (hoveredAppID == app.id ? nil : hoveredAppID)
             }
         }
     }
@@ -310,7 +344,7 @@ struct ApplicationsView: View {
                     Text(app.name)
                         .font(.system(size: 18.5, weight: .semibold))
                         .tracking(-0.2)
-                    if app.isRunning {
+                    if scanner.isAppRunning(app) {
                         Text("Running")
                             .font(.system(size: 10.5, weight: .semibold))
                             .foregroundStyle(BrimTheme.accentText)
@@ -381,84 +415,13 @@ struct ApplicationsView: View {
             ScrollView {
                 LazyVStack(spacing: 4) {
                     ForEach(scanner.associatedFiles) { item in
-                        associatedFileRow(item)
+                        AssociatedFileRowView(item: item) {
+                            scanner.toggleAssociatedFile(id: item.id)
+                        }
                     }
                 }
                 .padding(.horizontal, 16)
                 .padding(.bottom, 16)
-            }
-        }
-    }
-
-    private func associatedFileRow(_ item: AssociatedFileItem) -> some View {
-        let isHovered = hoveredFileID == item.id
-
-        return HStack(spacing: 11) {
-            MinimalCheckbox(isChecked: item.isSelected) {
-                scanner.toggleAssociatedFile(id: item.id)
-            }
-
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 6) {
-                    Text(item.name)
-                        .font(.system(size: 12.5, weight: item.isMainBundle ? .semibold : .medium))
-                        .lineLimit(1)
-
-                    Text(item.category.rawValue)
-                        .font(.system(size: 10, weight: .semibold))
-                        .foregroundStyle(item.isMainBundle ? BrimTheme.accentText : .secondary)
-                        .padding(.horizontal, 7)
-                        .padding(.vertical, 2)
-                        .background(
-                            Capsule().fill(item.isMainBundle ? BrimTheme.mint.opacity(0.14) : Color.primary.opacity(0.06))
-                        )
-
-                    if item.requiresAdmin {
-                        Image(systemName: "lock.fill")
-                            .font(.system(size: 9.5))
-                            .foregroundStyle(.tertiary)
-                            .help("Requires administrator permission to move to Trash")
-                    }
-                }
-
-                Text(item.displayPath)
-                    .font(.system(size: 11))
-                    .foregroundStyle(.tertiary)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-            }
-
-            Spacer(minLength: 8)
-
-            if isHovered {
-                Button {
-                    NSWorkspace.shared.activateFileViewerSelecting([item.url])
-                } label: {
-                    Image(systemName: "magnifyingglass")
-                        .font(.system(size: 11))
-                        .foregroundStyle(.secondary)
-                        .padding(5)
-                }
-                .buttonStyle(.plain)
-                .help("Reveal in Finder")
-                .transition(.opacity)
-            }
-
-            Text(ByteFormat.string(item.sizeBytes))
-                .font(.system(size: 12, weight: .medium))
-                .foregroundStyle(.secondary)
-                .monospacedDigit()
-                .frame(minWidth: 58, alignment: .trailing)
-        }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 8.5)
-        .background(
-            RoundedRectangle(cornerRadius: 9, style: .continuous)
-                .fill(isHovered ? BrimTheme.mint.opacity(0.05) : Color.clear)
-        )
-        .onHover { hovering in
-            withAnimation(BrimTheme.snappySpring) {
-                hoveredFileID = hovering ? item.id : (hoveredFileID == item.id ? nil : hoveredFileID)
             }
         }
     }

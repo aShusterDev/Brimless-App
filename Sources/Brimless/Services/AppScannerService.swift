@@ -71,6 +71,8 @@ struct UninstallSummary: Equatable, Sendable {
 @Observable
 final class AppScannerService {
     private(set) var apps: [InstalledApp] = []
+    private(set) var runningBundleIDs: Set<String> = []
+    private(set) var runningBundlePaths: Set<String> = []
     private(set) var isScanning: Bool = false
     private(set) var isComputingSizes: Bool = false
 
@@ -87,6 +89,35 @@ final class AppScannerService {
 
     private var sizeTask: Task<Void, Never>?
     private var associatedTask: Task<Void, Never>?
+
+    init() {
+        refreshRunningApps()
+        let center = NSWorkspace.shared.notificationCenter
+        center.addObserver(forName: NSWorkspace.didLaunchApplicationNotification, object: nil, queue: .main) { [weak self] _ in
+            Task { @MainActor in self?.refreshRunningApps() }
+        }
+        center.addObserver(forName: NSWorkspace.didTerminateApplicationNotification, object: nil, queue: .main) { [weak self] _ in
+            Task { @MainActor in self?.refreshRunningApps() }
+        }
+    }
+
+    func refreshRunningApps() {
+        var ids = Set<String>()
+        var paths = Set<String>()
+        for proc in NSWorkspace.shared.runningApplications {
+            if let bid = proc.bundleIdentifier { ids.insert(bid) }
+            if let path = proc.bundleURL?.standardizedFileURL.path { paths.insert(path) }
+        }
+        runningBundleIDs = ids
+        runningBundlePaths = paths
+    }
+
+    func isAppRunning(_ app: InstalledApp) -> Bool {
+        if let bid = app.bundleIdentifier, runningBundleIDs.contains(bid) {
+            return true
+        }
+        return runningBundlePaths.contains(app.id)
+    }
 
     var selectedApp: InstalledApp? {
         guard let selectedAppID else { return nil }
@@ -394,6 +425,8 @@ final class AppScannerService {
         isComputingSizes = true
 
         sizeTask = Task {
+            var pendingSizes: [String: UInt64] = [:]
+
             await withTaskGroup(of: (String, UInt64).self) { group in
                 let maxConcurrent = 6
                 var iterator = initialApps.makeIterator()
@@ -408,10 +441,14 @@ final class AppScannerService {
 
                 while let (appID, bytes) = await group.next() {
                     if Task.isCancelled { break }
-                    if let idx = self.apps.firstIndex(where: { $0.id == appID }) {
-                        self.apps[idx].sizeBytes = bytes
-                        self.apps[idx].isSizeLoaded = true
+                    pendingSizes[appID] = bytes
+
+                    // Flush updates in small batches so scrolling stays 120fps smooth
+                    if pendingSizes.count >= 8 {
+                        self.applySizeBatch(pendingSizes)
+                        pendingSizes.removeAll(keepingCapacity: true)
                     }
+
                     if let next = iterator.next() {
                         group.addTask(priority: .utility) {
                             (next.id, FileSizing.sizeOfItem(at: next.url))
@@ -419,7 +456,26 @@ final class AppScannerService {
                     }
                 }
             }
+
+            if !pendingSizes.isEmpty && !Task.isCancelled {
+                self.applySizeBatch(pendingSizes)
+            }
             self.isComputingSizes = false
+        }
+    }
+
+    private func applySizeBatch(_ batch: [String: UInt64]) {
+        var updated = apps
+        var changed = false
+        for idx in updated.indices {
+            if let bytes = batch[updated[idx].id] {
+                updated[idx].sizeBytes = bytes
+                updated[idx].isSizeLoaded = true
+                changed = true
+            }
+        }
+        if changed {
+            apps = updated
         }
     }
 

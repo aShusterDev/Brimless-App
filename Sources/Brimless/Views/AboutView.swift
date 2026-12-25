@@ -28,7 +28,7 @@ struct AboutView: View {
                     .font(.system(size: 22, weight: .semibold))
                     .tracking(-0.4)
 
-                Text("Version \(updateService.currentVersion) (Build \(updateService.currentBuild))")
+                Text("Version \(updateService.currentVersion)")
                     .font(.system(size: 12.5, weight: .medium))
                     .foregroundStyle(BrimTheme.accentText)
                     .padding(.horizontal, 10)

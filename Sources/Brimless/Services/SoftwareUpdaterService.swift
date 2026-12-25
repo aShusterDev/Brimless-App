@@ -35,19 +35,17 @@ struct AvailableAppUpdate: Identifiable, Sendable, Equatable {
         "v\(currentVersion) → v\(latestVersion)"
     }
 
-    /// Clean, human-readable changelog lines with zero CSS, HTML comments, or punctuation-only noise.
+    /// Clean, human-readable changelog lines scoped strictly to the NEW version being updated to
+    /// (strips historical changelogs from older versions, CSS, HTML comments, and promo noise).
     var changelogLines: [String] {
         guard let raw = releaseNotes?.trimmingCharacters(in: .whitespacesAndNewlines), !raw.isEmpty else {
             return []
         }
 
-        var cleaned: [String] = []
-        var seen = Set<String>()
-
+        var rawCleanLines: [String] = []
         for rawLine in raw.components(separatedBy: .newlines) {
             var s = rawLine.trimmingCharacters(in: .whitespacesAndNewlines)
 
-            // Strip common bullet prefixes and leftover comment/tag markers
             for prefix in ["- ", "* ", "• ", "· ", "— ", "– "] {
                 if s.hasPrefix(prefix) {
                     s = String(s.dropFirst(prefix.count)).trimmingCharacters(in: .whitespacesAndNewlines)
@@ -59,16 +57,28 @@ struct AvailableAppUpdate: Identifiable, Sendable, Equatable {
                 .replacingOccurrences(of: "`", with: "")
                 .trimmingCharacters(in: .whitespacesAndNewlines)
 
-            // Must contain real wording (at least 4 characters and actual letters, no CSS rules or stray symbols)
             guard Self.isMeaningfulLine(s) else { continue }
+            rawCleanLines.append(s)
+        }
 
-            let key = s.lowercased()
+        // Slice to ONLY the latest version section when an appcast includes full version history
+        let latestScoped = Self.sliceToLatestVersion(
+            lines: rawCleanLines,
+            appName: appName,
+            latestVersion: latestVersion
+        )
+
+        var deduped: [String] = []
+        var seen = Set<String>()
+        for line in latestScoped {
+            guard !Self.isLowSignalHeaderOrPromo(line, appName: appName) else { continue }
+            let key = line.lowercased()
             if !seen.contains(key) {
                 seen.insert(key)
-                cleaned.append(s)
+                deduped.append(line)
             }
         }
-        return cleaned
+        return deduped
     }
 
     /// Concise top summary bullets (max 3 short highlights) shown before expanding the full changelog.
@@ -76,11 +86,7 @@ struct AvailableAppUpdate: Identifiable, Sendable, Equatable {
         let all = changelogLines
         guard !all.isEmpty else { return [] }
 
-        // Prefer lines that describe real changes/fixes over generic "write a review" or bare version headers
-        let substantive = all.filter { !Self.isLowSignalHeaderOrPromo($0, appName: appName) }
-        let source = substantive.isEmpty ? all : substantive
-
-        return Array(source.prefix(3)).map { line in
+        return Array(all.prefix(3)).map { line in
             if line.count > 135 {
                 let idx = line.index(line.startIndex, offsetBy: 132)
                 return String(line[..<idx]).trimmingCharacters(in: .whitespaces) + "…"
@@ -93,10 +99,72 @@ struct AvailableAppUpdate: Identifiable, Sendable, Equatable {
         changelogLines.count > summaryLines.count
     }
 
+    /// Detects version headers (e.g. "Swish 1.13.4", "Version 1.13.3", "v1.13.2 — ...") and
+    /// returns only the lines belonging to `latestVersion`.
+    private static func sliceToLatestVersion(
+        lines: [String],
+        appName: String,
+        latestVersion: String
+    ) -> [String] {
+        let normalizedLatest = latestVersion
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .lowercased()
+            .replacingOccurrences(of: "^v", with: "", options: .regularExpression)
+
+        // Look for an explicit header matching the target latestVersion
+        if let startIdx = lines.firstIndex(where: { line in
+            guard let headerVer = extractedVersionHeader(line, appName: appName) else { return false }
+            return headerVer == normalizedLatest || headerVer.hasPrefix(normalizedLatest + ".")
+        }) {
+            var collected: [String] = []
+            for line in lines[(startIdx + 1)...] {
+                if let nextVer = extractedVersionHeader(line, appName: appName), nextVer != normalizedLatest {
+                    break
+                }
+                collected.append(line)
+            }
+            if !collected.isEmpty {
+                return collected
+            }
+        }
+
+        // Otherwise collect from top until we hit any older version header
+        var collected: [String] = []
+        for line in lines {
+            if let headerVer = extractedVersionHeader(line, appName: appName) {
+                if headerVer == normalizedLatest {
+                    continue
+                }
+                if VersionComparator.isNewer(normalizedLatest, than: headerVer) {
+                    if !collected.isEmpty { break }
+                    continue
+                }
+            }
+            collected.append(line)
+        }
+        return collected
+    }
+
+    /// Returns the version string if `line` looks like a standalone version section heading
+    /// (e.g. "Swish 1.13.4", "Version 2.1.0", "v1.4 (2026-05-01)", "1.13.3").
+    private static func extractedVersionHeader(_ line: String, appName: String) -> String? {
+        guard line.count <= 48 else { return nil }
+        let pattern = #"^(?:(?:\Q\#(appName)\E|version|release|v)\s*)?v?(\d+\.\d+(?:\.\d+)*)(?:\s*(?:[-–—:(].*)?)?$"#
+        guard let regex = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]) else {
+            return nil
+        }
+        let range = NSRange(line.startIndex..., in: line)
+        guard let match = regex.firstMatch(in: line, range: range),
+              match.numberOfRanges >= 2,
+              let verRange = Range(match.range(at: 1), in: line) else {
+            return nil
+        }
+        return String(line[verRange]).lowercased()
+    }
+
     private static func isMeaningfulLine(_ line: String) -> Bool {
         guard line.count >= 4 else { return false }
 
-        // Reject stray HTML/comment fragments or CSS rules
         let lower = line.lowercased()
         if lower == "-->" || lower == "<!--" || lower.hasPrefix("-->") || lower.hasPrefix("<!--") {
             return false
@@ -108,17 +176,21 @@ struct AvailableAppUpdate: Identifiable, Sendable, Equatable {
             return false
         }
 
-        // Require at least 2 actual letters (rejects "---", "1.0", "-->", pure emoji/punctuation)
         let letterCount = line.unicodeScalars.filter { CharacterSet.letters.contains($0) }.count
         return letterCount >= 2
     }
 
     private static func isLowSignalHeaderOrPromo(_ line: String, appName: String) -> Bool {
         let lower = line.lowercased()
-        if lower == appName.lowercased() || lower.hasPrefix("\(appName.lowercased()) ") && line.count <= appName.count + 14 {
+        if lower == appName.lowercased() || (lower.hasPrefix("\(appName.lowercased()) ") && line.count <= appName.count + 16) {
             return true
         }
-        if lower.contains("write a review") || lower.contains("product hunt") || lower.contains("email ") && lower.contains("ideas") {
+        if lower.contains("write a review")
+            || lower.contains("product hunt")
+            || lower.contains("alternativeto")
+            || lower.contains("please report any bugs")
+            || lower.contains("thanks for trying the beta")
+            || (lower.contains("email ") && lower.contains("ideas")) {
             return true
         }
         return false
@@ -230,8 +302,16 @@ final class SoftwareUpdaterService {
             }
 
         case .sparkle:
-            if let url = item.actionURL {
-                NSWorkspace.shared.open(url)
+            // Open the installed app itself (never download broken .sparkle/.delta files in a browser)
+            let config = NSWorkspace.OpenConfiguration()
+            config.activates = true
+            do {
+                _ = try await NSWorkspace.shared.openApplication(at: item.appURL, configuration: config)
+                statusMessage = "Opened \(item.appName) — check for updates inside \(item.appName) to install v\(item.latestVersion)."
+            } catch {
+                if let url = item.actionURL {
+                    NSWorkspace.shared.open(url)
+                }
             }
 
         case .homebrew:
@@ -534,7 +614,8 @@ final class SoftwareUpdaterService {
         }
 
         let cleanedNotes = latest.descriptionHTML.flatMap { stripHTML($0) }
-        let actionURL = latest.downloadURL ?? latest.releaseNotesURL ?? feedURL
+        // Only keep a clean human webpage URL (never raw .sparkle, .delta, .data, or .xml feeds)
+        let websiteURL = Self.cleanWebsiteURL(candidates: [latest.releaseNotesURL, parser.channelWebsiteURL])
 
         return AvailableAppUpdate(
             id: "sparkle-\(app.bundleID)",
@@ -546,9 +627,25 @@ final class SoftwareUpdaterService {
             releaseNotes: cleanedNotes,
             releaseDate: nil,
             source: .sparkle,
-            actionURL: actionURL,
+            actionURL: websiteURL,
             homebrewToken: nil
         )
+    }
+
+    private nonisolated static func cleanWebsiteURL(candidates: [URL?]) -> URL? {
+        let blockedExtensions: Set<String> = ["sparkle", "delta", "data", "xml", "rss", "zip", "dmg", "pkg", "gz", "xz", "tar", "tbz"]
+        for candidate in candidates {
+            guard let url = candidate,
+                  let scheme = url.scheme?.lowercased(),
+                  (scheme == "https" || scheme == "http") else { continue }
+            let ext = url.pathExtension.lowercased()
+            let lowerPath = url.path.lowercased()
+            if blockedExtensions.contains(ext) || lowerPath.contains(".sparkle") || lowerPath.contains("appcast") {
+                continue
+            }
+            return url
+        }
+        return nil
     }
 
     private nonisolated static func stripHTML(_ html: String) -> String? {
@@ -699,6 +796,7 @@ private final class SparkleAppcastParser: NSObject, XMLParserDelegate {
     private var currentItem: FeedItem?
     private var currentElement = ""
     private var buffer = ""
+    private(set) var channelWebsiteURL: URL?
 
     init(data: Data) {
         self.data = data
@@ -756,9 +854,16 @@ private final class SparkleAppcastParser: NSObject, XMLParserDelegate {
         qualifiedName qName: String?
     ) {
         let name = elementName.lowercased()
-        guard currentItem != nil else { return }
-
         let trimmed = buffer.trimmingCharacters(in: .whitespacesAndNewlines)
+
+        if currentItem == nil {
+            if name == "link", channelWebsiteURL == nil, let u = URL(string: trimmed) {
+                channelWebsiteURL = u
+            }
+            buffer = ""
+            return
+        }
+
         switch name {
         case "sparkle:shortversionstring", "shortversionstring":
             if !trimmed.isEmpty { currentItem?.shortVersion = trimmed }

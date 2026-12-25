@@ -35,15 +35,15 @@ if [ "${SWIFTPM_DISABLE_SANDBOX:-false}" = "true" ]; then
 fi
 
 if [ "$UNIVERSAL" = true ]; then
-  swift build -c release --arch arm64 --arch x86_64 "${EXTRA_FLAGS[@]}" --package-path "$ROOT_DIR"
-  BIN_DIR="$(swift build -c release --arch arm64 --arch x86_64 "${EXTRA_FLAGS[@]}" --show-bin-path --package-path "$ROOT_DIR")"
+  swift build -c release --arch arm64 --arch x86_64 ${EXTRA_FLAGS[@]+"${EXTRA_FLAGS[@]}"} --package-path "$ROOT_DIR"
+  BIN_DIR="$(swift build -c release --arch arm64 --arch x86_64 ${EXTRA_FLAGS[@]+"${EXTRA_FLAGS[@]}"} --show-bin-path --package-path "$ROOT_DIR")"
   BIN_PATH="$BIN_DIR/$APP_NAME"
   if [ ! -f "$BIN_PATH" ] && [ -f "$ROOT_DIR/.build/apple/Products/Release/$APP_NAME" ]; then
     BIN_PATH="$ROOT_DIR/.build/apple/Products/Release/$APP_NAME"
   fi
 else
-  swift build -c release "${EXTRA_FLAGS[@]}" --package-path "$ROOT_DIR"
-  BIN_PATH="$(swift build -c release "${EXTRA_FLAGS[@]}" --show-bin-path --package-path "$ROOT_DIR")/$APP_NAME"
+  swift build -c release ${EXTRA_FLAGS[@]+"${EXTRA_FLAGS[@]}"} --package-path "$ROOT_DIR"
+  BIN_PATH="$(swift build -c release ${EXTRA_FLAGS[@]+"${EXTRA_FLAGS[@]}"} --show-bin-path --package-path "$ROOT_DIR")/$APP_NAME"
 fi
 
 cp "$BIN_PATH" "$MACOS_DIR/$APP_NAME"

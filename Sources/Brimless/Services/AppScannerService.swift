@@ -226,10 +226,11 @@ final class AppScannerService {
         }
     }
 
-    func uninstallSelectedItems() async {
-        guard let app = selectedApp, !isUninstalling else { return }
+    @discardableResult
+    func uninstallSelectedItems() async -> UninstallSummary? {
+        guard let app = selectedApp, !isUninstalling else { return nil }
         let itemsToDelete = associatedFiles.filter(\.isSelected)
-        guard !itemsToDelete.isEmpty else { return }
+        guard !itemsToDelete.isEmpty else { return nil }
 
         isUninstalling = true
         errorMessage = nil
@@ -259,7 +260,7 @@ final class AppScannerService {
             if trashResult.trashedCount > 0 {
                 selectApp(apps.first { $0.id == app.id })
             }
-            return
+            return nil
         }
 
         let fm = FileManager.default
@@ -273,13 +274,15 @@ final class AppScannerService {
             selectApp(app)
         }
 
-        lastSummary = UninstallSummary(
+        let summary = UninstallSummary(
             appName: app.name,
             itemsTrashed: trashResult.trashedCount,
             reclaimedBytes: trashResult.reclaimedBytes,
             failedPaths: trashResult.failedPaths
         )
+        lastSummary = summary
         isUninstalling = false
+        return summary
     }
 
     /// Safely uninstalls an app and all its associated ~/Library leftovers directly to Trash

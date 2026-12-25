@@ -2,6 +2,7 @@ import SwiftUI
 
 struct MemoryView: View {
     let memoryService: MemoryService
+    let actionHUD: ActionHUDService
     @ViewState private var hoveredPID: pid_t?
     @ViewState private var flushPulse = false
 
@@ -325,7 +326,18 @@ struct MemoryView: View {
 
     private var flushButton: some View {
         Button {
-            Task { await memoryService.flushMemory() }
+            Task {
+                actionHUD.begin(
+                    title: "Flushing Memory…",
+                    subtitle: "Releasing inactive & purgeable caches",
+                    icon: "arrow.up.to.line.compact"
+                )
+                if let result = await memoryService.flushMemory() {
+                    actionHUD.succeed(title: "Memory Flushed", detail: result.shortDetail)
+                } else {
+                    actionHUD.dismissImmediately()
+                }
+            }
         } label: {
             HStack(spacing: 7) {
                 if memoryService.isFlushing {

@@ -19,7 +19,7 @@ struct AboutView: View {
                     )
                     .frame(width: 126, height: 126)
 
-                BrimlessLogoView(size: 84)
+                BrimlessLogoView(size: 84, showHolidayHat: true)
                     .shadow(color: BrimTheme.mint.opacity(0.22), radius: 14, y: 5)
             }
 

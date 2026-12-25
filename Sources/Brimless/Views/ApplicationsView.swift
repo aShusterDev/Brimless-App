@@ -147,6 +147,7 @@ private struct AssociatedFileRowView: View {
 
 struct ApplicationsView: View {
     @Bindable var scanner: AppScannerService
+    let actionHUD: ActionHUDService
     @ViewState private var showUninstallConfirmation = false
 
     var body: some View {
@@ -191,7 +192,22 @@ struct ApplicationsView: View {
             titleVisibility: .visible
         ) {
             Button("Move \(scanner.selectedAssociatedCount) Item\(scanner.selectedAssociatedCount == 1 ? "" : "s") to Trash", role: .destructive) {
-                Task { await scanner.uninstallSelectedItems() }
+                let appName = scanner.selectedApp?.name ?? "Application"
+                Task {
+                    actionHUD.begin(
+                        title: "Uninstalling \(appName)…",
+                        subtitle: "Moving app and leftovers safely to Trash",
+                        icon: "trash"
+                    )
+                    if let summary = await scanner.uninstallSelectedItems() {
+                        actionHUD.succeed(
+                            title: "Uninstalled \(summary.appName)",
+                            detail: "Cleared \(ByteFormat.string(summary.reclaimedBytes)) (\(summary.itemsTrashed) item\(summary.itemsTrashed == 1 ? "" : "s"))"
+                        )
+                    } else {
+                        actionHUD.dismissImmediately()
+                    }
+                }
             }
             Button("Cancel", role: .cancel) {}
         } message: {

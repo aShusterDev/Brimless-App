@@ -119,10 +119,11 @@ final class JunkCleanerService {
         groups[gIdx].items[iIdx].isSelected.toggle()
     }
 
-    func cleanSelected() async {
-        guard !isCleaning else { return }
+    @discardableResult
+    func cleanSelected() async -> (reclaimedBytes: UInt64, removedCount: Int)? {
+        guard !isCleaning else { return nil }
         let selectedItems = groups.flatMap { $0.items.filter(\.isSelected) }
-        guard !selectedItems.isEmpty else { return }
+        guard !selectedItems.isEmpty else { return nil }
 
         isCleaning = true
         errorMessage = nil
@@ -151,6 +152,7 @@ final class JunkCleanerService {
         lastCleanedCount = result.1
         isCleaning = false
         scan()
+        return (result.0, result.1)
     }
 
     private nonisolated static func performScan() -> [JunkCategoryGroup] {

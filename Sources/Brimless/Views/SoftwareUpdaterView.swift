@@ -51,6 +51,7 @@ private struct AnimatedTrashButton: View {
 struct SoftwareUpdaterView: View {
     let updater: SoftwareUpdaterService
     let appScanner: AppScannerService
+    let actionHUD: ActionHUDService
 
     @ViewState private var expandedFullLogIDs: Set<String> = []
     @ViewState private var uninstallTarget: AvailableAppUpdate?
@@ -131,6 +132,11 @@ struct SoftwareUpdaterView: View {
                     let appToRemove = target
                     uninstallTarget = nil
                     Task {
+                        actionHUD.begin(
+                            title: "Uninstalling \(appToRemove.appName)…",
+                            subtitle: "Moving app and leftovers safely to Trash",
+                            icon: "trash"
+                        )
                         if let summary = await appScanner.quickUninstall(
                             appURL: appToRemove.appURL,
                             appName: appToRemove.appName,
@@ -138,6 +144,12 @@ struct SoftwareUpdaterView: View {
                         ) {
                             updater.removeAppFromList(bundleIdentifier: appToRemove.bundleIdentifier)
                             uninstallBanner = "Moved \(summary.appName) (\(summary.itemsTrashed) item\(summary.itemsTrashed == 1 ? "" : "s"), \(ByteFormat.string(summary.reclaimedBytes))) to Trash."
+                            actionHUD.succeed(
+                                title: "Uninstalled \(summary.appName)",
+                                detail: "Cleared \(ByteFormat.string(summary.reclaimedBytes)) (\(summary.itemsTrashed) item\(summary.itemsTrashed == 1 ? "" : "s"))"
+                            )
+                        } else {
+                            actionHUD.dismissImmediately()
                         }
                     }
                 }
@@ -333,7 +345,26 @@ struct SoftwareUpdaterView: View {
                     }
 
                     Button {
-                        Task { await updater.performUpdate(for: item) }
+                        Task {
+                            if item.source == .homebrew {
+                                actionHUD.begin(
+                                    title: "Updating \(item.appName)…",
+                                    subtitle: "Installing v\(item.latestVersion) directly",
+                                    icon: "arrow.down.circle.fill"
+                                )
+                                let ok = await updater.performUpdate(for: item)
+                                if ok {
+                                    actionHUD.succeed(
+                                        title: "Updated \(item.appName)",
+                                        detail: "Now on v\(item.latestVersion)"
+                                    )
+                                } else {
+                                    actionHUD.dismissImmediately()
+                                }
+                            } else {
+                                _ = await updater.performUpdate(for: item)
+                            }
+                        }
                     } label: {
                         HStack(spacing: 6) {
                             if isUpdating {

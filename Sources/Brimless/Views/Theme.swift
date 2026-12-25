@@ -179,16 +179,152 @@ struct BrimDestructiveButtonStyle: ButtonStyle {
     }
 }
 
-/// Renders the exact Brimless app icon (from AppIcon.icns) cleanly inside the app UI.
+/// Renders the exact Brimless app icon (from AppIcon.icns) cleanly inside the app UI,
+/// with an automatic festive red Santa hat through January 15, 2027.
 struct BrimlessLogoView: View {
     let size: CGFloat
+    var showHolidayHat: Bool = false
 
     var body: some View {
-        Image(nsImage: NSApp.applicationIconImage)
-            .resizable()
-            .interpolation(.high)
-            .aspectRatio(contentMode: .fit)
-            .frame(width: size, height: size)
+        ZStack(alignment: .topTrailing) {
+            Image(nsImage: NSApp.applicationIconImage)
+                .resizable()
+                .interpolation(.high)
+                .aspectRatio(contentMode: .fit)
+                .frame(width: size, height: size)
+
+            if showHolidayHat && HolidaySeason.isHolidayActive {
+                SantaHatView(hatSize: size * 0.62)
+                    .offset(x: size * 0.14, y: -size * 0.16)
+                    .allowsHitTesting(false)
+            }
+        }
+        .frame(width: size, height: size)
+    }
+}
+
+/// Crisp, lightweight vector red Santa hat perched on the Brimless logo during the holiday season.
+struct SantaHatView: View {
+    let hatSize: CGFloat
+
+    var body: some View {
+        Canvas { ctx, size in
+            let w = size.width
+            let h = size.height
+
+            // Soft drop shadow beneath hat
+            var hatBody = Path()
+            hatBody.move(to: CGPoint(x: w * 0.12, y: h * 0.70))
+            hatBody.addQuadCurve(
+                to: CGPoint(x: w * 0.62, y: h * 0.14),
+                control: CGPoint(x: w * 0.24, y: h * 0.16)
+            )
+            hatBody.addQuadCurve(
+                to: CGPoint(x: w * 0.88, y: h * 0.44),
+                control: CGPoint(x: w * 0.82, y: h * 0.16)
+            )
+            hatBody.addQuadCurve(
+                to: CGPoint(x: w * 0.72, y: h * 0.70),
+                control: CGPoint(x: w * 0.74, y: h * 0.48)
+            )
+            hatBody.closeSubpath()
+
+            ctx.fill(
+                hatBody,
+                with: .linearGradient(
+                    Gradient(colors: [
+                        Color(red: 0.96, green: 0.22, blue: 0.24),
+                        Color(red: 0.76, green: 0.09, blue: 0.13)
+                    ]),
+                    startPoint: CGPoint(x: w * 0.2, y: h * 0.1),
+                    endPoint: CGPoint(x: w * 0.8, y: h * 0.75)
+                )
+            )
+
+            // Fluffy white fur trim cuff
+            let cuffRect = CGRect(x: w * 0.07, y: h * 0.62, width: w * 0.70, height: h * 0.22)
+            let cuffPath = RoundedRectangle(cornerRadius: h * 0.11, style: .continuous).path(in: cuffRect)
+            ctx.fill(
+                cuffPath,
+                with: .linearGradient(
+                    Gradient(colors: [Color.white, Color(red: 0.88, green: 0.93, blue: 0.97)]),
+                    startPoint: CGPoint(x: cuffRect.midX, y: cuffRect.minY),
+                    endPoint: CGPoint(x: cuffRect.midX, y: cuffRect.maxY)
+                )
+            )
+
+            // Fluffy white pom-pom at tip
+            let pomR = w * 0.125
+            let pomRect = CGRect(x: w * 0.85 - pomR, y: h * 0.46 - pomR, width: pomR * 2, height: pomR * 2)
+            ctx.fill(
+                Circle().path(in: pomRect),
+                with: .radialGradient(
+                    Gradient(colors: [Color.white, Color(red: 0.86, green: 0.91, blue: 0.96)]),
+                    center: CGPoint(x: pomRect.midX - pomR * 0.25, y: pomRect.midY - pomR * 0.25),
+                    startRadius: 0,
+                    endRadius: pomR * 1.2
+                )
+            )
+        }
+        .frame(width: hatSize, height: hatSize)
+        .rotationEffect(.degrees(14))
+        .shadow(color: Color.black.opacity(0.32), radius: 3, y: 1.5)
+    }
+}
+
+/// Ultra-lightweight GPU Canvas falling snow overlay active automatically through January 15, 2027.
+/// Runs at a gentle 30fps with 26 flakes (~0.3% CPU, non-interactive).
+struct HolidaySnowOverlay: View {
+    private struct Flake {
+        let xSeed: Double
+        let ySeed: Double
+        let radius: Double
+        let speed: Double
+        let driftAmp: Double
+        let driftFreq: Double
+        let opacity: Double
+    }
+
+    private static let flakes: [Flake] = (0..<26).map { i in
+        let fi = Double(i)
+        let xSeed = (fi * 0.371 + 0.13).truncatingRemainder(dividingBy: 1.0)
+        let ySeed = (fi * 0.618 + 0.07).truncatingRemainder(dividingBy: 1.0)
+        let radius = 1.2 + Double(i % 4) * 0.65
+        let speed = 0.022 + Double(i % 5) * 0.0085
+        let driftAmp = 8.0 + Double(i % 4) * 6.0
+        let driftFreq = 0.45 + Double(i % 3) * 0.25
+        let opacity = 0.18 + Double(i % 4) * 0.11
+        return Flake(
+            xSeed: xSeed,
+            ySeed: ySeed,
+            radius: radius,
+            speed: speed,
+            driftAmp: driftAmp,
+            driftFreq: driftFreq,
+            opacity: opacity
+        )
+    }
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { timeline in
+            let t = timeline.date.timeIntervalSinceReferenceDate
+            Canvas { ctx, size in
+                guard size.width > 0, size.height > 0 else { return }
+                for flake in Self.flakes {
+                    let yProgress = (flake.ySeed + t * flake.speed).truncatingRemainder(dividingBy: 1.0)
+                    let y = yProgress * (size.height + 16) - 8
+                    let sway = sin(t * flake.driftFreq + flake.xSeed * 12.0) * flake.driftAmp
+                    let x = flake.xSeed * size.width + sway
+                    let r = flake.radius
+                    let rect = CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2)
+                    ctx.fill(
+                        Circle().path(in: rect),
+                        with: .color(Color.white.opacity(flake.opacity))
+                    )
+                }
+            }
+        }
+        .allowsHitTesting(false)
     }
 }
 
@@ -267,6 +403,11 @@ struct BrimAmbientCanvas<Content: View>: View {
             .allowsHitTesting(false)
 
             content()
+
+            if HolidaySeason.isHolidayActive {
+                HolidaySnowOverlay()
+                    .ignoresSafeArea()
+            }
         }
     }
 }

@@ -1,6 +1,7 @@
 import AppKit
 import Foundation
 import Observation
+import SwiftUI
 
 struct AppReleaseInfo: Equatable, Sendable {
     let version: String
@@ -91,9 +92,11 @@ final class UpdateService {
     nonisolated static let buyMeACoffeeURL = URL(string: "https://buymeacoffee.com/ashusterdev")!
 
     private static let autoUpdateDefaultsKey = "brimless.automaticUpdatesEnabled"
+    private static let lastLaunchedVersionKey = "brimless.lastLaunchedVersion"
 
     private(set) var status: UpdateStatus = .idle
     private(set) var availableUpdate: AppReleaseInfo?
+    private(set) var justUpdatedVersion: String?
     var isShowingSheet: Bool = false
 
     var automaticUpdatesEnabled: Bool {
@@ -128,8 +131,26 @@ final class UpdateService {
     }
 
     func checkOnLaunchSilently() {
+        detectJustUpdated()
         guard automaticUpdatesEnabled else { return }
         schedulePeriodicChecks()
+    }
+
+    private func detectJustUpdated() {
+        let current = currentVersion
+        let previous = UserDefaults.standard.string(forKey: Self.lastLaunchedVersionKey)
+        UserDefaults.standard.set(current, forKey: Self.lastLaunchedVersionKey)
+
+        if let previous, !previous.isEmpty, Self.isVersion(current, newerThan: previous) {
+            justUpdatedVersion = current
+            Task { [weak self] in
+                try? await Task.sleep(for: .seconds(5.5))
+                guard !Task.isCancelled else { return }
+                withAnimation(BrimTheme.smoothSpring) {
+                    self?.justUpdatedVersion = nil
+                }
+            }
+        }
     }
 
     private func schedulePeriodicChecks() {

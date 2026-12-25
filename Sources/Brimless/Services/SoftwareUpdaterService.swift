@@ -284,7 +284,8 @@ final class SoftwareUpdaterService {
         updates.removeAll { $0.bundleIdentifier.caseInsensitiveCompare(bundleIdentifier) == .orderedSame }
     }
 
-    func performUpdate(for item: AvailableAppUpdate) async {
+    @discardableResult
+    func performUpdate(for item: AvailableAppUpdate) async -> Bool {
         switch item.source {
         case .appStore:
             if let url = item.actionURL {
@@ -292,6 +293,7 @@ final class SoftwareUpdaterService {
             } else if let fallback = URL(string: "macappstore://showUpdatesPage") {
                 NSWorkspace.shared.open(fallback)
             }
+            return false
 
         case .microsoft:
             let mauPath = "/Library/Application Support/Microsoft/MAU2.0/Microsoft AutoUpdate.app"
@@ -300,9 +302,9 @@ final class SoftwareUpdaterService {
             } else if let url = item.actionURL {
                 NSWorkspace.shared.open(url)
             }
+            return false
 
         case .sparkle:
-            // Open the installed app itself (never download broken .sparkle/.delta files in a browser)
             let config = NSWorkspace.OpenConfiguration()
             config.activates = true
             do {
@@ -313,9 +315,10 @@ final class SoftwareUpdaterService {
                     NSWorkspace.shared.open(url)
                 }
             }
+            return false
 
         case .homebrew:
-            guard let token = item.homebrewToken, !updatingAppIDs.contains(item.id) else { return }
+            guard let token = item.homebrewToken, !updatingAppIDs.contains(item.id) else { return false }
             updatingAppIDs.insert(item.id)
             errorMessage = nil
             statusMessage = nil
@@ -328,8 +331,10 @@ final class SoftwareUpdaterService {
             if success {
                 updates.removeAll { $0.id == item.id }
                 statusMessage = "Updated \(item.appName) to v\(item.latestVersion)."
+                return true
             } else {
                 errorMessage = "Could not upgrade \(item.appName) automatically via Homebrew."
+                return false
             }
         }
     }

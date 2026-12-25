@@ -25,6 +25,7 @@ struct ContentView: View {
     let softwareUpdater: SoftwareUpdaterService
     let junkCleaner: JunkCleanerService
     @Bindable var updateService: UpdateService
+    let actionHUD: ActionHUDService
 
     @Environment(\.openWindow) private var openWindow
 
@@ -68,6 +69,8 @@ struct ContentView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .animation(BrimTheme.smoothSpring, value: selection)
                 }
+
+                ActionHUDOverlayView(hud: actionHUD)
             }
             .background(MainWindowGlassConfigurator())
             .onChange(of: geo.size.width) { _, newWidth in
@@ -104,7 +107,7 @@ struct ContentView: View {
             // Top Brand Header + Collapse Toggle (spaced cleanly below traffic lights)
             if isCollapsed {
                 VStack(spacing: 10) {
-                    BrimlessLogoView(size: 30)
+                    BrimlessLogoView(size: 30, showHolidayHat: true)
                         .shadow(color: BrimTheme.mint.opacity(0.28), radius: 8, y: 2)
 
                     sidebarToggleButton
@@ -113,7 +116,7 @@ struct ContentView: View {
                 .padding(.bottom, 18)
             } else {
                 HStack(spacing: 10) {
-                    BrimlessLogoView(size: 30)
+                    BrimlessLogoView(size: 30, showHolidayHat: true)
                         .shadow(color: BrimTheme.mint.opacity(0.28), radius: 8, y: 2)
 
                     VStack(alignment: .leading, spacing: 1) {
@@ -198,6 +201,37 @@ struct ContentView: View {
                     }
                     .buttonStyle(.plain)
                     .help("Update Brimless to v\(update.version)")
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                } else if let updatedVer = updateService.justUpdatedVersion {
+                    Group {
+                        if isCollapsed {
+                            Image(systemName: "checkmark.seal.fill")
+                                .font(.system(size: 14.5, weight: .semibold))
+                                .foregroundStyle(BrimTheme.mint)
+                                .frame(width: 44, height: 34)
+                        } else {
+                            HStack(spacing: 7) {
+                                Image(systemName: "checkmark.seal.fill")
+                                    .font(.system(size: 11.5, weight: .semibold))
+                                    .foregroundStyle(BrimTheme.mint)
+                                Text("Up to date · v\(updatedVer)")
+                                    .font(.system(size: 11.5, weight: .semibold))
+                                    .foregroundStyle(BrimTheme.accentText)
+                                Spacer()
+                            }
+                            .padding(.horizontal, 11)
+                            .padding(.vertical, 7.5)
+                        }
+                    }
+                    .background(
+                        RoundedRectangle(cornerRadius: 9, style: .continuous)
+                            .fill(BrimTheme.mint.opacity(0.15))
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 9, style: .continuous)
+                            .strokeBorder(BrimTheme.mint.opacity(0.32), lineWidth: 1)
+                    )
+                    .help("Brimless v\(updatedVer) is up to date")
                     .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
 
@@ -338,6 +372,7 @@ struct ContentView: View {
             }
         )
         .animation(BrimTheme.smoothSpring, value: updateService.availableUpdate)
+        .animation(BrimTheme.smoothSpring, value: updateService.justUpdatedVersion)
         .animation(BrimTheme.smoothSpring, value: isCollapsed)
     }
 
@@ -527,13 +562,13 @@ struct ContentView: View {
     private var detailView: some View {
         switch selection {
         case .memory:
-            MemoryView(memoryService: memoryService)
+            MemoryView(memoryService: memoryService, actionHUD: actionHUD)
         case .applications:
-            ApplicationsView(scanner: appScanner)
+            ApplicationsView(scanner: appScanner, actionHUD: actionHUD)
         case .softwareUpdater:
-            SoftwareUpdaterView(updater: softwareUpdater, appScanner: appScanner)
+            SoftwareUpdaterView(updater: softwareUpdater, appScanner: appScanner, actionHUD: actionHUD)
         case .junk:
-            JunkCleanerView(cleaner: junkCleaner)
+            JunkCleanerView(cleaner: junkCleaner, actionHUD: actionHUD)
         }
     }
 }

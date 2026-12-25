@@ -32,6 +32,7 @@ struct BrimlessApp: App {
     @ViewState private var softwareUpdater = SoftwareUpdaterService()
     @ViewState private var junkCleaner = JunkCleanerService()
     @ViewState private var updateService = UpdateService()
+    @ViewState private var actionHUD = ActionHUDService()
 
     var body: some Scene {
         Window("Brimless", id: "main") {
@@ -40,7 +41,8 @@ struct BrimlessApp: App {
                 appScanner: appScanner,
                 softwareUpdater: softwareUpdater,
                 junkCleaner: junkCleaner,
-                updateService: updateService
+                updateService: updateService,
+                actionHUD: actionHUD
             )
             .ignoresSafeArea(.container, edges: .top)
             .onAppear {

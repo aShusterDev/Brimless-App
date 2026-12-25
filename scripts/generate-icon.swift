@@ -360,6 +360,74 @@ func renderPNGData(pixelSize: Int) throws -> Data {
         ctx.strokePath()
     }
 
+    // Subtle holiday snow effect baked into the icon through January 15, 2027
+    var holidayCutoffComps = DateComponents()
+    holidayCutoffComps.year = 2027
+    holidayCutoffComps.month = 1
+    holidayCutoffComps.day = 16
+    let isHolidayIcon = (Calendar(identifier: .gregorian).date(from: holidayCutoffComps).map { Date() < $0 }) ?? false
+
+    if isHolidayIcon {
+        // Delicate frosted winter shimmer at the top of the squircle
+        let frostColors = [
+            CGColor(colorSpace: colorSpace, components: [0.88, 0.97, 1.0, 0.16])!,
+            CGColor(colorSpace: colorSpace, components: [0.80, 0.94, 1.0, 0.0])!
+        ] as CFArray
+        if let frostGrad = CGGradient(colorsSpace: colorSpace, colors: frostColors, locations: [0.0, 1.0]) {
+            ctx.drawLinearGradient(
+                frostGrad,
+                start: CGPoint(x: rect.midX, y: rect.maxY),
+                end: CGPoint(x: rect.midX, y: rect.maxY - rect.height * 0.28),
+                options: []
+            )
+        }
+
+        // Crisp minimalist snowflakes & drifting snow dots around the open-brim chamber
+        let snowDots: [(CGFloat, CGFloat, CGFloat, CGFloat)] = [
+            (0.18, 0.82, 0.016, 0.82),
+            (0.30, 0.90, 0.011, 0.65),
+            (0.74, 0.87, 0.015, 0.85),
+            (0.84, 0.76, 0.012, 0.72),
+            (0.14, 0.60, 0.010, 0.52),
+            (0.86, 0.56, 0.013, 0.60),
+            (0.22, 0.16, 0.011, 0.45),
+            (0.80, 0.18, 0.012, 0.50),
+            (0.62, 0.89, 0.009, 0.58),
+            (0.15, 0.36, 0.009, 0.42),
+            (0.87, 0.35, 0.010, 0.44)
+        ]
+        for (nx, ny, nr, alpha) in snowDots {
+            let cx = rect.minX + rect.width * nx
+            let cy = rect.minY + rect.height * ny
+            let r = max(0.8, rect.width * nr)
+            ctx.setFillColor(CGColor(colorSpace: colorSpace, components: [0.95, 0.99, 1.0, alpha])!)
+            ctx.fillEllipse(in: CGRect(x: cx - r, y: cy - r, width: r * 2, height: r * 2))
+        }
+
+        // Two tiny geometric 6-point winter snow stars floating cleanly in open space
+        let starSpecs: [(CGFloat, CGFloat, CGFloat, CGFloat)] = [
+            (0.17, 0.75, 0.030, 0.85),
+            (0.84, 0.77, 0.026, 0.80)
+        ]
+        for (sx, sy, sr, alpha) in starSpecs {
+            let center = CGPoint(x: rect.minX + rect.width * sx, y: rect.minY + rect.height * sy)
+            let arm = max(1.2, rect.width * sr)
+            ctx.saveGState()
+            ctx.setStrokeColor(CGColor(colorSpace: colorSpace, components: [0.95, 0.99, 1.0, alpha])!)
+            ctx.setLineWidth(max(0.7, rect.width * 0.007))
+            ctx.setLineCap(.round)
+            for k in 0..<3 {
+                let angle = CGFloat(k) * (.pi / 3.0)
+                let dx = cos(angle) * arm
+                let dy = sin(angle) * arm
+                ctx.move(to: CGPoint(x: center.x - dx, y: center.y - dy))
+                ctx.addLine(to: CGPoint(x: center.x + dx, y: center.y + dy))
+            }
+            ctx.strokePath()
+            ctx.restoreGState()
+        }
+    }
+
     // Subtle outer squircle hairline rim
     ctx.addPath(bgPath)
     ctx.setStrokeColor(CGColor(colorSpace: colorSpace, components: [1, 1, 1, 0.14])!)

@@ -3,6 +3,7 @@ import SwiftUI
 
 struct JunkCleanerView: View {
     let cleaner: JunkCleanerService
+    let actionHUD: ActionHUDService
     @ViewState private var expandedGroups: Set<JunkCategoryKind> = [.userCaches]
     @ViewState private var showCleanConfirmation = false
 
@@ -74,7 +75,21 @@ struct JunkCleanerView: View {
             titleVisibility: .visible
         ) {
             Button("Move \(ByteFormat.string(cleaner.totalSelectedBytes)) to Trash", role: .destructive) {
-                Task { await cleaner.cleanSelected() }
+                Task {
+                    actionHUD.begin(
+                        title: "Cleaning System Junk…",
+                        subtitle: "Moving selected caches and logs to Trash",
+                        icon: "sparkles"
+                    )
+                    if let res = await cleaner.cleanSelected() {
+                        actionHUD.succeed(
+                            title: "System Junk Cleaned",
+                            detail: "Cleared \(ByteFormat.string(res.reclaimedBytes)) (\(res.removedCount) item\(res.removedCount == 1 ? "" : "s"))"
+                        )
+                    } else {
+                        actionHUD.dismissImmediately()
+                    }
+                }
             }
             Button("Cancel", role: .cancel) {}
         } message: {

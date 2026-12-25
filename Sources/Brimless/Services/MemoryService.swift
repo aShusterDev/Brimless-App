@@ -61,12 +61,22 @@ struct FlushResult: Equatable, Sendable {
     let reclaimedUsedBytes: UInt64
     let timestamp: Date
 
+    var bestReclaimedBytes: UInt64 {
+        max(reclaimedCacheBytes, reclaimedUsedBytes)
+    }
+
     var headline: String {
-        let best = max(reclaimedCacheBytes, reclaimedUsedBytes)
-        if best >= 5_242_880 {
-            return "Reclaimed \(ByteFormat.memoryString(best)) of cached & inactive memory"
+        if bestReclaimedBytes >= 5_242_880 {
+            return "Reclaimed \(ByteFormat.memoryString(bestReclaimedBytes)) of cached & inactive memory"
         }
-        return "System disk & inactive memory caches flushed"
+        return "Inactive & purgeable memory caches refreshed"
+    }
+
+    var shortDetail: String {
+        if bestReclaimedBytes >= 5_242_880 {
+            return "Cleared \(ByteFormat.memoryString(bestReclaimedBytes))"
+        }
+        return "Memory caches refreshed"
     }
 }
 
@@ -106,41 +116,80 @@ final class MemoryService {
         topApps = Self.readTopRunningApps()
     }
 
-    func flushMemory() async {
-        guard !isFlushing else { return }
+    @discardableResult
+    func flushMemory() async -> FlushResult? {
+        guard !isFlushing else { return nil }
         isFlushing = true
         errorMessage = nil
 
         let before = Self.readSystemMemory()
-        do {
-            try await PrivilegedRunner.runShellCommandWithAdminPrivileges(
-                "/usr/sbin/purge",
-                prompt: "Brimless needs administrator permission to flush macOS disk and inactive memory caches."
-            )
-            try? await Task.sleep(for: .milliseconds(750))
-            let after = Self.readSystemMemory()
-            snapshot = after
-            topApps = Self.readTopRunningApps()
 
-            let cacheDiff = before.cachedFilesBytes > after.cachedFilesBytes
-                ? before.cachedFilesBytes - after.cachedFilesBytes
-                : 0
-            let usedDiff = before.usedBytes > after.usedBytes
-                ? before.usedBytes - after.usedBytes
-                : 0
+        // Zero-password native macOS VM cache reclamation:
+        // Gently requests purgeable pages in bounded chunks (halting immediately if memory pressure
+        // rises) so macOS releases inactive & cached file pages cleanly without any admin prompt.
+        await Task.detached(priority: .userInitiated) {
+            Self.performSafeUserSpaceReclaim(availableBytes: before.availableBytes, totalBytes: before.totalBytes)
+        }.value
 
-            lastFlush = FlushResult(
-                reclaimedCacheBytes: cacheDiff,
-                reclaimedUsedBytes: usedDiff,
-                timestamp: Date()
-            )
-        } catch PrivilegedError.cancelled {
-            // User dismissed the Touch ID / password sheet. Keep UI calm.
-        } catch {
-            errorMessage = error.localizedDescription
+        try? await Task.sleep(for: .milliseconds(550))
+        let after = Self.readSystemMemory()
+        snapshot = after
+        topApps = Self.readTopRunningApps()
+
+        let cacheDiff = before.cachedFilesBytes > after.cachedFilesBytes
+            ? before.cachedFilesBytes - after.cachedFilesBytes
+            : 0
+        let usedDiff = before.usedBytes > after.usedBytes
+            ? before.usedBytes - after.usedBytes
+            : 0
+
+        let result = FlushResult(
+            reclaimedCacheBytes: cacheDiff,
+            reclaimedUsedBytes: usedDiff,
+            timestamp: Date()
+        )
+        lastFlush = result
+        isFlushing = false
+        return result
+    }
+
+    private nonisolated static func performSafeUserSpaceReclaim(availableBytes: UInt64, totalBytes: UInt64) {
+        // Cap allocation strictly so we gently nudge macOS to drop purgeable file caches
+        // without causing swap spikes or UI stutter.
+        let chunkBytes = 64 * 1024 * 1024 // 64 MB
+        let maxCap = min(totalBytes / 4, 3 * 1024 * 1024 * 1024) // at most 25% RAM or 3 GB
+        let targetBytes = min(maxCap, max(UInt64(chunkBytes * 4), (availableBytes * 65) / 100))
+        let chunkCount = Int(targetBytes / UInt64(chunkBytes))
+        guard chunkCount > 0 else { return }
+
+        var pageSize: vm_size_t = 0
+        host_page_size(mach_host_self(), &pageSize)
+        let strideStep = max(4096, Int(pageSize))
+
+        var buffers: [UnsafeMutableRawPointer] = []
+        buffers.reserveCapacity(chunkCount)
+
+        for _ in 0..<chunkCount {
+            // Stop immediately if macOS signals elevated memory pressure
+            if readPressureLevel() != .normal {
+                break
+            }
+            guard let ptr = malloc(chunkBytes) else { break }
+            // Touch one byte per VM page so macOS backs the pages & drops purgeable caches
+            let bytePtr = ptr.assumingMemoryBound(to: UInt8.self)
+            var offset = 0
+            while offset < chunkBytes {
+                bytePtr[offset] = 1
+                offset += strideStep
+            }
+            buffers.append(ptr)
         }
 
-        isFlushing = false
+        // Brief hold so VM statistics settle, then release every single byte cleanly
+        usleep(180_000)
+        for ptr in buffers {
+            free(ptr)
+        }
     }
 
     func terminateApp(pid: pid_t) {

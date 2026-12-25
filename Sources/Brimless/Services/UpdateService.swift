@@ -12,7 +12,7 @@ struct AppReleaseInfo: Equatable, Sendable {
     let dmgAssetURL: URL?
 
     /// Extracts concise, plain-text bullet points for the in-app update dialog
-    /// while full detailed changelogs remain on GitHub.
+    /// (stopping before any "Detailed Changelog" section, which stays on GitHub).
     var conciseBullets: [String] {
         let lines = notes
             .replacingOccurrences(of: "\\n", with: "\n")
@@ -21,30 +21,53 @@ struct AppReleaseInfo: Equatable, Sendable {
         var bullets: [String] = []
         for rawLine in lines {
             let trimmed = rawLine.trimmingCharacters(in: .whitespacesAndNewlines)
+
+            // Stop before detailed GitHub-only changelog sections
+            let lower = trimmed.lowercased()
+            if lower.hasPrefix("#") && (lower.contains("detailed") || lower.contains("technical") || lower.contains("full changelog")) {
+                break
+            }
+            if trimmed.hasPrefix("#") {
+                continue
+            }
+
             guard trimmed.hasPrefix("- ") || trimmed.hasPrefix("* ") || trimmed.hasPrefix("• ") else {
                 continue
             }
-            var cleaned = String(trimmed.dropFirst(2))
-            cleaned = cleaned
-                .replacingOccurrences(of: "**", with: "")
-                .replacingOccurrences(of: "__", with: "")
-                .replacingOccurrences(of: "`", with: "")
-                .trimmingCharacters(in: .whitespacesAndNewlines)
+
+            let cleaned = Self.stripMarkdown(String(trimmed.dropFirst(2)))
             if !cleaned.isEmpty {
                 bullets.append(cleaned)
             }
-            if bullets.count >= 6 { break }
+            if bullets.count >= 5 { break }
         }
 
         if bullets.isEmpty {
-            let fallback = notes
-                .replacingOccurrences(of: "**", with: "")
-                .trimmingCharacters(in: .whitespacesAndNewlines)
-            if !fallback.isEmpty {
-                bullets.append(fallback)
-            }
+            let fallbackLines = lines
+                .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+                .filter { !$0.isEmpty && !$0.hasPrefix("#") }
+                .map { Self.stripMarkdown($0) }
+                .filter { !$0.isEmpty }
+            bullets = Array(fallbackLines.prefix(4))
         }
         return bullets
+    }
+
+    private static func stripMarkdown(_ text: String) -> String {
+        var result = text
+        // Convert markdown links [label](url) -> label
+        result = result.replacingOccurrences(
+            of: #"\[([^\]]+)\]\([^\)]+\)"#,
+            with: "$1",
+            options: .regularExpression
+        )
+        result = result
+            .replacingOccurrences(of: "**", with: "")
+            .replacingOccurrences(of: "__", with: "")
+            .replacingOccurrences(of: "`", with: "")
+            .replacingOccurrences(of: #"^#+\s*"#, with: "", options: .regularExpression)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        return result
     }
 }
 
@@ -265,30 +288,54 @@ final class UpdateService {
         let escapedNew = ShellEscape.singleQuoted(newPath)
         let escapedStage = ShellEscape.singleQuoted(stagingDir)
 
-        let canWriteDirectly = fm.isWritableFile(atPath: parentDir) && fm.isWritableFile(atPath: targetPath)
+        // Probe whether we can actually write/replace inside the parent directory without
+        // hitting macOS App Management or root ownership restrictions.
+        let probePath = "\(parentDir)/.brimless-update-probe-\(UUID().uuidString)"
+        let canWriteDirectly = fm.createFile(atPath: probePath, contents: Data())
+        if canWriteDirectly {
+            try? fm.removeItem(atPath: probePath)
+        }
 
         if canWriteDirectly {
+            let adminShellCmd = "/bin/rm -rf \(escapedTarget) && /bin/mv \(escapedNew) \(escapedTarget) && /usr/bin/xattr -cr \(escapedTarget) 2>/dev/null || true"
+            let appleScriptLine = "do shell script \(ShellEscape.appleScriptQuoted(adminShellCmd)) with prompt \"Brimless needs administrator permission to finish installing the update.\" with administrator privileges"
+
             let scriptPath = "\(stagingDir)/install.sh"
             let script = """
             #!/bin/bash
-            while kill -0 \(pid) 2>/dev/null; do sleep 0.2; done
-            /bin/rm -rf \(escapedTarget)
-            /bin/mv \(escapedNew) \(escapedTarget)
-            /usr/bin/open \(escapedTarget)
-            /bin/rm -rf \(escapedStage)
+            for _ in $(seq 1 50); do
+              kill -0 \(pid) 2>/dev/null || break
+              sleep 0.1
+            done
+            if /bin/rm -rf \(escapedTarget) && /bin/mv \(escapedNew) \(escapedTarget); then
+              /usr/bin/xattr -cr \(escapedTarget) 2>/dev/null || true
+              /usr/bin/open \(escapedTarget)
+              /bin/rm -rf \(escapedStage)
+            else
+              /usr/bin/osascript <<'BRIMLESS_UPDATE_AS'
+            \(appleScriptLine)
+            BRIMLESS_UPDATE_AS
+              if [ $? -eq 0 ]; then
+                /usr/bin/open \(escapedTarget)
+              fi
+              /bin/rm -rf \(escapedStage)
+            fi
             """
             try script.write(toFile: scriptPath, atomically: true, encoding: .utf8)
             try fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: scriptPath)
 
             let proc = Process()
-            proc.executableURL = URL(fileURLWithPath: "/bin/bash")
-            proc.arguments = [scriptPath]
+            proc.executableURL = URL(fileURLWithPath: "/usr/bin/nohup")
+            proc.arguments = ["/bin/bash", scriptPath]
+            proc.standardInput = FileHandle.nullDevice
+            proc.standardOutput = FileHandle.nullDevice
+            proc.standardError = FileHandle.nullDevice
             try proc.run()
 
-            NSApp.terminate(nil)
+            terminateCleanlyForRelaunch()
         } else {
-            // Admin swap when installed in a root-owned location
-            let cmd = "/bin/rm -rf \(escapedTarget) && /bin/mv \(escapedNew) \(escapedTarget) && /bin/rm -rf \(escapedStage)"
+            // Admin swap when installed in a protected/root-owned location
+            let cmd = "/bin/rm -rf \(escapedTarget) && /bin/mv \(escapedNew) \(escapedTarget) && /usr/bin/xattr -cr \(escapedTarget) 2>/dev/null || true && /bin/rm -rf \(escapedStage)"
             try await PrivilegedRunner.runShellCommandWithAdminPrivileges(
                 cmd,
                 prompt: "Brimless needs administrator permission to install the update into Applications."
@@ -299,7 +346,21 @@ final class UpdateService {
             relaunch.arguments = ["-n", targetPath]
             try? relaunch.run()
 
-            NSApp.terminate(nil)
+            terminateCleanlyForRelaunch()
+        }
+    }
+
+    private static func terminateCleanlyForRelaunch() {
+        // Close any open windows/sheets first so AppKit never blocks termination with a modal beep.
+        for window in NSApp.windows {
+            if let sheetParent = window.sheetParent {
+                sheetParent.endSheet(window)
+            }
+            window.orderOut(nil)
+        }
+        NSApp.terminate(nil)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+            exit(0)
         }
     }
 }

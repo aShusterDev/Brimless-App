@@ -324,6 +324,7 @@ struct HolidaySnowOverlay: View {
                 }
             }
         }
+        .clipped()
         .allowsHitTesting(false)
     }
 }

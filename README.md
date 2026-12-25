@@ -22,6 +22,7 @@ Most Mac cleaners are expensive, heavy, or cluttered with upsells. **Brimless** 
 
 - **Memory Monitor & One-Click Flush** — Live Unified Memory breakdown matching Activity Monitor (App Memory, Wired, Compressed, Cached Files, Swap, and Pressure), top memory-consuming apps, a quiet menu bar readout, and one-click cache flushing.
 - **Clean App Uninstaller** — Inspect installed third-party apps alongside their leftover caches, preferences, containers, logs, and support files in `~/Library`, then move everything safely to Trash.
+- **Software Updater** — Check installed Mac App Store, Microsoft Office, Sparkle, and Homebrew apps for new versions (`vX.Y → vX.Z`) with inline release changelogs.
 - **System Junk Cleanup** — Preview and move third-party app caches, logs, and Xcode Derived Data safely to Trash with full visibility over every item.
 - **Built-in Software Updates** — Check for and install new GitHub releases right from **About Brimless** or the Menu Bar.
 - **Built for Apple Silicon** — Native Universal Binary (`arm64` + `x86_64`) with accurate 16 KB page-size telemetry for M-series Macs.

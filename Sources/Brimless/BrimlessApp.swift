@@ -29,6 +29,7 @@ struct BrimlessApp: App {
 
     @ViewState private var memoryService = MemoryService()
     @ViewState private var appScanner = AppScannerService()
+    @ViewState private var softwareUpdater = SoftwareUpdaterService()
     @ViewState private var junkCleaner = JunkCleanerService()
     @ViewState private var updateService = UpdateService()
 
@@ -37,6 +38,7 @@ struct BrimlessApp: App {
             ContentView(
                 memoryService: memoryService,
                 appScanner: appScanner,
+                softwareUpdater: softwareUpdater,
                 junkCleaner: junkCleaner,
                 updateService: updateService
             )

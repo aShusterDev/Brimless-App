@@ -4,6 +4,7 @@ import SwiftUI
 enum SidebarDestination: String, CaseIterable, Identifiable {
     case memory = "Memory"
     case applications = "Applications"
+    case softwareUpdater = "Software Updater"
     case junk = "System Junk"
 
     var id: String { rawValue }
@@ -12,6 +13,7 @@ enum SidebarDestination: String, CaseIterable, Identifiable {
         switch self {
         case .memory: return "memorychip"
         case .applications: return "square.grid.2x2"
+        case .softwareUpdater: return "arrow.down.app"
         case .junk: return "sparkles"
         }
     }
@@ -20,8 +22,11 @@ enum SidebarDestination: String, CaseIterable, Identifiable {
 struct ContentView: View {
     let memoryService: MemoryService
     let appScanner: AppScannerService
+    let softwareUpdater: SoftwareUpdaterService
     let junkCleaner: JunkCleanerService
     @Bindable var updateService: UpdateService
+
+    @Environment(\.openWindow) private var openWindow
 
     @ViewState private var selection: SidebarDestination = .memory
     @ViewState private var hoveredNav: SidebarDestination?
@@ -30,7 +35,7 @@ struct ContentView: View {
     var body: some View {
         HStack(spacing: 0) {
             sidebar
-                .frame(width: 218)
+                .frame(width: 222)
 
             Rectangle()
                 .fill(Color.primary.opacity(0.08))
@@ -47,7 +52,7 @@ struct ContentView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .animation(BrimTheme.smoothSpring, value: selection)
         }
-        .frame(minWidth: 840, minHeight: 560)
+        .frame(minWidth: 860, minHeight: 560)
     }
 
     private var sidebar: some View {
@@ -79,6 +84,41 @@ struct ContentView: View {
             .padding(.horizontal, 10)
 
             Spacer()
+
+            // Glowing yellow Brimless Update pill directly above the chip info
+            if let update = updateService.availableUpdate {
+                Button {
+                    openWindow(id: "updates")
+                    NSApp.activate(ignoringOtherApps: true)
+                } label: {
+                    HStack(spacing: 7) {
+                        Circle()
+                            .fill(BrimTheme.amber)
+                            .frame(width: 7, height: 7)
+                        Text("Update v\(update.version)")
+                            .font(.system(size: 11.5, weight: .semibold))
+                            .foregroundStyle(BrimTheme.amberText)
+                        Spacer()
+                        Image(systemName: "arrow.up.right")
+                            .font(.system(size: 10, weight: .semibold))
+                            .foregroundStyle(BrimTheme.amberText)
+                    }
+                    .padding(.horizontal, 11)
+                    .padding(.vertical, 8)
+                    .background(
+                        RoundedRectangle(cornerRadius: 9, style: .continuous)
+                            .fill(BrimTheme.amber.opacity(0.15))
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 9, style: .continuous)
+                            .strokeBorder(BrimTheme.amber.opacity(0.32), lineWidth: 1)
+                    )
+                }
+                .buttonStyle(.plain)
+                .padding(.horizontal, 12)
+                .padding(.bottom, 12)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
 
             HairlineDivider()
                 .padding(.horizontal, 14)
@@ -127,8 +167,9 @@ struct ContentView: View {
                 Text(item.rawValue)
                     .font(.system(size: 13, weight: isSelected ? .semibold : .medium))
                     .foregroundStyle(isSelected ? .primary : .secondary)
+                    .lineLimit(1)
 
-                Spacer()
+                Spacer(minLength: 4)
 
                 badge(for: item, isSelected: isSelected)
             }
@@ -174,6 +215,16 @@ struct ContentView: View {
                     .foregroundStyle(isSelected ? BrimTheme.accentText : .secondary)
                     .monospacedDigit()
             }
+        case .softwareUpdater:
+            if !softwareUpdater.updates.isEmpty {
+                Text("\(softwareUpdater.updates.count)")
+                    .font(.system(size: 10.5, weight: .bold))
+                    .foregroundStyle(BrimTheme.amberText)
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 1.5)
+                    .background(Capsule().fill(BrimTheme.amber.opacity(0.22)))
+                    .monospacedDigit()
+            }
         case .junk:
             if junkCleaner.totalSelectedBytes > 0 {
                 Text(ByteFormat.string(junkCleaner.totalSelectedBytes))
@@ -191,6 +242,8 @@ struct ContentView: View {
             MemoryView(memoryService: memoryService)
         case .applications:
             ApplicationsView(scanner: appScanner)
+        case .softwareUpdater:
+            SoftwareUpdaterView(updater: softwareUpdater)
         case .junk:
             JunkCleanerView(cleaner: junkCleaner)
         }

@@ -151,41 +151,55 @@ struct SoftwareUpdaterView: View {
     }
 
     private var header: some View {
-        HStack(alignment: .firstTextBaseline) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Software Updater")
-                    .font(.system(size: 25, weight: .semibold))
-                    .tracking(-0.45)
-                Text("See which installed apps have new versions, review summarized changelogs, or uninstall unused apps.")
-                    .font(.system(size: 13))
-                    .foregroundStyle(.secondary)
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .firstTextBaseline) {
+                headerTitle
+                Spacer(minLength: 12)
+                checkNowButton
             }
-            Spacer()
-            Button {
-                uninstallBanner = nil
-                updater.checkForAppUpdates()
-            } label: {
-                HStack(spacing: 6) {
-                    Image(systemName: "arrow.clockwise")
-                        .font(.system(size: 11.5, weight: .semibold))
-                    Text(updater.isChecking ? "Checking…" : "Check Now")
-                        .font(.system(size: 12, weight: .semibold))
-                }
-                .foregroundStyle(BrimTheme.accentText)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 6.5)
-                .background(
-                    RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .fill(BrimTheme.mint.opacity(0.12))
-                )
-                .overlay(
-                    RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .strokeBorder(BrimTheme.mint.opacity(0.24), lineWidth: 1)
-                )
+            VStack(alignment: .leading, spacing: 10) {
+                headerTitle
+                checkNowButton
             }
-            .buttonStyle(.plain)
-            .disabled(updater.isChecking)
         }
+    }
+
+    private var headerTitle: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("Software Updater")
+                .font(.system(size: 25, weight: .semibold))
+                .tracking(-0.45)
+            Text("See which installed apps have new versions, review summarized changelogs, or uninstall unused apps.")
+                .font(.system(size: 13))
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    private var checkNowButton: some View {
+        Button {
+            uninstallBanner = nil
+            updater.checkForAppUpdates()
+        } label: {
+            HStack(spacing: 6) {
+                Image(systemName: "arrow.clockwise")
+                    .font(.system(size: 11.5, weight: .semibold))
+                Text(updater.isChecking ? "Checking…" : "Check Now")
+                    .font(.system(size: 12, weight: .semibold))
+            }
+            .foregroundStyle(BrimTheme.accentText)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 6.5)
+            .background(
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .fill(BrimTheme.mint.opacity(0.13))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .strokeBorder(BrimTheme.mint.opacity(0.26), lineWidth: 1)
+            )
+        }
+        .buttonStyle(.plain)
+        .disabled(updater.isChecking)
     }
 
     private var upToDateCard: some View {

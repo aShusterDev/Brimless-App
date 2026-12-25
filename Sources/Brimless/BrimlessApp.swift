@@ -58,6 +58,13 @@ struct BrimlessApp: App {
                     NSApp.activate(ignoringOtherApps: true)
                 }
             }
+
+            CommandGroup(after: .sidebar) {
+                Button("Toggle Sidebar") {
+                    NotificationCenter.default.post(name: .toggleBrimlessSidebar, object: nil)
+                }
+                .keyboardShortcut("s", modifiers: [.command, .option])
+            }
         }
 
         Window("About Brimless", id: "about") {

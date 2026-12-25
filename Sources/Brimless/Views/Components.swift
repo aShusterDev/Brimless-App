@@ -117,26 +117,40 @@ struct SubtleCard<Content: View>: View {
         content()
             .padding(padding)
             .background(
-                RoundedRectangle(cornerRadius: 15, style: .continuous)
-                    .fill(Color(nsColor: .controlBackgroundColor).opacity(0.76))
-                    .shadow(
-                        color: accentGlow ? BrimTheme.mint.opacity(0.08) : Color.black.opacity(0.04),
-                        radius: accentGlow ? 16 : 8,
-                        y: 3
-                    )
+                ZStack {
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .fill(.ultraThinMaterial)
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .fill(
+                            LinearGradient(
+                                colors: [
+                                    Color.white.opacity(accentGlow ? 0.075 : 0.045),
+                                    Color.clear,
+                                    accentGlow ? BrimTheme.mint.opacity(0.045) : Color.clear
+                                ],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
+                        )
+                }
+                .shadow(
+                    color: accentGlow ? BrimTheme.mint.opacity(0.11) : Color.black.opacity(0.10),
+                    radius: accentGlow ? 18 : 10,
+                    y: 4
+                )
             )
             .overlay(
-                RoundedRectangle(cornerRadius: 15, style: .continuous)
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
                     .strokeBorder(
-                        accentGlow
-                            ? AnyShapeStyle(
-                                LinearGradient(
-                                    colors: [BrimTheme.mint.opacity(0.28), Color.primary.opacity(0.07)],
-                                    startPoint: .topLeading,
-                                    endPoint: .bottomTrailing
-                                )
-                            )
-                            : AnyShapeStyle(Color.primary.opacity(0.075)),
+                        LinearGradient(
+                            colors: [
+                                accentGlow ? BrimTheme.ice.opacity(0.32) : Color.white.opacity(0.18),
+                                accentGlow ? BrimTheme.mint.opacity(0.22) : Color.white.opacity(0.06),
+                                Color.primary.opacity(0.06)
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
                         lineWidth: 1
                     )
             )

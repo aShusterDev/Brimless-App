@@ -151,16 +151,33 @@ struct ApplicationsView: View {
 
     var body: some View {
         BrimAmbientCanvas {
-            HStack(spacing: 0) {
-                appListPane
-                    .frame(width: 312)
+            GeometryReader { geo in
+                let isCompact = geo.size.width < 600
 
-                Rectangle()
-                    .fill(Color.primary.opacity(0.08))
-                    .frame(width: 1)
+                if isCompact {
+                    ZStack {
+                        if scanner.selectedApp != nil {
+                            inspectorPane(showBackButton: true)
+                                .transition(.move(edge: .trailing).combined(with: .opacity))
+                        } else {
+                            appListPane
+                                .transition(.move(edge: .leading).combined(with: .opacity))
+                        }
+                    }
+                    .animation(BrimTheme.smoothSpring, value: scanner.selectedAppID)
+                } else {
+                    HStack(spacing: 0) {
+                        appListPane
+                            .frame(width: min(312, max(240, geo.size.width * 0.40)))
 
-                inspectorPane
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        Rectangle()
+                            .fill(Color.white.opacity(0.08))
+                            .frame(width: 1)
+
+                        inspectorPane(showBackButton: false)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    }
+                }
             }
         }
         .onAppear {
@@ -302,10 +319,10 @@ struct ApplicationsView: View {
     // MARK: - Right Pane: Inspector & Deep Leftover Cleaner
 
     @ViewBuilder
-    private var inspectorPane: some View {
+    private func inspectorPane(showBackButton: Bool) -> some View {
         if let app = scanner.selectedApp {
             VStack(spacing: 0) {
-                selectedAppHeader(app)
+                selectedAppHeader(app, showBackButton: showBackButton)
                 HairlineDivider()
 
                 if let error = scanner.errorMessage {
@@ -335,59 +352,82 @@ struct ApplicationsView: View {
         }
     }
 
-    private func selectedAppHeader(_ app: InstalledApp) -> some View {
-        HStack(spacing: 14) {
-            AppIconImage(path: app.url.path, size: 50)
-
-            VStack(alignment: .leading, spacing: 3) {
-                HStack(spacing: 8) {
-                    Text(app.name)
-                        .font(.system(size: 18.5, weight: .semibold))
-                        .tracking(-0.2)
-                    if scanner.isAppRunning(app) {
-                        Text("Running")
-                            .font(.system(size: 10.5, weight: .semibold))
-                            .foregroundStyle(BrimTheme.accentText)
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 2.5)
-                            .background(Capsule().fill(BrimTheme.mint.opacity(0.15)))
+    private func selectedAppHeader(_ app: InstalledApp, showBackButton: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if showBackButton {
+                Button {
+                    withAnimation(BrimTheme.smoothSpring) {
+                        scanner.selectApp(nil)
                     }
+                } label: {
+                    HStack(spacing: 5) {
+                        Image(systemName: "chevron.left")
+                            .font(.system(size: 11, weight: .semibold))
+                        Text("Applications")
+                            .font(.system(size: 12, weight: .semibold))
+                    }
+                    .foregroundStyle(BrimTheme.accentText)
+                    .padding(.horizontal, 9)
+                    .padding(.vertical, 5)
+                    .background(Capsule().fill(BrimTheme.mint.opacity(0.13)))
                 }
+                .buttonStyle(.plain)
+            }
 
-                HStack(spacing: 8) {
-                    if let bid = app.bundleIdentifier {
-                        Text(bid)
-                            .font(.system(size: 11.5))
-                            .foregroundStyle(.secondary)
+            HStack(spacing: 14) {
+                AppIconImage(path: app.url.path, size: 48)
+
+                VStack(alignment: .leading, spacing: 3) {
+                    HStack(spacing: 8) {
+                        Text(app.name)
+                            .font(.system(size: 18, weight: .semibold))
+                            .tracking(-0.2)
                             .lineLimit(1)
+                        if scanner.isAppRunning(app) {
+                            Text("Running")
+                                .font(.system(size: 10.5, weight: .semibold))
+                                .foregroundStyle(BrimTheme.accentText)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 2.5)
+                                .background(Capsule().fill(BrimTheme.mint.opacity(0.15)))
+                        }
                     }
-                    if let version = app.version {
-                        Text("· v\(version)")
-                            .font(.system(size: 11.5))
-                            .foregroundStyle(.tertiary)
+
+                    HStack(spacing: 8) {
+                        if let bid = app.bundleIdentifier {
+                            Text(bid)
+                                .font(.system(size: 11.5))
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                        }
+                        if let version = app.version {
+                            Text("· v\(version)")
+                                .font(.system(size: 11.5))
+                                .foregroundStyle(.tertiary)
+                        }
                     }
                 }
-            }
 
-            Spacer()
+                Spacer(minLength: 8)
 
-            Button {
-                NSWorkspace.shared.activateFileViewerSelecting([app.url])
-            } label: {
-                Image(systemName: "folder")
-                    .font(.system(size: 12.5))
-                    .foregroundStyle(.secondary)
-                    .padding(7)
-                    .background(
-                        RoundedRectangle(cornerRadius: 8, style: .continuous)
-                            .fill(Color.primary.opacity(0.055))
-                    )
+                Button {
+                    NSWorkspace.shared.activateFileViewerSelecting([app.url])
+                } label: {
+                    Image(systemName: "folder")
+                        .font(.system(size: 12.5))
+                        .foregroundStyle(.secondary)
+                        .padding(7)
+                        .background(
+                            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                .fill(Color.primary.opacity(0.06))
+                        )
+                }
+                .buttonStyle(.plain)
+                .help("Reveal application in Finder")
             }
-            .buttonStyle(.plain)
-            .help("Reveal application in Finder")
         }
-        .padding(.horizontal, 22)
-        .padding(.vertical, 18)
+        .padding(.horizontal, 20)
+        .padding(.vertical, 16)
     }
 
     private var associatedFilesList: some View {

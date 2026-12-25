@@ -20,53 +20,67 @@ struct MemoryView: View {
 
     var body: some View {
         BrimAmbientCanvas {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 22) {
-                    header
+            GeometryReader { geo in
+                let isCompact = geo.size.width < 560
 
-                    if let result = memoryService.lastFlush {
-                        StatusBanner(
-                            icon: "checkmark.circle.fill",
-                            text: result.headline,
-                            tint: BrimTheme.accentText
-                        )
-                        .transition(.asymmetric(
-                            insertion: .move(edge: .top).combined(with: .opacity),
-                            removal: .opacity
-                        ))
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 20) {
+                        header(isCompact: isCompact)
+
+                        if let result = memoryService.lastFlush {
+                            StatusBanner(
+                                icon: "checkmark.circle.fill",
+                                text: result.headline,
+                                tint: BrimTheme.accentText
+                            )
+                            .transition(.asymmetric(
+                                insertion: .move(edge: .top).combined(with: .opacity),
+                                removal: .opacity
+                            ))
+                        }
+
+                        if let error = memoryService.errorMessage {
+                            StatusBanner(
+                                icon: "exclamationmark.triangle.fill",
+                                text: error,
+                                tint: .red
+                            )
+                            .transition(.opacity)
+                        }
+
+                        overviewCard(isCompact: isCompact)
+                        topConsumersSection
                     }
-
-                    if let error = memoryService.errorMessage {
-                        StatusBanner(
-                            icon: "exclamationmark.triangle.fill",
-                            text: error,
-                            tint: .red
-                        )
-                        .transition(.opacity)
-                    }
-
-                    overviewCard
-                    topConsumersSection
+                    .padding(isCompact ? 18 : 26)
+                    .animation(BrimTheme.smoothSpring, value: memoryService.lastFlush)
+                    .animation(BrimTheme.smoothSpring, value: memoryService.errorMessage)
                 }
-                .padding(28)
-                .animation(BrimTheme.smoothSpring, value: memoryService.lastFlush)
-                .animation(BrimTheme.smoothSpring, value: memoryService.errorMessage)
             }
         }
     }
 
-    private var header: some View {
-        HStack(alignment: .firstTextBaseline) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Memory")
-                    .font(.system(size: 25, weight: .semibold))
-                    .tracking(-0.45)
-                Text("Live physical memory usage and one-click cache flush.")
-                    .font(.system(size: 13))
-                    .foregroundStyle(.secondary)
+    private func header(isCompact: Bool) -> some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .firstTextBaseline) {
+                titleStack
+                Spacer(minLength: 12)
+                pressurePill
             }
-            Spacer()
-            pressurePill
+            VStack(alignment: .leading, spacing: 10) {
+                titleStack
+                pressurePill
+            }
+        }
+    }
+
+    private var titleStack: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("Memory")
+                .font(.system(size: 25, weight: .semibold))
+                .tracking(-0.45)
+            Text("Live physical memory usage and one-click cache flush.")
+                .font(.system(size: 13))
+                .foregroundStyle(.secondary)
         }
     }
 
@@ -88,150 +102,249 @@ struct MemoryView: View {
         .padding(.vertical, 6)
         .background(
             Capsule()
-                .fill(statusColor.opacity(0.11))
+                .fill(statusColor.opacity(0.13))
         )
         .overlay(
             Capsule()
-                .strokeBorder(statusColor.opacity(0.22), lineWidth: 1)
+                .strokeBorder(statusColor.opacity(0.28), lineWidth: 1)
         )
         .animation(BrimTheme.smoothSpring, value: snap.pressure)
     }
 
-    private var overviewCard: some View {
-        SubtleCard(padding: 24, accentGlow: true) {
-            HStack(spacing: 30) {
-                // Luminous circular gauge with ambient mint halo
-                ZStack {
-                    Circle()
-                        .fill(
-                            RadialGradient(
-                                colors: [
-                                    statusColor.opacity(memoryService.isFlushing ? 0.24 : 0.14),
-                                    Color.clear
-                                ],
-                                center: .center,
-                                startRadius: 24,
-                                endRadius: 88
-                            )
-                        )
-                        .scaleEffect(memoryService.isFlushing && flushPulse ? 1.09 : 1.0)
-                        .animation(
-                            memoryService.isFlushing
-                                ? .easeInOut(duration: 0.9).repeatForever(autoreverses: true)
-                                : BrimTheme.smoothSpring,
-                            value: flushPulse
-                        )
-
-                    Circle()
-                        .stroke(Color.primary.opacity(0.075), lineWidth: 12)
-
-                    Circle()
-                        .trim(from: 0, to: snap.usageFraction)
-                        .stroke(
-                            snap.pressure == .normal
-                                ? AnyShapeStyle(BrimTheme.mintGradient)
-                                : AnyShapeStyle(snap.pressure == .warning ? BrimTheme.warningGradient : BrimTheme.dangerGradient),
-                            style: StrokeStyle(lineWidth: 12, lineCap: .round)
-                        )
-                        .rotationEffect(.degrees(-90))
-                        .shadow(color: statusColor.opacity(0.35), radius: 8, y: 2)
-                        .animation(BrimTheme.gentleSpring, value: snap.usageFraction)
-
-                    VStack(spacing: 3) {
-                        Text("\(snap.usagePercent)%")
-                            .font(.system(size: 33, weight: .semibold, design: .rounded))
-                            .monospacedDigit()
-                            .contentTransition(.numericText())
-                            .animation(BrimTheme.smoothSpring, value: snap.usagePercent)
-
-                        Text("\(ByteFormat.memoryString(snap.usedBytes)) used")
-                            .font(.system(size: 11.5, weight: .medium))
-                            .foregroundStyle(.secondary)
-                            .monospacedDigit()
-                            .contentTransition(.numericText())
-                    }
+    private func overviewCard(isCompact: Bool) -> some View {
+        SubtleCard(padding: isCompact ? 18 : 24, accentGlow: true) {
+            if isCompact {
+                VStack(spacing: 20) {
+                    gaugeRing
+                    breakdownAndAction(isCompact: true)
                 }
-                .frame(width: 152, height: 152)
-                .onChange(of: memoryService.isFlushing) { _, flushing in
-                    flushPulse = flushing
-                }
-
-                // Breakdown + Flush action
-                VStack(alignment: .leading, spacing: 18) {
-                    LazyVGrid(
-                        columns: [GridItem(.flexible(), spacing: 14), GridItem(.flexible(), spacing: 14)],
-                        alignment: .leading,
-                        spacing: 13
-                    ) {
-                        metricCell(title: "App Memory", value: ByteFormat.memoryString(snap.appBytes), dot: BrimTheme.teal)
-                        metricCell(title: "Wired", value: ByteFormat.memoryString(snap.wiredBytes), dot: Color(red: 0.56, green: 0.45, blue: 0.96))
-                        metricCell(title: "Compressed", value: ByteFormat.memoryString(snap.compressedBytes), dot: Color(red: 0.98, green: 0.64, blue: 0.24))
-                        metricCell(title: "Cached Files", value: ByteFormat.memoryString(snap.cachedFilesBytes), dot: BrimTheme.mint)
-                    }
-
-                    HairlineDivider()
-
-                    HStack(spacing: 14) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Available: \(ByteFormat.memoryString(snap.availableBytes)) of \(ByteFormat.memoryString(snap.totalBytes))")
-                                .font(.system(size: 12.5, weight: .semibold))
-                                .monospacedDigit()
-                                .contentTransition(.numericText())
-                            if snap.swapUsedBytes > 0 {
-                                Text("Swap in use: \(ByteFormat.memoryString(snap.swapUsedBytes))")
-                                    .font(.system(size: 11.5))
-                                    .foregroundStyle(.secondary)
-                                    .monospacedDigit()
-                            } else {
-                                Text("Flushing releases purgeable disk & inactive caches.")
-                                    .font(.system(size: 11.5))
-                                    .foregroundStyle(.secondary)
-                            }
-                        }
-
-                        Spacer()
-
-                        Button {
-                            Task { await memoryService.flushMemory() }
-                        } label: {
-                            HStack(spacing: 7) {
-                                if memoryService.isFlushing {
-                                    ProgressView()
-                                        .controlSize(.small)
-                                } else {
-                                    Image(systemName: "arrow.up.to.line.compact")
-                                        .font(.system(size: 12.5, weight: .bold))
-                                }
-                                Text(memoryService.isFlushing ? "Flushing…" : "Flush Memory")
-                                    .font(.system(size: 13, weight: .semibold))
-                            }
-                            .padding(.horizontal, 17)
-                            .padding(.vertical, 9.5)
-                        }
-                        .buttonStyle(BrimPrimaryButtonStyle())
-                        .disabled(memoryService.isFlushing)
-                        .opacity(memoryService.isFlushing ? 0.78 : 1)
-                    }
+            } else {
+                HStack(spacing: 28) {
+                    gaugeRing
+                    breakdownAndAction(isCompact: false)
                 }
             }
         }
     }
 
-    private func metricCell(title: String, value: String, dot: Color) -> some View {
-        HStack(spacing: 9) {
-            RoundedRectangle(cornerRadius: 3, style: .continuous)
-                .fill(dot)
-                .frame(width: 7, height: 22)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(title)
-                    .font(.system(size: 11.5))
+    private var gaugeRing: some View {
+        ZStack {
+            // Soft radial halo behind ring
+            Circle()
+                .fill(
+                    RadialGradient(
+                        colors: [
+                            statusColor.opacity(memoryService.isFlushing ? 0.28 : 0.17),
+                            BrimTheme.cyan.opacity(0.05),
+                            Color.clear
+                        ],
+                        center: .center,
+                        startRadius: 20,
+                        endRadius: 88
+                    )
+                )
+                .scaleEffect(memoryService.isFlushing && flushPulse ? 1.09 : 1.0)
+                .animation(
+                    memoryService.isFlushing
+                        ? .easeInOut(duration: 0.9).repeatForever(autoreverses: true)
+                        : BrimTheme.smoothSpring,
+                    value: flushPulse
+                )
+
+            // Precision dashed outer brim ring (static, 0% CPU)
+            Circle()
+                .stroke(
+                    Color.white.opacity(0.11),
+                    style: StrokeStyle(lineWidth: 1.2, dash: [3, 6])
+                )
+                .frame(width: 158, height: 158)
+
+            // Inner glass disc
+            Circle()
+                .fill(.ultraThinMaterial)
+                .frame(width: 120, height: 120)
+                .overlay(
+                    Circle()
+                        .strokeBorder(Color.white.opacity(0.10), lineWidth: 1)
+                )
+
+            // Track
+            Circle()
+                .stroke(Color.primary.opacity(0.09), lineWidth: 12)
+                .frame(width: 138, height: 138)
+
+            // Luminous multi-stop gradient ring
+            Circle()
+                .trim(from: 0, to: snap.usageFraction)
+                .stroke(
+                    snap.pressure == .normal
+                        ? AnyShapeStyle(BrimTheme.ringGradient)
+                        : AnyShapeStyle(snap.pressure == .warning ? BrimTheme.warningGradient : BrimTheme.dangerGradient),
+                    style: StrokeStyle(lineWidth: 12, lineCap: .round)
+                )
+                .frame(width: 138, height: 138)
+                .rotationEffect(.degrees(-90))
+                .shadow(color: statusColor.opacity(0.42), radius: 10, y: 2)
+                .animation(BrimTheme.gentleSpring, value: snap.usageFraction)
+
+            VStack(spacing: 3) {
+                Text("\(snap.usagePercent)%")
+                    .font(.system(size: 32, weight: .semibold, design: .rounded))
+                    .monospacedDigit()
+                    .contentTransition(.numericText())
+                    .animation(BrimTheme.smoothSpring, value: snap.usagePercent)
+
+                Text("\(ByteFormat.memoryString(snap.usedBytes)) used")
+                    .font(.system(size: 11, weight: .medium))
                     .foregroundStyle(.secondary)
-                Text(value)
-                    .font(.system(size: 14.5, weight: .semibold))
                     .monospacedDigit()
                     .contentTransition(.numericText())
             }
         }
+        .frame(width: 162, height: 162)
+        .onChange(of: memoryService.isFlushing) { _, flushing in
+            flushPulse = flushing
+        }
+    }
+
+    private func breakdownAndAction(isCompact: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 14) {
+            LazyVGrid(
+                columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)],
+                alignment: .leading,
+                spacing: 10
+            ) {
+                metricTile(title: "App Memory", value: ByteFormat.memoryString(snap.appBytes), tint: BrimTheme.cyan)
+                metricTile(title: "Wired", value: ByteFormat.memoryString(snap.wiredBytes), tint: BrimTheme.violet)
+                metricTile(title: "Compressed", value: ByteFormat.memoryString(snap.compressedBytes), tint: BrimTheme.amber)
+                metricTile(title: "Cached Files", value: ByteFormat.memoryString(snap.cachedFilesBytes), tint: BrimTheme.mint)
+            }
+
+            // Segmented Memory Composition Bar
+            memoryCompositionBar
+
+            HairlineDivider()
+
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 12) {
+                    availableInfo
+                    Spacer(minLength: 8)
+                    flushButton
+                }
+                VStack(alignment: .leading, spacing: 12) {
+                    availableInfo
+                    flushButton
+                }
+            }
+        }
+    }
+
+    private func metricTile(title: String, value: String, tint: Color) -> some View {
+        HStack(spacing: 9) {
+            RoundedRectangle(cornerRadius: 3, style: .continuous)
+                .fill(tint)
+                .frame(width: 4.5, height: 24)
+                .shadow(color: tint.opacity(0.45), radius: 4)
+
+            VStack(alignment: .leading, spacing: 1.5) {
+                Text(title)
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                Text(value)
+                    .font(.system(size: 14, weight: .semibold))
+                    .monospacedDigit()
+                    .contentTransition(.numericText())
+                    .lineLimit(1)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 8.5)
+        .background(
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .fill(tint.opacity(0.08))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .strokeBorder(tint.opacity(0.18), lineWidth: 1)
+        )
+    }
+
+    private var memoryCompositionBar: some View {
+        let total = max(Double(snap.totalBytes), 1)
+        let appFrac = min(1, Double(snap.appBytes) / total)
+        let wiredFrac = min(1 - appFrac, Double(snap.wiredBytes) / total)
+        let compFrac = min(1 - appFrac - wiredFrac, Double(snap.compressedBytes) / total)
+        let cacheFrac = min(1 - appFrac - wiredFrac - compFrac, Double(snap.cachedFilesBytes) / total)
+
+        return GeometryReader { geo in
+            let w = geo.size.width
+            ZStack(alignment: .leading) {
+                Capsule()
+                    .fill(Color.primary.opacity(0.08))
+
+                HStack(spacing: 2) {
+                    if appFrac > 0.005 {
+                        Capsule().fill(BrimTheme.cyan).frame(width: max(4, w * appFrac))
+                    }
+                    if wiredFrac > 0.005 {
+                        Capsule().fill(BrimTheme.violet).frame(width: max(4, w * wiredFrac))
+                    }
+                    if compFrac > 0.005 {
+                        Capsule().fill(BrimTheme.amber).frame(width: max(4, w * compFrac))
+                    }
+                    if cacheFrac > 0.005 {
+                        Capsule().fill(BrimTheme.mint.opacity(0.75)).frame(width: max(4, w * cacheFrac))
+                    }
+                }
+                .animation(BrimTheme.gentleSpring, value: snap.usedBytes)
+            }
+        }
+        .frame(height: 6)
+    }
+
+    private var availableInfo: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text("Available: \(ByteFormat.memoryString(snap.availableBytes)) of \(ByteFormat.memoryString(snap.totalBytes))")
+                .font(.system(size: 12.5, weight: .semibold))
+                .monospacedDigit()
+                .contentTransition(.numericText())
+            if snap.swapUsedBytes > 0 {
+                Text("Swap in use: \(ByteFormat.memoryString(snap.swapUsedBytes))")
+                    .font(.system(size: 11.5))
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+            } else {
+                Text("Flushing releases purgeable disk & inactive caches.")
+                    .font(.system(size: 11.5))
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private var flushButton: some View {
+        Button {
+            Task { await memoryService.flushMemory() }
+        } label: {
+            HStack(spacing: 7) {
+                if memoryService.isFlushing {
+                    ProgressView()
+                        .controlSize(.small)
+                } else {
+                    Image(systemName: "arrow.up.to.line.compact")
+                        .font(.system(size: 12.5, weight: .bold))
+                }
+                Text(memoryService.isFlushing ? "Flushing…" : "Flush Memory")
+                    .font(.system(size: 13, weight: .semibold))
+            }
+            .padding(.horizontal, 17)
+            .padding(.vertical, 9.5)
+            .fixedSize()
+        }
+        .buttonStyle(BrimPrimaryButtonStyle())
+        .disabled(memoryService.isFlushing)
+        .opacity(memoryService.isFlushing ? 0.78 : 1)
     }
 
     private var topConsumersSection: some View {
@@ -288,17 +401,23 @@ struct MemoryView: View {
                 GeometryReader { geo in
                     ZStack(alignment: .leading) {
                         Capsule()
-                            .fill(Color.primary.opacity(0.065))
+                            .fill(Color.primary.opacity(0.08))
                         Capsule()
-                            .fill(BrimTheme.mintGradient)
+                            .fill(
+                                LinearGradient(
+                                    colors: [BrimTheme.mint, BrimTheme.cyan.opacity(0.85)],
+                                    startPoint: .leading,
+                                    endPoint: .trailing
+                                )
+                            )
                             .frame(width: max(6, geo.size.width * ratio))
                             .animation(BrimTheme.gentleSpring, value: ratio)
                     }
                 }
-                .frame(height: 4)
+                .frame(height: 4.5)
             }
 
-            Spacer(minLength: 16)
+            Spacer(minLength: 12)
 
             if isHovered {
                 Button("Quit") {
@@ -309,7 +428,7 @@ struct MemoryView: View {
                 .padding(.vertical, 4)
                 .background(
                     RoundedRectangle(cornerRadius: 6, style: .continuous)
-                        .fill(Color.red.opacity(0.13))
+                        .fill(Color.red.opacity(0.14))
                 )
                 .foregroundStyle(.red)
                 .buttonStyle(.plain)
@@ -321,11 +440,11 @@ struct MemoryView: View {
                 .foregroundStyle(.secondary)
                 .monospacedDigit()
                 .contentTransition(.numericText())
-                .frame(width: 74, alignment: .trailing)
+                .frame(width: 72, alignment: .trailing)
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 11)
-        .background(isHovered ? BrimTheme.mint.opacity(0.055) : Color.clear)
+        .background(isHovered ? BrimTheme.mint.opacity(0.065) : Color.clear)
         .contentShape(Rectangle())
         .onHover { hovering in
             withAnimation(BrimTheme.snappySpring) {

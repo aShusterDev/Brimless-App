@@ -83,16 +83,32 @@ struct JunkCleanerView: View {
     }
 
     private var header: some View {
-        HStack(alignment: .firstTextBaseline) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text("System Junk")
-                    .font(.system(size: 25, weight: .semibold))
-                    .tracking(-0.45)
-                Text("Safely preview and move third-party app caches and logs to Trash.")
-                    .font(.system(size: 13))
-                    .foregroundStyle(.secondary)
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .firstTextBaseline) {
+                junkHeaderTitle
+                Spacer(minLength: 12)
+                junkHeaderActions
             }
-            Spacer()
+            VStack(alignment: .leading, spacing: 10) {
+                junkHeaderTitle
+                junkHeaderActions
+            }
+        }
+    }
+
+    private var junkHeaderTitle: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("System Junk")
+                .font(.system(size: 25, weight: .semibold))
+                .tracking(-0.45)
+            Text("Safely preview and move third-party app caches and logs to Trash.")
+                .font(.system(size: 13))
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    private var junkHeaderActions: some View {
+        HStack(spacing: 8) {
             if !cleaner.groups.isEmpty {
                 Button {
                     withAnimation(BrimTheme.snappySpring) {
@@ -106,7 +122,7 @@ struct JunkCleanerView: View {
                         .padding(.vertical, 6.5)
                         .background(
                             RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                .fill(Color.primary.opacity(0.055))
+                                .fill(Color.primary.opacity(0.06))
                         )
                 }
                 .buttonStyle(.plain)
@@ -125,11 +141,11 @@ struct JunkCleanerView: View {
                 .padding(.vertical, 6.5)
                 .background(
                     RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .fill(BrimTheme.mint.opacity(0.12))
+                        .fill(BrimTheme.mint.opacity(0.13))
                 )
                 .overlay(
                     RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .strokeBorder(BrimTheme.mint.opacity(0.22), lineWidth: 1)
+                        .strokeBorder(BrimTheme.mint.opacity(0.26), lineWidth: 1)
                 )
             }
             .buttonStyle(.plain)

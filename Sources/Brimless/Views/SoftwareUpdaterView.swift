@@ -89,7 +89,7 @@ struct SoftwareUpdaterView: View {
                                     .tint(BrimTheme.mint)
                                 Text("Checking installed apps for updates…")
                                     .font(.system(size: 14, weight: .semibold))
-                                Text("Checking Mac App Store, Microsoft Office, Sparkle feeds, and Homebrew casks.")
+                                Text("Checking your installed apps for newer versions.")
                                     .font(.system(size: 12))
                                     .foregroundStyle(.secondary)
                                     .multilineTextAlignment(.center)
@@ -222,7 +222,7 @@ struct SoftwareUpdaterView: View {
                     .font(.system(size: 16, weight: .semibold))
 
                 if updater.checkedAppCount > 0 {
-                    Text("Scanned \(updater.checkedAppCount) installed app\(updater.checkedAppCount == 1 ? "" : "s") across the Mac App Store, Sparkle feeds, Microsoft Office, and Homebrew.")
+                    Text("Scanned \(updater.checkedAppCount) installed app\(updater.checkedAppCount == 1 ? "" : "s") across your Mac.")
                         .font(.system(size: 12.5))
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)

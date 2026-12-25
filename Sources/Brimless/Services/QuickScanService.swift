@@ -38,6 +38,7 @@ final class QuickScanService {
     private(set) var hasScanned: Bool = false
     private(set) var isScanning: Bool = false
     private(set) var isCleaning: Bool = false
+    private(set) var activeStep: QuickScanStep?
     private(set) var completedSteps: Set<QuickScanStep> = []
     private(set) var lastScanDate: Date?
     private(set) var lastCleanupBanner: String?
@@ -80,33 +81,44 @@ final class QuickScanService {
         isScanning = true
         lastCleanupBanner = nil
         completedSteps = []
+        activeStep = .memory
 
-        // Run all 4 subsystems concurrently on MainActor-coordinated tasks (each service does heavy I/O off-main)
-        let memoryTask = Task { @MainActor in
-            memoryService.refresh()
-            try? await Task.sleep(for: .milliseconds(220))
-            self.completedSteps.insert(.memory)
-        }
-
+        // Kick off heavy I/O work concurrently for speed, while advancing visible progress
+        // strictly top-to-bottom (Memory -> System Junk -> Software Updates -> Unused Apps).
         let junkTask = Task { @MainActor in
             await junkCleaner.scanAndWait()
-            self.completedSteps.insert(.junk)
         }
-
-        let appsTask = Task { @MainActor in
-            await appScanner.scanInstalledAppsAndWait()
-            self.completedSteps.insert(.unusedApps)
-        }
-
         let updatesTask = Task { @MainActor in
             await softwareUpdater.checkForAppUpdatesAndWait()
-            self.completedSteps.insert(.updates)
+        }
+        let appsTask = Task { @MainActor in
+            await appScanner.scanInstalledAppsAndWait()
         }
 
-        await memoryTask.value
+        // Step 1: Memory
+        activeStep = .memory
+        memoryService.refresh()
+        try? await Task.sleep(for: .milliseconds(260))
+        completedSteps.insert(.memory)
+
+        // Step 2: System Junk
+        activeStep = .junk
         await junkTask.value
-        await appsTask.value
+        try? await Task.sleep(for: .milliseconds(200))
+        completedSteps.insert(.junk)
+
+        // Step 3: Software Updates
+        activeStep = .updates
         await updatesTask.value
+        try? await Task.sleep(for: .milliseconds(200))
+        completedSteps.insert(.updates)
+
+        // Step 4: Unused Applications
+        activeStep = .unusedApps
+        await appsTask.value
+        try? await Task.sleep(for: .milliseconds(180))
+        completedSteps.insert(.unusedApps)
+        activeStep = nil
 
         // Pre-configure safe defaults:
         // - Include Memory Flush if pressure is elevated/high or purgeable cache >= 500 MB

@@ -160,7 +160,7 @@ final class UpdateService {
             while !Task.isCancelled {
                 guard let self, self.automaticUpdatesEnabled else { break }
                 await self.checkForUpdates(silent: true)
-                try? await Task.sleep(for: .seconds(6 * 60 * 60))
+                try? await Task.sleep(for: .seconds(15 * 60))
             }
         }
     }

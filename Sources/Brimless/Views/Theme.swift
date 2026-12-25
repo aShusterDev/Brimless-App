@@ -330,7 +330,7 @@ struct SantaHatView: View {
 }
 
 /// Ultra-lightweight GPU Canvas falling snow overlay active automatically through January 15, 2027.
-/// Runs at a gentle 30fps with 26 flakes (~0.3% CPU, non-interactive).
+/// Gentle 30fps snowfall with 15 subtle particles mixing 6-point snowflakes and soft round snow.
 struct HolidaySnowOverlay: View {
     private struct Flake {
         let xSeed: Double
@@ -340,17 +340,21 @@ struct HolidaySnowOverlay: View {
         let driftAmp: Double
         let driftFreq: Double
         let opacity: Double
+        let isStarFlake: Bool
+        let spinSpeed: Double
     }
 
-    private static let flakes: [Flake] = (0..<26).map { i in
+    private static let flakes: [Flake] = (0..<15).map { i in
         let fi = Double(i)
-        let xSeed = (fi * 0.371 + 0.13).truncatingRemainder(dividingBy: 1.0)
-        let ySeed = (fi * 0.618 + 0.07).truncatingRemainder(dividingBy: 1.0)
-        let radius = 1.2 + Double(i % 4) * 0.65
-        let speed = 0.022 + Double(i % 5) * 0.0085
-        let driftAmp = 8.0 + Double(i % 4) * 6.0
-        let driftFreq = 0.45 + Double(i % 3) * 0.25
-        let opacity = 0.18 + Double(i % 4) * 0.11
+        let xSeed = (fi * 0.413 + 0.09).truncatingRemainder(dividingBy: 1.0)
+        let ySeed = (fi * 0.618 + 0.05).truncatingRemainder(dividingBy: 1.0)
+        let isStar = (i % 5 == 0 || i % 5 == 2) // 6 delicate snowflakes + 9 round snow dots
+        let radius = isStar ? (3.0 + Double(i % 3) * 0.85) : (1.15 + Double(i % 3) * 0.55)
+        let speed = 0.015 + Double(i % 5) * 0.0055
+        let driftAmp = 7.0 + Double(i % 4) * 5.0
+        let driftFreq = 0.38 + Double(i % 3) * 0.22
+        let opacity = isStar ? (0.24 + Double(i % 3) * 0.09) : (0.16 + Double(i % 4) * 0.08)
+        let spinSpeed = (i % 2 == 0 ? 1.0 : -1.0) * (0.22 + Double(i % 3) * 0.12)
         return Flake(
             xSeed: xSeed,
             ySeed: ySeed,
@@ -358,7 +362,9 @@ struct HolidaySnowOverlay: View {
             speed: speed,
             driftAmp: driftAmp,
             driftFreq: driftFreq,
-            opacity: opacity
+            opacity: opacity,
+            isStarFlake: isStar,
+            spinSpeed: spinSpeed
         )
     }
 
@@ -369,15 +375,31 @@ struct HolidaySnowOverlay: View {
                 guard size.width > 0, size.height > 0 else { return }
                 for flake in Self.flakes {
                     let yProgress = (flake.ySeed + t * flake.speed).truncatingRemainder(dividingBy: 1.0)
-                    let y = yProgress * (size.height + 16) - 8
+                    let y = yProgress * (size.height + 24) - 12
                     let sway = sin(t * flake.driftFreq + flake.xSeed * 12.0) * flake.driftAmp
                     let x = flake.xSeed * size.width + sway
                     let r = flake.radius
-                    let rect = CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2)
-                    ctx.fill(
-                        Circle().path(in: rect),
-                        with: .color(Color.white.opacity(flake.opacity))
-                    )
+                    let color = Color.white.opacity(flake.opacity)
+
+                    if flake.isStarFlake {
+                        let baseAngle = t * flake.spinSpeed + flake.xSeed * 6.28
+                        var star = Path()
+                        for k in 0..<3 {
+                            let angle = baseAngle + Double(k) * (.pi / 3.0)
+                            let dx = cos(angle) * r
+                            let dy = sin(angle) * r
+                            star.move(to: CGPoint(x: x - dx, y: y - dy))
+                            star.addLine(to: CGPoint(x: x + dx, y: y + dy))
+                        }
+                        ctx.stroke(
+                            star,
+                            with: .color(color),
+                            style: StrokeStyle(lineWidth: 0.9, lineCap: .round)
+                        )
+                    } else {
+                        let rect = CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2)
+                        ctx.fill(Circle().path(in: rect), with: .color(color))
+                    }
                 }
             }
         }

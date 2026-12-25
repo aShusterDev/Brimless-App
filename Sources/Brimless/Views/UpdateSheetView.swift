@@ -131,7 +131,7 @@ struct UpdateSheetView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Automatic Updates")
                     .font(.system(size: 12.5, weight: .semibold))
-                Text("Check for new Brimless releases in the background")
+                Text("Check for new Brimless releases every 15 minutes")
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
             }

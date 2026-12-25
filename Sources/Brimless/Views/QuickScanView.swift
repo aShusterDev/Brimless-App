@@ -308,6 +308,7 @@ struct QuickScanView: View {
                 VStack(alignment: .leading, spacing: 9) {
                     ForEach(QuickScanStep.allCases) { step in
                         let done = quickScan.completedSteps.contains(step)
+                        let isActive = quickScan.activeStep == step && !done
                         HStack(spacing: 10) {
                             ZStack {
                                 if done {
@@ -315,21 +316,26 @@ struct QuickScanView: View {
                                         .font(.system(size: 13.5, weight: .semibold))
                                         .foregroundStyle(BrimTheme.mint)
                                         .transition(.scale.combined(with: .opacity))
-                                } else {
+                                } else if isActive {
                                     ProgressView()
                                         .controlSize(.mini)
                                         .tint(BrimTheme.mint)
+                                } else {
+                                    Circle()
+                                        .strokeBorder(Color.secondary.opacity(0.32), lineWidth: 1.25)
+                                        .frame(width: 11, height: 11)
                                 }
                             }
                             .frame(width: 16, height: 16)
 
                             Text(step.scanningLabel)
-                                .font(.system(size: 12.5, weight: done ? .medium : .regular))
-                                .foregroundStyle(done ? .primary : .secondary)
+                                .font(.system(size: 12.5, weight: (done || isActive) ? .medium : .regular))
+                                .foregroundStyle((done || isActive) ? .primary : .tertiary)
 
                             Spacer()
                         }
                         .animation(BrimTheme.snappySpring, value: done)
+                        .animation(BrimTheme.snappySpring, value: isActive)
                     }
                 }
                 .padding(14)
@@ -579,6 +585,7 @@ struct QuickScanView: View {
                             Text("No cleanable third-party caches or logs found.")
                                 .font(.system(size: 12))
                                 .foregroundStyle(.secondary)
+                                .frame(maxWidth: .infinity)
                                 .padding(.vertical, 14)
                         } else {
                             ForEach(Array(displayed.enumerated()), id: \.element.id) { idx, item in
@@ -645,7 +652,8 @@ struct QuickScanView: View {
                             .padding(.vertical, 10)
                         }
                     }
-                    .background(junkTint.opacity(0.03))
+                    .frame(maxWidth: .infinity)
+                    .background(allJunkItems.isEmpty ? Color.clear : junkTint.opacity(0.03))
                     .transition(.opacity)
                 }
             }
@@ -703,9 +711,10 @@ struct QuickScanView: View {
                     HairlineDivider()
                     VStack(spacing: 0) {
                         if softwareUpdater.updates.isEmpty {
-                            Text("Scanned \(softwareUpdater.checkedAppCount) apps — everything is current.")
+                            Text("Scanned \(softwareUpdater.checkedAppCount) installed apps across your Mac — everything is up to date.")
                                 .font(.system(size: 12))
                                 .foregroundStyle(.secondary)
+                                .frame(maxWidth: .infinity)
                                 .padding(.vertical, 14)
                         } else {
                             ForEach(Array(softwareUpdater.updates.enumerated()), id: \.element.id) { idx, item in
@@ -772,7 +781,8 @@ struct QuickScanView: View {
                             .padding(.vertical, 9)
                         }
                     }
-                    .background(updatesTint.opacity(0.035))
+                    .frame(maxWidth: .infinity)
+                    .background(softwareUpdater.updates.isEmpty ? Color.clear : updatesTint.opacity(0.035))
                     .transition(.opacity)
                 }
             }
@@ -861,6 +871,7 @@ struct QuickScanView: View {
                             Text("No unused third-party apps older than 30 days were detected.")
                                 .font(.system(size: 12))
                                 .foregroundStyle(.secondary)
+                                .frame(maxWidth: .infinity)
                                 .padding(.vertical, 14)
                         } else {
                             ForEach(Array(stale.prefix(12).enumerated()), id: \.element.id) { idx, app in
@@ -927,7 +938,8 @@ struct QuickScanView: View {
                             .padding(.vertical, 9)
                         }
                     }
-                    .background(unusedTint.opacity(0.03))
+                    .frame(maxWidth: .infinity)
+                    .background(stale.isEmpty ? Color.clear : unusedTint.opacity(0.03))
                     .transition(.opacity)
                 }
             }

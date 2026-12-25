@@ -27,6 +27,7 @@ struct BrimlessApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @Environment(\.openWindow) private var openWindow
 
+    @ViewState private var quickScanService = QuickScanService()
     @ViewState private var memoryService = MemoryService()
     @ViewState private var appScanner = AppScannerService()
     @ViewState private var softwareUpdater = SoftwareUpdaterService()
@@ -38,6 +39,7 @@ struct BrimlessApp: App {
     var body: some Scene {
         Window("Brimless", id: "main") {
             ContentView(
+                quickScanService: quickScanService,
                 memoryService: memoryService,
                 appScanner: appScanner,
                 softwareUpdater: softwareUpdater,

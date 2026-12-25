@@ -91,18 +91,22 @@ final class JunkCleanerService {
     }
 
     func scan() {
+        Task {
+            await scanAndWait()
+        }
+    }
+
+    func scanAndWait() async {
         guard !isScanning else { return }
         isScanning = true
         errorMessage = nil
         lastCleanedBytes = nil
 
-        Task {
-            let scanned = await Task.detached(priority: .userInitiated) {
-                Self.performScan()
-            }.value
-            self.groups = scanned
-            self.isScanning = false
-        }
+        let scanned = await Task.detached(priority: .userInitiated) {
+            Self.performScan()
+        }.value
+        self.groups = scanned
+        self.isScanning = false
     }
 
     func toggleCategory(_ kind: JunkCategoryKind) {

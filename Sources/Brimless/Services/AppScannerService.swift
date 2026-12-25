@@ -1,4 +1,5 @@
 import AppKit
+import CoreServices
 import Foundation
 import Observation
 
@@ -164,7 +165,30 @@ final class AppScannerService {
         associatedFiles.filter(\.isSelected).count
     }
 
+    /// Third-party apps that are not currently running and have not been opened in at least `days` days.
+    func unusedApps(olderThanDays days: Int = 30) -> [InstalledApp] {
+        let cutoff = Calendar.current.date(byAdding: .day, value: -days, to: Date()) ?? Date().addingTimeInterval(-Double(days) * 86_400)
+        return apps
+            .filter { app in
+                guard !isAppRunning(app) else { return false }
+                guard let lastUsed = app.lastUsedDate else { return false }
+                return lastUsed < cutoff
+            }
+            .sorted { lhs, rhs in
+                let d0 = lhs.lastUsedDate ?? .distantPast
+                let d1 = rhs.lastUsedDate ?? .distantPast
+                if d0 != d1 { return d0 < d1 }
+                return lhs.sizeBytes > rhs.sizeBytes
+            }
+    }
+
     func scanInstalledApps() {
+        Task {
+            await scanInstalledAppsAndWait()
+        }
+    }
+
+    func scanInstalledAppsAndWait() async {
         sizeTask?.cancel()
         associatedTask?.cancel()
         isScanning = true
@@ -172,21 +196,19 @@ final class AppScannerService {
 
         let currentBundlePath = Bundle.main.bundleURL.standardizedFileURL.path
 
-        Task {
-            let discovered = await Task.detached(priority: .userInitiated) {
-                Self.discoverApps(excludingPath: currentBundlePath)
-            }.value
+        let discovered = await Task.detached(priority: .userInitiated) {
+            Self.discoverApps(excludingPath: currentBundlePath)
+        }.value
 
-            self.apps = discovered
-            self.isScanning = false
+        self.apps = discovered
+        self.isScanning = false
 
-            if let currentID = self.selectedAppID, !discovered.contains(where: { $0.id == currentID }) {
-                self.selectedAppID = nil
-                self.associatedFiles = []
-            }
-
-            self.computeSizesInBackground(for: discovered)
+        if let currentID = self.selectedAppID, !discovered.contains(where: { $0.id == currentID }) {
+            self.selectedAppID = nil
+            self.associatedFiles = []
         }
+
+        self.computeSizesInBackground(for: discovered)
     }
 
     func selectApp(_ app: InstalledApp?) {
@@ -690,7 +712,8 @@ final class AppScannerService {
 
         seen.insert(standardized)
 
-        let lastUsed = try? url.resourceValues(forKeys: [.contentAccessDateKey]).contentAccessDate
+        let lastUsed = Self.spotlightLastUsedDate(for: url)
+            ?? (try? url.resourceValues(forKeys: [.contentAccessDateKey]).contentAccessDate)
 
         return InstalledApp(
             id: standardized,
@@ -702,6 +725,11 @@ final class AppScannerService {
             isSizeLoaded: false,
             lastUsedDate: lastUsed
         )
+    }
+
+    private nonisolated static func spotlightLastUsedDate(for url: URL) -> Date? {
+        guard let item = MDItemCreateWithURL(nil, url as CFURL) else { return nil }
+        return MDItemCopyAttribute(item, kMDItemLastUsedDate) as? Date
     }
 
     private nonisolated static func findAssociatedFiles(for app: InstalledApp) -> [AssociatedFileItem] {

@@ -2,6 +2,7 @@ import AppKit
 import SwiftUI
 
 enum SidebarDestination: String, CaseIterable, Identifiable {
+    case quickScan = "Quick Scan"
     case memory = "Memory"
     case applications = "Applications"
     case softwareUpdater = "Software Updater"
@@ -11,6 +12,7 @@ enum SidebarDestination: String, CaseIterable, Identifiable {
 
     var icon: String {
         switch self {
+        case .quickScan: return "sparkle.magnifyingglass"
         case .memory: return "memorychip"
         case .applications: return "square.grid.2x2"
         case .softwareUpdater: return "arrow.down.app"
@@ -178,6 +180,7 @@ private struct AnimatedSidebarActionPill: View {
 }
 
 struct ContentView: View {
+    let quickScanService: QuickScanService
     let memoryService: MemoryService
     let appScanner: AppScannerService
     let softwareUpdater: SoftwareUpdaterService
@@ -188,7 +191,7 @@ struct ContentView: View {
     @Environment(\.openWindow) private var openWindow
     @Environment(HolidayController.self) private var holiday
 
-    @ViewState private var selection: SidebarDestination = .memory
+    @ViewState private var selection: SidebarDestination = .quickScan
     @ViewState private var hoveredNav: SidebarDestination?
     @ViewState private var userCollapsedSidebar: Bool = false
     @ViewState private var isWindowTooNarrow: Bool = false
@@ -552,6 +555,17 @@ struct ContentView: View {
     @ViewBuilder
     private func collapsedBadge(for item: SidebarDestination, isSelected: Bool) -> some View {
         switch item {
+        case .quickScan:
+            if quickScanService.hasScanned {
+                let attention = memoryService.snapshot.pressure != .normal
+                    || junkCleaner.totalSelectedBytes >= QuickScanService.elevatedCacheBytes
+                    || !softwareUpdater.updates.isEmpty
+                Circle()
+                    .fill(memoryService.snapshot.pressure == .critical ? Color.red : (attention ? BrimTheme.amber : BrimTheme.mint))
+                    .frame(width: 7, height: 7)
+                    .padding(.top, 3)
+                    .padding(.trailing, 4)
+            }
         case .memory:
             miniCornerPill(
                 text: "\(memoryService.snapshot.usagePercent)%",
@@ -601,6 +615,19 @@ struct ContentView: View {
     @ViewBuilder
     private func badge(for item: SidebarDestination, isSelected: Bool) -> some View {
         switch item {
+        case .quickScan:
+            if quickScanService.isScanning {
+                ProgressView()
+                    .controlSize(.mini)
+                    .tint(BrimTheme.mint)
+            } else if quickScanService.hasScanned {
+                let attention = memoryService.snapshot.pressure != .normal
+                    || junkCleaner.totalSelectedBytes >= QuickScanService.elevatedCacheBytes
+                    || !softwareUpdater.updates.isEmpty
+                Circle()
+                    .fill(memoryService.snapshot.pressure == .critical ? Color.red : (attention ? BrimTheme.amber : BrimTheme.mint))
+                    .frame(width: 7, height: 7)
+            }
         case .memory:
             Text("\(memoryService.snapshot.usagePercent)%")
                 .font(.system(size: 11, weight: .semibold))
@@ -637,6 +664,22 @@ struct ContentView: View {
     @ViewBuilder
     private var detailView: some View {
         switch selection {
+        case .quickScan:
+            QuickScanView(
+                quickScan: quickScanService,
+                memoryService: memoryService,
+                appScanner: appScanner,
+                softwareUpdater: softwareUpdater,
+                junkCleaner: junkCleaner,
+                actionHUD: actionHUD
+            ) { destination, appToInspect in
+                withAnimation(BrimTheme.smoothSpring) {
+                    selection = destination
+                    if let appToInspect {
+                        appScanner.selectApp(appToInspect)
+                    }
+                }
+            }
         case .memory:
             MemoryView(memoryService: memoryService, actionHUD: actionHUD)
         case .applications:

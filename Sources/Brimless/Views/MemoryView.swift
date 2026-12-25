@@ -9,23 +9,17 @@ struct MemoryView: View {
 
     private var statusColor: Color {
         switch snap.pressure {
-        case .normal:
-            return snap.usageFraction > 0.85 ? Color.orange : BrimTheme.mint
-        case .warning:
-            return Color.orange
-        case .critical:
-            return Color.red
+        case .normal: return BrimTheme.mint
+        case .warning: return Color.orange
+        case .critical: return Color.red
         }
     }
 
     private var pressureLabelColor: Color {
         switch snap.pressure {
-        case .normal:
-            return snap.usageFraction > 0.85 ? Color.orange : BrimTheme.accentText
-        case .warning:
-            return Color.orange
-        case .critical:
-            return Color.red
+        case .normal: return BrimTheme.accentText
+        case .warning: return Color.orange
+        case .critical: return Color.red
         }
     }
 
@@ -151,7 +145,7 @@ struct MemoryView: View {
             Circle()
                 .trim(from: 0, to: snap.usageFraction)
                 .stroke(
-                    (snap.pressure == .normal && snap.usageFraction <= 0.85)
+                    snap.pressure == .normal
                         ? AnyShapeStyle(BrimTheme.ringGradient)
                         : AnyShapeStyle(snap.pressure == .critical ? BrimTheme.dangerGradient : BrimTheme.warningGradient),
                     style: StrokeStyle(lineWidth: 12, lineCap: .round)

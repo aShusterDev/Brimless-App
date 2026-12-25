@@ -263,21 +263,25 @@ final class SoftwareUpdaterService {
 
     func checkForAppUpdates() {
         scanTask?.cancel()
+        scanTask = Task {
+            await checkForAppUpdatesAndWait()
+        }
+    }
+
+    func checkForAppUpdatesAndWait() async {
         isChecking = true
         statusMessage = nil
         errorMessage = nil
 
-        scanTask = Task {
-            let result = await Task.detached(priority: .userInitiated) {
-                await Self.performFullCheck()
-            }.value
+        let result = await Task.detached(priority: .userInitiated) {
+            await Self.performFullCheck()
+        }.value
 
-            guard !Task.isCancelled else { return }
-            self.updates = result.updates
-            self.checkedAppCount = result.checkedCount
-            self.lastChecked = Date()
-            self.isChecking = false
-        }
+        guard !Task.isCancelled else { return }
+        self.updates = result.updates
+        self.checkedAppCount = result.checkedCount
+        self.lastChecked = Date()
+        self.isChecking = false
     }
 
     func removeAppFromList(bundleIdentifier: String) {

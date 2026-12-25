@@ -247,16 +247,41 @@ final class MemoryService {
         let compressedPages = UInt64(vmStats.compressor_page_count)
         let cachedPages = UInt64(vmStats.external_page_count) + purgeablePages
 
+        let appBytes = appPages * pageBytes
+        let wiredBytes = wiredPages * pageBytes
+        let compressedBytes = compressedPages * pageBytes
+        let usedBytes = min(total, appBytes + wiredBytes + compressedBytes)
+        let usageFraction = total > 0 ? min(1.0, max(0.0, Double(usedBytes) / Double(total))) : 0
+        let kernelPressure = readPressureLevel()
+        let effectivePressure = combinePressure(kernel: kernelPressure, usageFraction: usageFraction)
+
         return MemorySnapshot(
             totalBytes: total,
-            appBytes: appPages * pageBytes,
-            wiredBytes: wiredPages * pageBytes,
-            compressedBytes: compressedPages * pageBytes,
+            appBytes: appBytes,
+            wiredBytes: wiredBytes,
+            compressedBytes: compressedBytes,
             cachedFilesBytes: cachedPages * pageBytes,
             swapUsedBytes: readSwapUsed(),
-            pressure: readPressureLevel(),
+            pressure: effectivePressure,
             timestamp: Date()
         )
+    }
+
+    /// Combines macOS kernel pressure with explicit RAM thresholds:
+    /// - High (Red): > 90% used or kernel critical
+    /// - Elevated (Orange): > 80% used or kernel warning
+    /// - Normal (Mint): <= 80% used and kernel normal
+    private nonisolated static func combinePressure(
+        kernel: MemoryPressureLevel,
+        usageFraction: Double
+    ) -> MemoryPressureLevel {
+        if kernel == .critical || usageFraction > 0.90 {
+            return .critical
+        }
+        if kernel == .warning || usageFraction > 0.80 {
+            return .warning
+        }
+        return .normal
     }
 
     private nonisolated static func readSwapUsed() -> UInt64 {

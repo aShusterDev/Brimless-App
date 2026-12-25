@@ -1,9 +1,76 @@
 import AppKit
 import SwiftUI
 
+/// Configures the Software Update window to be completely flush (hides close/minimize/zoom
+/// traffic lights, enables dragging by background) and smoothly resizes the NSWindow to fit
+/// dynamic content height changes so nothing ever overlaps or clips.
+private struct FlushUpdateWindowConfigurator: NSViewRepresentable {
+    let layoutKey: String
+
+    func makeNSView(context: Context) -> NSView {
+        let view = NSView()
+        DispatchQueue.main.async {
+            configure(view.window)
+        }
+        return view
+    }
+
+    func updateNSView(_ nsView: NSView, context: Context) {
+        DispatchQueue.main.async {
+            configure(nsView.window)
+            resizeToFit(nsView.window)
+        }
+    }
+
+    private func configure(_ window: NSWindow?) {
+        guard let window else { return }
+        window.titleVisibility = .hidden
+        window.titlebarAppearsTransparent = true
+        window.styleMask.insert(.fullSizeContentView)
+        window.isMovableByWindowBackground = true
+
+        window.standardWindowButton(.closeButton)?.isHidden = true
+        window.standardWindowButton(.miniaturizeButton)?.isHidden = true
+        window.standardWindowButton(.zoomButton)?.isHidden = true
+    }
+
+    private func resizeToFit(_ window: NSWindow?) {
+        guard let window, let contentView = window.contentView else { return }
+        contentView.layoutSubtreeIfNeeded()
+        let fitting = contentView.fittingSize
+        guard fitting.width > 100, fitting.height > 100 else { return }
+
+        let currentFrame = window.frame
+        let newWidth = max(448, fitting.width)
+        let newHeight = fitting.height
+
+        guard abs(currentFrame.height - newHeight) > 1 || abs(currentFrame.width - newWidth) > 1 else {
+            return
+        }
+
+        // Keep the top-center of the popup anchored as height expands or contracts smoothly
+        let newOriginY = currentFrame.maxY - newHeight
+        let newOriginX = currentFrame.midX - newWidth * 0.5
+        let targetFrame = NSRect(x: newOriginX, y: newOriginY, width: newWidth, height: newHeight)
+        window.setFrame(targetFrame, display: true, animate: true)
+    }
+}
+
 struct UpdateSheetView: View {
     @Bindable var updateService: UpdateService
     @Environment(\.dismiss) private var dismiss
+
+    private var statusLayoutKey: String {
+        switch updateService.status {
+        case .idle: return "idle"
+        case .checking: return "checking"
+        case .upToDate(let v): return "upToDate-\(v)"
+        case .available(let r): return "available-\(r.version)-\(r.conciseBullets.count)"
+        case .downloading(let r): return "downloading-\(r.version)"
+        case .installing(let r): return "installing-\(r.version)"
+        case .error(let m): return "error-\(m.count)"
+        }
+    }
 
     var body: some View {
         VStack(spacing: 18) {
@@ -24,7 +91,6 @@ struct UpdateSheetView: View {
             HairlineDivider()
 
             statusBody
-                .frame(minHeight: 132)
 
             automaticUpdatesRow
 
@@ -33,10 +99,15 @@ struct UpdateSheetView: View {
             footerButtons
         }
         .padding(24)
-        .frame(width: 440)
+        .frame(width: 448)
+        .fixedSize(horizontal: false, vertical: true)
         .background(
-            BrimAmbientCanvas { Color.clear }
+            ZStack {
+                BrimAmbientCanvas { Color.clear }
+                FlushUpdateWindowConfigurator(layoutKey: statusLayoutKey)
+            }
         )
+        .ignoresSafeArea(.container, edges: .top)
         .animation(BrimTheme.smoothSpring, value: updateService.status)
     }
 
@@ -80,6 +151,7 @@ struct UpdateSheetView: View {
                     .font(.system(size: 13))
                     .foregroundStyle(.secondary)
             }
+            .padding(.vertical, 24)
             .frame(maxWidth: .infinity)
 
         case .upToDate(let latest):
@@ -98,19 +170,21 @@ struct UpdateSheetView: View {
                     .font(.system(size: 12.5))
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
             }
+            .padding(.vertical, 8)
             .frame(maxWidth: .infinity)
 
         case .available(let release):
-            VStack(spacing: 14) {
+            VStack(spacing: 16) {
                 // Centered yellow/amber hero matching the green Up to Date layout
                 VStack(spacing: 9) {
                     ZStack {
                         Circle()
                             .fill(BrimTheme.amber.opacity(0.18))
-                            .frame(width: 58, height: 58)
+                            .frame(width: 56, height: 56)
                         Image(systemName: "arrow.down.circle.fill")
-                            .font(.system(size: 30))
+                            .font(.system(size: 29))
                             .foregroundStyle(BrimTheme.amberGradient)
                     }
 
@@ -126,7 +200,7 @@ struct UpdateSheetView: View {
                         .monospacedDigit()
                 }
 
-                // Concise bullet-point summary of bug fixes & changes (plain VStack so it never collapses to 0 height)
+                // Concise bullet-point summary of bug fixes & changes
                 let bullets = release.conciseBullets
                 if !bullets.isEmpty {
                     VStack(alignment: .leading, spacing: 8) {
@@ -145,12 +219,13 @@ struct UpdateSheetView: View {
                                         .font(.system(size: 12))
                                         .foregroundStyle(.primary.opacity(0.9))
                                         .fixedSize(horizontal: false, vertical: true)
+                                        .frame(maxWidth: .infinity, alignment: .leading)
                                 }
                             }
                         }
-                        .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    .padding(13)
+                    .padding(14)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     .background(
                         RoundedRectangle(cornerRadius: 11, style: .continuous)
                             .fill(BrimTheme.amber.opacity(0.08))
@@ -161,6 +236,7 @@ struct UpdateSheetView: View {
                     )
                 }
             }
+            .padding(.vertical, 4)
             .frame(maxWidth: .infinity)
 
         case .downloading(let release):
@@ -174,6 +250,7 @@ struct UpdateSheetView: View {
                     .font(.system(size: 12))
                     .foregroundStyle(.secondary)
             }
+            .padding(.vertical, 20)
             .frame(maxWidth: .infinity)
 
         case .installing(let release):
@@ -187,6 +264,7 @@ struct UpdateSheetView: View {
                     .font(.system(size: 12))
                     .foregroundStyle(.secondary)
             }
+            .padding(.vertical, 20)
             .frame(maxWidth: .infinity)
 
         case .error(let message):
@@ -200,7 +278,9 @@ struct UpdateSheetView: View {
                     .font(.system(size: 12))
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
             }
+            .padding(.vertical, 14)
             .frame(maxWidth: .infinity)
         }
     }
@@ -231,6 +311,7 @@ struct UpdateSheetView: View {
                         .padding(.vertical, 8)
                 }
                 .buttonStyle(.plain)
+                .keyboardShortcut(.cancelAction)
 
                 Button {
                     Task { await updateService.installUpdate(release) }
@@ -251,6 +332,18 @@ struct UpdateSheetView: View {
                 EmptyView()
 
             case .error:
+                Button {
+                    dismiss()
+                } label: {
+                    Text("Close")
+                        .font(.system(size: 12.5, weight: .medium))
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 8)
+                }
+                .buttonStyle(.plain)
+                .keyboardShortcut(.cancelAction)
+
                 Button {
                     Task { await updateService.checkForUpdates(silent: false) }
                 } label: {
@@ -273,6 +366,7 @@ struct UpdateSheetView: View {
                         .fixedSize()
                 }
                 .buttonStyle(BrimPrimaryButtonStyle())
+                .keyboardShortcut(.cancelAction)
             }
         }
     }

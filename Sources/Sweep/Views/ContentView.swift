@@ -69,13 +69,17 @@ struct ContentView: View {
             Spacer()
 
             VStack(alignment: .leading, spacing: 3) {
-                Text("\(ByteFormat.memoryString(memoryService.snapshot.totalBytes)) Memory")
-                    .font(.system(size: 11, weight: .medium))
+                Text(SystemInfo.chipName)
+                    .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                Text("\(ByteFormat.memoryString(memoryService.snapshot.totalBytes)) \(SystemInfo.isAppleSilicon ? "Unified Memory" : "Memory")")
+                    .font(.system(size: 10.5, weight: .medium))
+                    .foregroundStyle(.tertiary)
                     .monospacedDigit()
                 Text("macOS \(ProcessInfo.processInfo.operatingSystemVersion.majorVersion).\(ProcessInfo.processInfo.operatingSystemVersion.minorVersion)")
                     .font(.system(size: 10.5))
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(.quaternary)
             }
             .padding(.horizontal, 18)
             .padding(.bottom, 16)

@@ -1,4 +1,30 @@
+import Darwin
 import Foundation
+
+enum SystemInfo {
+    static var chipName: String {
+        var size: Int = 0
+        sysctlbyname("machdep.cpu.brand_string", nil, &size, nil, 0)
+        guard size > 0 else { return "Apple Silicon" }
+        var buffer = [CChar](repeating: 0, count: size)
+        guard sysctlbyname("machdep.cpu.brand_string", &buffer, &size, nil, 0) == 0 else {
+            return "Apple Silicon"
+        }
+        let raw = buffer.withUnsafeBufferPointer { ptr -> String in
+            guard let base = ptr.baseAddress else { return "" }
+            return String(cString: base)
+        }.trimmingCharacters(in: .whitespacesAndNewlines)
+        return raw.isEmpty ? "Apple Silicon" : raw
+    }
+
+    static var isAppleSilicon: Bool {
+        #if arch(arm64)
+        return true
+        #else
+        return false
+        #endif
+    }
+}
 
 enum ByteFormat {
     static func string(_ bytes: UInt64) -> String {

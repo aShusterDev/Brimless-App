@@ -36,7 +36,11 @@ fi
 
 if [ "$UNIVERSAL" = true ]; then
   swift build -c release --arch arm64 --arch x86_64 "${EXTRA_FLAGS[@]}" --package-path "$ROOT_DIR"
-  BIN_PATH="$ROOT_DIR/.build/apple/Products/Release/$APP_NAME"
+  BIN_DIR="$(swift build -c release --arch arm64 --arch x86_64 "${EXTRA_FLAGS[@]}" --show-bin-path --package-path "$ROOT_DIR")"
+  BIN_PATH="$BIN_DIR/$APP_NAME"
+  if [ ! -f "$BIN_PATH" ] && [ -f "$ROOT_DIR/.build/apple/Products/Release/$APP_NAME" ]; then
+    BIN_PATH="$ROOT_DIR/.build/apple/Products/Release/$APP_NAME"
+  fi
 else
   swift build -c release "${EXTRA_FLAGS[@]}" --package-path "$ROOT_DIR"
   BIN_PATH="$(swift build -c release "${EXTRA_FLAGS[@]}" --show-bin-path --package-path "$ROOT_DIR")/$APP_NAME"
@@ -44,6 +48,7 @@ fi
 
 cp "$BIN_PATH" "$MACOS_DIR/$APP_NAME"
 chmod +x "$MACOS_DIR/$APP_NAME"
+echo "==> Built binary architectures: $(lipo -archs "$MACOS_DIR/$APP_NAME")"
 
 echo "==> Generating minimalist macOS app icon..."
 swift "$ROOT_DIR/scripts/generate-icon.swift" "$RESOURCES_DIR/AppIcon.icns"

@@ -56,9 +56,9 @@ struct AboutView: View {
 
             HStack(spacing: 10) {
                 Button {
-                    openWindow(id: "main")
+                    openWindow(id: "updates")
                     NSApp.activate(ignoringOtherApps: true)
-                    Task { await updateService.checkForUpdates(presentSheet: true) }
+                    Task { await updateService.checkForUpdates(silent: false) }
                 } label: {
                     HStack(spacing: 6) {
                         Image(systemName: "arrow.triangle.2.circlepath")
@@ -67,7 +67,8 @@ struct AboutView: View {
                             .font(.system(size: 12.5, weight: .semibold))
                     }
                     .padding(.horizontal, 14)
-                    .padding(.vertical, 7)
+                    .padding(.vertical, 7.5)
+                    .fixedSize()
                 }
                 .buttonStyle(BrimPrimaryButtonStyle())
 

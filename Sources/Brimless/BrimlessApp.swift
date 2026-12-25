@@ -56,19 +56,16 @@ struct BrimlessApp: App {
                     NSApp.activate(ignoringOtherApps: true)
                 }
             }
-
-            CommandGroup(after: .appInfo) {
-                Button("Check for Updates…") {
-                    openWindow(id: "main")
-                    NSApp.activate(ignoringOtherApps: true)
-                    Task { await updateService.checkForUpdates(presentSheet: true) }
-                }
-                .keyboardShortcut("u", modifiers: [.command, .shift])
-            }
         }
 
         Window("About Brimless", id: "about") {
             AboutView(updateService: updateService)
+        }
+        .windowStyle(.hiddenTitleBar)
+        .windowResizability(.contentSize)
+
+        Window("Software Update", id: "updates") {
+            UpdateSheetView(updateService: updateService)
         }
         .windowStyle(.hiddenTitleBar)
         .windowResizability(.contentSize)

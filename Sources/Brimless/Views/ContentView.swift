@@ -48,9 +48,6 @@ struct ContentView: View {
             .animation(BrimTheme.smoothSpring, value: selection)
         }
         .frame(minWidth: 840, minHeight: 560)
-        .sheet(isPresented: $updateService.isShowingSheet) {
-            UpdateSheetView(updateService: updateService)
-        }
     }
 
     private var sidebar: some View {
@@ -82,40 +79,6 @@ struct ContentView: View {
             .padding(.horizontal, 10)
 
             Spacer()
-
-            // Subtle glowing update pill when a newer GitHub release is available
-            if let update = updateService.availableUpdate {
-                Button {
-                    updateService.isShowingSheet = true
-                } label: {
-                    HStack(spacing: 7) {
-                        Circle()
-                            .fill(BrimTheme.mint)
-                            .frame(width: 7, height: 7)
-                        Text("Update v\(update.version)")
-                            .font(.system(size: 11.5, weight: .semibold))
-                            .foregroundStyle(BrimTheme.accentText)
-                        Spacer()
-                        Image(systemName: "arrow.up.right")
-                            .font(.system(size: 10, weight: .semibold))
-                            .foregroundStyle(BrimTheme.accentText)
-                    }
-                    .padding(.horizontal, 11)
-                    .padding(.vertical, 8)
-                    .background(
-                        RoundedRectangle(cornerRadius: 9, style: .continuous)
-                            .fill(BrimTheme.mint.opacity(0.13))
-                    )
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 9, style: .continuous)
-                            .strokeBorder(BrimTheme.mint.opacity(0.28), lineWidth: 1)
-                    )
-                }
-                .buttonStyle(.plain)
-                .padding(.horizontal, 12)
-                .padding(.bottom, 12)
-                .transition(.move(edge: .bottom).combined(with: .opacity))
-            }
 
             HairlineDivider()
                 .padding(.horizontal, 14)

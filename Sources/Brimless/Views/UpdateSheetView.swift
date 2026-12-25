@@ -8,10 +8,10 @@ struct UpdateSheetView: View {
     var body: some View {
         VStack(spacing: 20) {
             HStack(spacing: 14) {
-                BrimlessLogoView(size: 52)
-                VStack(alignment: .leading, spacing: 3) {
+                BrimlessLogoView(size: 46)
+                VStack(alignment: .leading, spacing: 2) {
                     Text("Software Update")
-                        .font(.system(size: 17, weight: .semibold))
+                        .font(.system(size: 16.5, weight: .semibold))
                         .tracking(-0.2)
                     Text("Installed: v\(updateService.currentVersion)")
                         .font(.system(size: 12))
@@ -24,15 +24,18 @@ struct UpdateSheetView: View {
             HairlineDivider()
 
             statusBody
-                .frame(minHeight: 110)
+                .frame(minHeight: 132)
 
             HairlineDivider()
 
             footerButtons
         }
         .padding(24)
-        .frame(width: 430)
-        .background(Color(nsColor: .windowBackgroundColor))
+        .frame(width: 440)
+        .background(
+            BrimAmbientCanvas { Color.clear }
+        )
+        .animation(BrimTheme.smoothSpring, value: updateService.status)
     }
 
     @ViewBuilder
@@ -51,11 +54,16 @@ struct UpdateSheetView: View {
 
         case .upToDate(let latest):
             VStack(spacing: 10) {
-                Image(systemName: "checkmark.seal.fill")
-                    .font(.system(size: 32))
-                    .foregroundStyle(BrimTheme.mintGradient)
+                ZStack {
+                    Circle()
+                        .fill(BrimTheme.mint.opacity(0.16))
+                        .frame(width: 58, height: 58)
+                    Image(systemName: "checkmark.seal.fill")
+                        .font(.system(size: 30))
+                        .foregroundStyle(BrimTheme.mintGradient)
+                }
                 Text("Brimless is Up to Date")
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(.system(size: 15.5, weight: .semibold))
                 Text("Version \(updateService.currentVersion) is the latest available release (v\(latest)).")
                     .font(.system(size: 12.5))
                     .foregroundStyle(.secondary)
@@ -64,44 +72,78 @@ struct UpdateSheetView: View {
             .frame(maxWidth: .infinity)
 
         case .available(let release):
-            VStack(alignment: .leading, spacing: 12) {
-                HStack(spacing: 8) {
-                    Text(release.title)
-                        .font(.system(size: 15, weight: .semibold))
+            VStack(spacing: 14) {
+                // Centered yellow/amber hero matching the green Up to Date layout
+                VStack(spacing: 9) {
+                    ZStack {
+                        Circle()
+                            .fill(BrimTheme.amber.opacity(0.18))
+                            .frame(width: 58, height: 58)
+                        Image(systemName: "arrow.down.circle.fill")
+                            .font(.system(size: 30))
+                            .foregroundStyle(BrimTheme.amberGradient)
+                    }
+
+                    Text("Update Available")
+                        .font(.system(size: 15.5, weight: .semibold))
+
                     Text("v\(updateService.currentVersion) → v\(release.version)")
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(BrimTheme.accentText)
-                        .padding(.horizontal, 8)
+                        .font(.system(size: 11.5, weight: .semibold))
+                        .foregroundStyle(BrimTheme.amberText)
+                        .padding(.horizontal, 10)
                         .padding(.vertical, 3)
-                        .background(Capsule().fill(BrimTheme.mint.opacity(0.16)))
+                        .background(Capsule().fill(BrimTheme.amber.opacity(0.18)))
                         .monospacedDigit()
                 }
 
-                if !release.notes.isEmpty {
-                    ScrollView {
-                        Text(release.notes)
-                            .font(.system(size: 12.5))
+                // Concise bullet-point summary of bug fixes & changes
+                let bullets = release.conciseBullets
+                if !bullets.isEmpty {
+                    VStack(alignment: .leading, spacing: 7) {
+                        Text("What's New")
+                            .font(.system(size: 11.5, weight: .semibold))
                             .foregroundStyle(.secondary)
+
+                        ScrollView {
+                            VStack(alignment: .leading, spacing: 6) {
+                                ForEach(Array(bullets.enumerated()), id: \.offset) { _, bullet in
+                                    HStack(alignment: .top, spacing: 8) {
+                                        Circle()
+                                            .fill(BrimTheme.amber)
+                                            .frame(width: 5.5, height: 5.5)
+                                            .padding(.top, 5)
+                                        Text(bullet)
+                                            .font(.system(size: 12))
+                                            .foregroundStyle(.primary.opacity(0.88))
+                                            .fixedSize(horizontal: false, vertical: true)
+                                    }
+                                }
+                            }
                             .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        .frame(maxHeight: 120)
                     }
-                    .frame(maxHeight: 110)
                     .padding(12)
                     .background(
-                        RoundedRectangle(cornerRadius: 10, style: .continuous)
-                            .fill(Color.primary.opacity(0.04))
+                        RoundedRectangle(cornerRadius: 11, style: .continuous)
+                            .fill(BrimTheme.amber.opacity(0.08))
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 11, style: .continuous)
+                            .strokeBorder(BrimTheme.amber.opacity(0.24), lineWidth: 1)
                     )
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(maxWidth: .infinity)
 
         case .downloading(let release):
             VStack(spacing: 12) {
                 ProgressView()
                     .controlSize(.regular)
-                    .tint(BrimTheme.mint)
+                    .tint(BrimTheme.amber)
                 Text("Downloading Brimless v\(release.version)…")
                     .font(.system(size: 13.5, weight: .medium))
-                Text("Fetching the verified Universal release from GitHub.")
+                Text("Fetching the Universal release from GitHub.")
                     .font(.system(size: 12))
                     .foregroundStyle(.secondary)
             }
@@ -111,7 +153,7 @@ struct UpdateSheetView: View {
             VStack(spacing: 12) {
                 ProgressView()
                     .controlSize(.regular)
-                    .tint(BrimTheme.mint)
+                    .tint(BrimTheme.amber)
                 Text("Installing v\(release.version) & Relaunching…")
                     .font(.system(size: 13.5, weight: .medium))
                 Text("Brimless will reopen automatically in a moment.")
@@ -138,25 +180,29 @@ struct UpdateSheetView: View {
 
     @ViewBuilder
     private var footerButtons: some View {
-        HStack {
-            Button("View on GitHub") {
+        HStack(spacing: 10) {
+            Button {
                 NSWorkspace.shared.open(UpdateService.releasesPageURL)
+            } label: {
+                Text("Full Notes on GitHub")
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(.secondary)
             }
-            .font(.system(size: 12, weight: .medium))
-            .foregroundStyle(.secondary)
             .buttonStyle(.plain)
 
             Spacer()
 
             switch updateService.status {
             case .available(let release):
-                Button("Later") {
+                Button {
                     dismiss()
+                } label: {
+                    Text("Later")
+                        .font(.system(size: 12.5, weight: .medium))
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 8)
                 }
-                .font(.system(size: 12.5, weight: .medium))
-                .foregroundStyle(.secondary)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 7)
                 .buttonStyle(.plain)
 
                 Button {
@@ -165,33 +211,40 @@ struct UpdateSheetView: View {
                     HStack(spacing: 6) {
                         Image(systemName: "arrow.down.circle.fill")
                             .font(.system(size: 12.5, weight: .semibold))
-                        Text("Install & Relaunch")
+                        Text("Update & Relaunch")
                             .font(.system(size: 12.5, weight: .semibold))
                     }
-                    .padding(.horizontal, 15)
+                    .padding(.horizontal, 16)
                     .padding(.vertical, 8)
+                    .fixedSize()
                 }
-                .buttonStyle(BrimPrimaryButtonStyle())
+                .buttonStyle(BrimPrimaryButtonStyle(tint: BrimTheme.amberGradient, glowColor: BrimTheme.amber))
 
             case .downloading, .installing:
                 EmptyView()
 
             case .error:
-                Button("Try Again") {
-                    Task { await updateService.checkForUpdates(presentSheet: true) }
+                Button {
+                    Task { await updateService.checkForUpdates(silent: false) }
+                } label: {
+                    Text("Try Again")
+                        .font(.system(size: 12.5, weight: .semibold))
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 8)
+                        .fixedSize()
                 }
-                .font(.system(size: 12.5, weight: .semibold))
-                .padding(.horizontal, 14)
-                .padding(.vertical, 7)
                 .buttonStyle(BrimPrimaryButtonStyle())
 
             default:
-                Button("Done") {
+                Button {
                     dismiss()
+                } label: {
+                    Text("Done")
+                        .font(.system(size: 12.5, weight: .semibold))
+                        .padding(.horizontal, 20)
+                        .padding(.vertical, 8)
+                        .fixedSize()
                 }
-                .font(.system(size: 12.5, weight: .semibold))
-                .padding(.horizontal, 16)
-                .padding(.vertical, 7)
                 .buttonStyle(BrimPrimaryButtonStyle())
             }
         }

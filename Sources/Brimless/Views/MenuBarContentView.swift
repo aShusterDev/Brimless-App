@@ -90,11 +90,11 @@ struct MenuBarContentView: View {
                         ? "Update Available (v\(updateService.availableUpdate!.version))"
                         : "Check for Updates…",
                     icon: "arrow.triangle.2.circlepath",
-                    highlight: updateService.availableUpdate != nil
+                    highlightColor: updateService.availableUpdate != nil ? BrimTheme.amberText : nil
                 ) {
-                    openWindow(id: "main")
+                    openWindow(id: "updates")
                     NSApp.activate(ignoringOtherApps: true)
-                    Task { await updateService.checkForUpdates(presentSheet: true) }
+                    Task { await updateService.checkForUpdates(silent: false) }
                 }
 
                 menuActionRow(title: "About Brimless", icon: "info.circle") {
@@ -114,25 +114,25 @@ struct MenuBarContentView: View {
     private func menuActionRow(
         title: String,
         icon: String,
-        highlight: Bool = false,
+        highlightColor: Color? = nil,
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
             HStack(spacing: 8) {
                 Image(systemName: icon)
-                    .font(.system(size: 11.5, weight: highlight ? .semibold : .regular))
-                    .foregroundStyle(highlight ? BrimTheme.accentText : .secondary)
+                    .font(.system(size: 11.5, weight: highlightColor != nil ? .semibold : .regular))
+                    .foregroundStyle(highlightColor ?? .secondary)
                     .frame(width: 16)
                 Text(title)
-                    .font(.system(size: 12.5, weight: highlight ? .semibold : .regular))
-                    .foregroundStyle(highlight ? BrimTheme.accentText : .primary)
+                    .font(.system(size: 12.5, weight: highlightColor != nil ? .semibold : .regular))
+                    .foregroundStyle(highlightColor ?? .primary)
                 Spacer()
             }
             .padding(.horizontal, 8)
             .padding(.vertical, 5.5)
             .background(
                 RoundedRectangle(cornerRadius: 6, style: .continuous)
-                    .fill(highlight ? BrimTheme.mint.opacity(0.11) : Color.clear)
+                    .fill(highlightColor != nil ? BrimTheme.amber.opacity(0.14) : Color.clear)
             )
             .contentShape(Rectangle())
         }

@@ -10,6 +10,42 @@ struct AppReleaseInfo: Equatable, Sendable {
     let htmlURL: URL
     let zipAssetURL: URL?
     let dmgAssetURL: URL?
+
+    /// Extracts concise, plain-text bullet points for the in-app update dialog
+    /// while full detailed changelogs remain on GitHub.
+    var conciseBullets: [String] {
+        let lines = notes
+            .replacingOccurrences(of: "\\n", with: "\n")
+            .components(separatedBy: .newlines)
+
+        var bullets: [String] = []
+        for rawLine in lines {
+            let trimmed = rawLine.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard trimmed.hasPrefix("- ") || trimmed.hasPrefix("* ") || trimmed.hasPrefix("• ") else {
+                continue
+            }
+            var cleaned = String(trimmed.dropFirst(2))
+            cleaned = cleaned
+                .replacingOccurrences(of: "**", with: "")
+                .replacingOccurrences(of: "__", with: "")
+                .replacingOccurrences(of: "`", with: "")
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            if !cleaned.isEmpty {
+                bullets.append(cleaned)
+            }
+            if bullets.count >= 6 { break }
+        }
+
+        if bullets.isEmpty {
+            let fallback = notes
+                .replacingOccurrences(of: "**", with: "")
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            if !fallback.isEmpty {
+                bullets.append(fallback)
+            }
+        }
+        return bullets
+    }
 }
 
 enum UpdateStatus: Equatable, Sendable {
@@ -44,14 +80,11 @@ final class UpdateService {
     func checkOnLaunchSilently() {
         Task {
             try? await Task.sleep(for: .seconds(2.5))
-            await checkForUpdates(presentSheet: false)
+            await checkForUpdates(silent: true)
         }
     }
 
-    func checkForUpdates(presentSheet: Bool = true) async {
-        if presentSheet {
-            isShowingSheet = true
-        }
+    func checkForUpdates(silent: Bool = false) async {
         status = .checking
 
         do {
@@ -64,10 +97,10 @@ final class UpdateService {
                 status = .upToDate(latestVersion: release.version)
             }
         } catch {
-            if presentSheet {
-                status = .error(error.localizedDescription)
-            } else {
+            if silent {
                 status = .idle
+            } else {
+                status = .error(error.localizedDescription)
             }
         }
     }

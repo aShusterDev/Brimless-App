@@ -30,6 +30,17 @@ enum BrimTheme {
         endAngle: .degrees(270)
     )
 
+    /// Warm amber-yellow for available software updates
+    static let amber = Color(red: 0.98, green: 0.74, blue: 0.18)
+    static let amberDeep = Color(red: 0.88, green: 0.56, blue: 0.08)
+    static let amberText = Color(red: 0.78, green: 0.50, blue: 0.04)
+
+    static let amberGradient = LinearGradient(
+        colors: [Color(red: 1.0, green: 0.82, blue: 0.30), amberDeep],
+        startPoint: .topLeading,
+        endPoint: .bottomTrailing
+    )
+
     static let warningGradient = LinearGradient(
         colors: [Color(red: 1.0, green: 0.74, blue: 0.28), Color(red: 0.95, green: 0.50, blue: 0.18)],
         startPoint: .topLeading,

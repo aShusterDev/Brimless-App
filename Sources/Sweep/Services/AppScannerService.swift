@@ -229,7 +229,8 @@ final class AppScannerService {
 
         let fm = FileManager.default
         for item in itemsToDelete {
-            guard fm.fileExists(atPath: item.url.path) else { continue }
+            guard SystemSafetyGuard.isSafeToTrash(item.url),
+                  fm.fileExists(atPath: item.url.path) else { continue }
             do {
                 var trashedURL: NSURL?
                 try fm.trashItem(at: item.url, resultingItemURL: &trashedURL)
@@ -384,8 +385,6 @@ final class AppScannerService {
             return nil
         }
 
-        seen.insert(standardized)
-
         let plistURL = url.appendingPathComponent("Contents/Info.plist")
         var displayName = url.deletingPathExtension().lastPathComponent
         var bundleID: String?
@@ -402,9 +401,12 @@ final class AppScannerService {
             version = dict["CFBundleShortVersionString"] as? String ?? dict["CFBundleVersion"] as? String
         }
 
-        if bundleID == "com.sweep.maccleaner" {
+        // Strict safety guard: never list Apple/macOS built-in apps or Sweep itself.
+        guard SystemSafetyGuard.isSafeThirdPartyAppBundle(url, bundleIdentifier: bundleID) else {
             return nil
         }
+
+        seen.insert(standardized)
 
         let lastUsed = try? url.resourceValues(forKeys: [.contentAccessDateKey]).contentAccessDate
 
@@ -444,6 +446,8 @@ final class AppScannerService {
             )
         )
 
+        // Strictly scoped to user-level ~/Library locations only.
+        // System-wide /Library and /System directories are never touched.
         let searchTargets: [(URL, AssociatedFileCategory, Bool)] = [
             (home.appendingPathComponent("Library/Application Support"), .appSupport, true),
             (home.appendingPathComponent("Library/Caches"), .caches, true),
@@ -457,12 +461,7 @@ final class AppScannerService {
             (home.appendingPathComponent("Library/WebKit"), .webData, false),
             (home.appendingPathComponent("Library/Cookies"), .webData, false),
             (home.appendingPathComponent("Library/Application Scripts"), .other, false),
-            (home.appendingPathComponent("Library/LaunchAgents"), .launchItems, false),
-            (URL(fileURLWithPath: "/Library/Application Support"), .appSupport, true),
-            (URL(fileURLWithPath: "/Library/Caches"), .caches, false),
-            (URL(fileURLWithPath: "/Library/Preferences"), .preferences, false),
-            (URL(fileURLWithPath: "/Library/LaunchAgents"), .launchItems, false),
-            (URL(fileURLWithPath: "/Library/LaunchDaemons"), .launchItems, false)
+            (home.appendingPathComponent("Library/LaunchAgents"), .launchItems, false)
         ]
 
         let bundleID = app.bundleIdentifier?.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -481,7 +480,8 @@ final class AppScannerService {
             for entry in entries {
                 let fileName = entry.lastPathComponent
                 let stdPath = entry.standardizedFileURL.path
-                guard !seen.contains(stdPath) else { continue }
+                guard !seen.contains(stdPath),
+                      SystemSafetyGuard.isSafeToTrash(entry) else { continue }
 
                 if matchesEntry(
                     fileName: fileName,

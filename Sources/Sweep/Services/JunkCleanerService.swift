@@ -124,8 +124,10 @@ final class JunkCleanerService {
                 guard fm.fileExists(atPath: item.url.path) else { continue }
                 do {
                     if item.category == .trash {
+                        guard SystemSafetyGuard.isSafeToPermanentlyEmptyFromTrash(item.url) else { continue }
                         try fm.removeItem(at: item.url)
                     } else {
+                        guard SystemSafetyGuard.isSafeToTrash(item.url) else { continue }
                         var outURL: NSURL?
                         try fm.trashItem(at: item.url, resultingItemURL: &outURL)
                     }
@@ -209,6 +211,7 @@ final class JunkCleanerService {
         for entry in entries {
             let name = entry.lastPathComponent
             if let skipPredicate, skipPredicate(name) { continue }
+            guard SystemSafetyGuard.isSafeToTrash(entry) else { continue }
             let size = FileSizing.sizeOfItem(at: entry)
             guard size > 0 else { continue }
             items.append(

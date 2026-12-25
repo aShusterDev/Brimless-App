@@ -231,8 +231,19 @@ final class MemoryService {
 
     private static func readTopRunningApps() -> [RunningAppMemory] {
         let currentPID = ProcessInfo.processInfo.processIdentifier
+        let protectedBundleIDs: Set<String> = [
+            "com.apple.finder",
+            "com.apple.dock",
+            "com.apple.systemuiserver",
+            "com.apple.WindowManager",
+            "com.apple.loginwindow"
+        ]
         let apps = NSWorkspace.shared.runningApplications
-            .filter { $0.activationPolicy == .regular && $0.processIdentifier != currentPID }
+            .filter {
+                $0.activationPolicy == .regular
+                && $0.processIdentifier != currentPID
+                && !protectedBundleIDs.contains($0.bundleIdentifier ?? "")
+            }
 
         var results: [RunningAppMemory] = []
         results.reserveCapacity(apps.count)

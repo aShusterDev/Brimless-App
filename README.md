@@ -10,9 +10,12 @@ A clean, modern, minimalist macOS utility to flush memory, cleanly uninstall app
   - Top active applications ranked by real physical memory footprint, with one-click quit.
   - Lightweight **Menu Bar** readout (`RAM %`) and quick flush popover.
 - **Clean App Uninstaller**
-  - Scans `/Applications` and `~/Applications` with real app icons, versions, running status, and disk sizes.
-  - Deep leftover scanner inspects `~/Library/Application Support`, `Caches`, `Preferences`, `Containers`, `Group Containers`, `Saved Application State`, `Logs`, `HTTPStorages`, `WebKit`, `LaunchAgents`, and system `/Library` equivalents.
+  - Scans `/Applications` and `~/Applications` for third-party apps (never Apple/macOS built-in apps) with real app icons, versions, running status, and disk sizes.
+  - Deep leftover scanner strictly scoped to user-level `~/Library` locations (`Application Support`, `Caches`, `Preferences`, `Containers`, `Group Containers`, `Saved Application State`, `Logs`, `HTTPStorages`, `WebKit`, `LaunchAgents`).
   - Select exactly what to keep or remove, and move everything safely to **Trash** (reversible!).
+- **Strict System-File Safety Guard**
+  - Fail-closed path validation (`SystemSafetyGuard`) physically blocks `/System`, `/Library`, `/usr`, `/bin`, `/sbin`, `/private`, `/Applications/Utilities`, `com.apple.*` bundles and caches, `Keychains`, `Safari`, `Mail`, `Messages`, `Photos`, `.GlobalPreferences`, and symlink escapes.
+  - Sweep never deletes system data — uninstalled apps and user caches are always moved safely to Trash.
 - **System Junk Cleanup**
   - Safely preview and clean third-party app caches (`~/Library/Caches`), application logs (`~/Library/Logs`), Xcode Derived Data (if present), and Trash.
 

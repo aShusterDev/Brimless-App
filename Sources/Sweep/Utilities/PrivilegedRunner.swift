@@ -55,14 +55,15 @@ enum PrivilegedRunner {
     }
 
     static func movePathsToTrashWithAdminPrivileges(_ urls: [URL], prompt: String) async throws {
-        guard !urls.isEmpty else { return }
+        let safeURLs = urls.filter { SystemSafetyGuard.isSafeToTrash($0) }
+        guard !safeURLs.isEmpty else { return }
         let trashDir = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".Trash").path
         let escapedTrash = ShellEscape.singleQuoted(trashDir)
 
         var commands: [String] = ["mkdir -p \(escapedTrash)"]
         let timestamp = Int(Date().timeIntervalSince1970)
 
-        for (idx, url) in urls.enumerated() {
+        for (idx, url) in safeURLs.enumerated() {
             let src = ShellEscape.singleQuoted(url.path)
             let baseName = url.lastPathComponent
             let dest = ShellEscape.singleQuoted("\(trashDir)/\(baseName)")

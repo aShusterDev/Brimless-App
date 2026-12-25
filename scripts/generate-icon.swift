@@ -5,11 +5,15 @@ import ImageIO
 import UniformTypeIdentifiers
 
 guard CommandLine.arguments.count >= 2 else {
-    fputs("Usage: generate-icon.swift <output-icns-path>\n", stderr)
+    fputs("Usage: generate-icon.swift <output-icns-path> [--png <output-png-path>]\n", stderr)
     exit(1)
 }
 
 let outputICNS = URL(fileURLWithPath: CommandLine.arguments[1])
+var outputPNG: URL?
+if CommandLine.arguments.count >= 4, CommandLine.arguments[2] == "--png" {
+    outputPNG = URL(fileURLWithPath: CommandLine.arguments[3])
+}
 
 func renderPNGData(pixelSize: Int) throws -> Data {
     let colorSpace = CGColorSpaceCreateDeviceRGB()
@@ -201,5 +205,15 @@ try FileManager.default.createDirectory(
     withIntermediateDirectories: true
 )
 try icns.write(to: outputICNS)
+
+if let outputPNG {
+    let pngData = try renderedCache[512] ?? renderPNGData(pixelSize: 512)
+    try FileManager.default.createDirectory(
+        at: outputPNG.deletingLastPathComponent(),
+        withIntermediateDirectories: true
+    )
+    try pngData.write(to: outputPNG)
+    print("Generated PNG logo at \(outputPNG.path) (\(pngData.count) bytes)")
+}
 
 print("Generated icon at \(outputICNS.path) (\(icns.count) bytes)")

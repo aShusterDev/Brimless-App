@@ -28,6 +28,7 @@ struct ContentView: View {
     let actionHUD: ActionHUDService
 
     @Environment(\.openWindow) private var openWindow
+    @Environment(HolidayController.self) private var holiday
 
     @ViewState private var selection: SidebarDestination = .memory
     @ViewState private var hoveredNav: SidebarDestination?
@@ -333,30 +334,47 @@ struct ContentView: View {
                     .padding(.horizontal, 14)
                     .padding(.bottom, 11)
 
-                VStack(alignment: .leading, spacing: 3) {
-                    HStack(spacing: 6) {
-                        Circle()
-                            .fill(BrimTheme.mint)
-                            .frame(width: 6, height: 6)
-                        Text(SystemInfo.chipName)
-                            .font(.system(size: 11, weight: .semibold))
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
+                HStack(alignment: .center, spacing: 8) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        HStack(spacing: 6) {
+                            Circle()
+                                .fill(BrimTheme.mint)
+                                .frame(width: 6, height: 6)
+                            Text(SystemInfo.chipName)
+                                .font(.system(size: 11, weight: .semibold))
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                        }
+                        Text("\(ByteFormat.memoryString(memoryService.snapshot.totalBytes)) \(SystemInfo.isAppleSilicon ? "Unified Memory" : "Memory")")
+                            .font(.system(size: 10.5, weight: .medium))
+                            .foregroundStyle(.tertiary)
+                            .monospacedDigit()
+                        Text(SystemInfo.macOSVersionString)
+                            .font(.system(size: 10))
+                            .foregroundStyle(.quaternary)
+                            .monospacedDigit()
                     }
-                    Text("\(ByteFormat.memoryString(memoryService.snapshot.totalBytes)) \(SystemInfo.isAppleSilicon ? "Unified Memory" : "Memory")")
-                        .font(.system(size: 10.5, weight: .medium))
-                        .foregroundStyle(.tertiary)
-                        .monospacedDigit()
-                    Text(SystemInfo.macOSVersionString)
-                        .font(.system(size: 10))
-                        .foregroundStyle(.quaternary)
-                        .monospacedDigit()
+
+                    Spacer(minLength: 4)
+
+                    if holiday.isHolidayActive {
+                        AnimatedSnowToggleButton(isOn: holiday.isSnowEnabled) {
+                            holiday.toggleSnow()
+                        }
+                    }
                 }
                 .padding(.horizontal, 16)
                 .padding(.bottom, 15)
                 .transition(.opacity)
             } else {
-                Spacer().frame(height: 6)
+                if holiday.isHolidayActive {
+                    AnimatedSnowToggleButton(isOn: holiday.isSnowEnabled, compactWidth: 44) {
+                        holiday.toggleSnow()
+                    }
+                    .padding(.bottom, 12)
+                } else {
+                    Spacer().frame(height: 6)
+                }
             }
         }
         .background(

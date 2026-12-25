@@ -1,7 +1,8 @@
 import Foundation
+import Observation
 
 enum HolidaySeason {
-    /// Active through January 15, 2027 (automatically turns off on January 16, 2027).
+    /// Active through January 15, 2027 (automatically turns off completely on January 16, 2027).
     static var isHolidayActive: Bool {
         var comps = DateComponents()
         comps.year = 2027
@@ -14,5 +15,37 @@ enum HolidaySeason {
             return false
         }
         return Date() < cutoff
+    }
+}
+
+@MainActor
+@Observable
+final class HolidayController {
+    private static let snowDefaultsKey = "brimless.holidaySnowEnabled"
+
+    var isSnowEnabled: Bool {
+        didSet {
+            UserDefaults.standard.set(isSnowEnabled, forKey: Self.snowDefaultsKey)
+        }
+    }
+
+    var isHolidayActive: Bool {
+        HolidaySeason.isHolidayActive
+    }
+
+    var shouldShowSnow: Bool {
+        HolidaySeason.isHolidayActive && isSnowEnabled
+    }
+
+    init() {
+        if UserDefaults.standard.object(forKey: Self.snowDefaultsKey) == nil {
+            self.isSnowEnabled = true
+        } else {
+            self.isSnowEnabled = UserDefaults.standard.bool(forKey: Self.snowDefaultsKey)
+        }
+    }
+
+    func toggleSnow() {
+        isSnowEnabled.toggle()
     }
 }

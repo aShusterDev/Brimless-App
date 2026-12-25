@@ -373,31 +373,37 @@ final class AppScannerService {
 
         var trashedCount = 0
         var reclaimedBytes: UInt64 = 0
-        var finderQueue: [AssociatedFileItem] = []
+        var finderQueue: [(item: AssociatedFileItem, bytes: UInt64)] = []
+
+        // Pre-measure any item whose size wasn't loaded yet so reclaimed size is always accurate (never "Zero bytes").
+        let measuredItems: [(item: AssociatedFileItem, bytes: UInt64)] = await Task.detached(priority: .userInitiated) {
+            safeExisting.map { item in
+                let bytes = item.sizeBytes > 0 ? item.sizeBytes : FileSizing.sizeOfItem(at: item.url)
+                return (item, bytes)
+            }
+        }.value
 
         // 1. Move user ~/Library leftovers silently via FileManager.trashItem first.
-        //    Route .app bundles (and any leftover that needs Finder) through NSWorkspace.recycle.
-        for item in safeExisting {
-            if item.isMainBundle {
-                finderQueue.append(item)
+        //    Route .app bundles (and any leftover needing Finder) through native Finder Trash.
+        for entry in measuredItems {
+            if entry.item.isMainBundle {
+                finderQueue.append(entry)
                 continue
             }
             do {
                 var trashedURL: NSURL?
-                try fm.trashItem(at: item.url, resultingItemURL: &trashedURL)
+                try fm.trashItem(at: entry.item.url, resultingItemURL: &trashedURL)
                 trashedCount += 1
-                reclaimedBytes += item.sizeBytes
+                reclaimedBytes += entry.bytes
             } catch {
-                finderQueue.append(item)
+                finderQueue.append(entry)
             }
         }
 
-        // 2. Use Finder's native NSWorkspace.shared.recycle for .app bundles & remaining items.
-        //    This moves normal apps to Trash with zero prompts and uses native Touch ID / Finder auth
-        //    only when macOS genuinely requires it (e.g. root-owned .pkg apps).
-        var adminFallback: [AssociatedFileItem] = []
+        // 2. First try NSWorkspace.shared.recycle (instant & silent when allowed).
+        var finderAppleEventQueue: [(item: AssociatedFileItem, bytes: UInt64)] = []
         if !finderQueue.isEmpty {
-            let (recycled, cancelled) = await recycleViaFinder(finderQueue.map(\.url))
+            let (recycled, cancelled) = await recycleViaFinder(finderQueue.map { $0.item.url })
             if cancelled {
                 return TrashOperationResult(
                     trashedCount: trashedCount,
@@ -407,31 +413,56 @@ final class AppScannerService {
                 )
             }
 
-            for item in finderQueue {
-                let wasRecycled = recycled.contains(item.url) || !fm.fileExists(atPath: item.url.path)
+            for entry in finderQueue {
+                let wasRecycled = recycled.contains(entry.item.url) || !fm.fileExists(atPath: entry.item.url.path)
                 if wasRecycled {
                     trashedCount += 1
-                    reclaimedBytes += item.sizeBytes
+                    reclaimedBytes += entry.bytes
                 } else {
-                    adminFallback.append(item)
+                    finderAppleEventQueue.append(entry)
                 }
             }
         }
 
-        // 3. Last-resort fallback only if Finder couldn't recycle a protected item.
+        // 3. Ask Finder directly (`tell application "Finder" to delete`) — this uses macOS Finder's
+        //    native Touch ID authentication for root-owned / App Store apps instead of the scary
+        //    "unverified script" password dialog!
+        var adminFallback: [(item: AssociatedFileItem, bytes: UInt64)] = []
+        if !finderAppleEventQueue.isEmpty {
+            let finderResult = await deleteViaFinderApp(finderAppleEventQueue.map { $0.item.url })
+            if finderResult.cancelled {
+                return TrashOperationResult(
+                    trashedCount: trashedCount,
+                    reclaimedBytes: reclaimedBytes,
+                    failedPaths: [],
+                    cancelled: true
+                )
+            }
+
+            for entry in finderAppleEventQueue {
+                if !fm.fileExists(atPath: entry.item.url.path) {
+                    trashedCount += 1
+                    reclaimedBytes += entry.bytes
+                } else {
+                    adminFallback.append(entry)
+                }
+            }
+        }
+
+        // 4. Last-resort fallback only if Finder Automation was denied and item still exists.
         var failedPaths: [String] = []
         if !adminFallback.isEmpty {
             do {
                 try await PrivilegedRunner.movePathsToTrashWithAdminPrivileges(
-                    adminFallback.map(\.url),
+                    adminFallback.map { $0.item.url },
                     prompt: "Brimless needs administrator permission to move \(appName) and its protected files to Trash."
                 )
-                for item in adminFallback {
-                    if !fm.fileExists(atPath: item.url.path) {
+                for entry in adminFallback {
+                    if !fm.fileExists(atPath: entry.item.url.path) {
                         trashedCount += 1
-                        reclaimedBytes += item.sizeBytes
+                        reclaimedBytes += entry.bytes
                     } else {
-                        failedPaths.append(item.displayPath)
+                        failedPaths.append(entry.item.displayPath)
                     }
                 }
             } catch PrivilegedError.cancelled {
@@ -443,7 +474,7 @@ final class AppScannerService {
                 )
             } catch {
                 errorMessage = error.localizedDescription
-                failedPaths.append(contentsOf: adminFallback.map(\.displayPath))
+                failedPaths.append(contentsOf: adminFallback.map { $0.item.displayPath })
             }
         }
 
@@ -453,6 +484,48 @@ final class AppScannerService {
             failedPaths: failedPaths,
             cancelled: false
         )
+    }
+
+    private func deleteViaFinderApp(_ urls: [URL]) async -> (succeeded: Bool, cancelled: Bool) {
+        let safe = urls.filter { SystemSafetyGuard.isSafeToTrash($0) }
+        guard !safe.isEmpty else { return (true, false) }
+
+        return await withCheckedContinuation { continuation in
+            DispatchQueue.global(qos: .userInitiated).async {
+                let deleteLines = safe.map { url in
+                    "delete (POSIX file \(ShellEscape.appleScriptQuoted(url.path)) as alias)"
+                }.joined(separator: "\n")
+
+                let script = """
+                tell application "Finder"
+                \(deleteLines)
+                end tell
+                """
+
+                let proc = Process()
+                proc.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
+                proc.arguments = ["-e", script]
+                let errPipe = Pipe()
+                proc.standardError = errPipe
+                proc.standardOutput = FileHandle.nullDevice
+
+                do {
+                    try proc.run()
+                    proc.waitUntilExit()
+                    let errData = errPipe.fileHandleForReading.readDataToEndOfFile()
+                    let errStr = String(data: errData, encoding: .utf8) ?? ""
+                    if proc.terminationStatus == 0 {
+                        continuation.resume(returning: (true, false))
+                    } else if errStr.contains("-128") || errStr.localizedCaseInsensitiveContains("User canceled") {
+                        continuation.resume(returning: (false, true))
+                    } else {
+                        continuation.resume(returning: (false, false))
+                    }
+                } catch {
+                    continuation.resume(returning: (false, false))
+                }
+            }
+        }
     }
 
     private func recycleViaFinder(_ urls: [URL]) async -> (recycled: Set<URL>, cancelled: Bool) {

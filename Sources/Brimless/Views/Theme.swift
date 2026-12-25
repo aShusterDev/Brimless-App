@@ -367,6 +367,7 @@ struct BrimlessMenuBarIcon: View {
 /// Translucent frosted glass backdrop with delicate dual-tone mint & cyan aurora wash.
 /// Composited natively on GPU with zero background timers or CPU overhead.
 struct BrimAmbientCanvas<Content: View>: View {
+    @Environment(HolidayController.self) private var holiday
     var includeBackdrop: Bool = true
     @ViewBuilder let content: () -> Content
 
@@ -404,10 +405,67 @@ struct BrimAmbientCanvas<Content: View>: View {
 
             content()
 
-            if HolidaySeason.isHolidayActive {
+            if holiday.shouldShowSnow {
                 HolidaySnowOverlay()
                     .ignoresSafeArea()
+                    .transition(.opacity)
             }
         }
+        .animation(.easeInOut(duration: 0.45), value: holiday.shouldShowSnow)
+    }
+}
+
+/// Tactile animated snowflake toggle button (matching the Software Updater trash button style).
+/// Visible only during the holiday window (through January 15, 2027).
+struct AnimatedSnowToggleButton: View {
+    let isOn: Bool
+    var compactWidth: CGFloat = 30
+    let action: () -> Void
+
+    @ViewState private var isHovered = false
+    @ViewState private var isPressed = false
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: isOn ? "snowflake" : "snowflake.slash")
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(
+                    isOn
+                        ? (isHovered ? BrimTheme.ice : BrimTheme.cyan)
+                        : (isHovered ? Color.primary.opacity(0.8) : Color.secondary.opacity(0.6))
+                )
+                .rotationEffect(.degrees(isHovered ? (isOn ? 25 : -10) : 0))
+                .scaleEffect(isPressed ? 0.90 : (isHovered ? 1.07 : 1.0))
+                .frame(width: compactWidth, height: 30)
+                .background(
+                    RoundedRectangle(cornerRadius: 8.5, style: .continuous)
+                        .fill(
+                            isOn
+                                ? BrimTheme.cyan.opacity(isHovered ? 0.22 : 0.14)
+                                : Color.primary.opacity(isHovered ? 0.09 : 0.05)
+                        )
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 8.5, style: .continuous)
+                        .strokeBorder(
+                            isOn
+                                ? BrimTheme.ice.opacity(isHovered ? 0.42 : 0.25)
+                                : Color.white.opacity(0.09),
+                            lineWidth: 1
+                        )
+                )
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(isOn ? "Turn off holiday snow" : "Turn on holiday snow")
+        .animation(BrimTheme.snappySpring, value: isHovered)
+        .animation(BrimTheme.snappySpring, value: isPressed)
+        .animation(BrimTheme.snappySpring, value: isOn)
+        .onHover { isHovered = $0 }
+        .simultaneousGesture(
+            DragGesture(minimumDistance: 0)
+                .onChanged { _ in isPressed = true }
+                .onEnded { _ in isPressed = false }
+        )
     }
 }

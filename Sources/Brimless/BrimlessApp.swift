@@ -33,6 +33,7 @@ struct BrimlessApp: App {
     @ViewState private var junkCleaner = JunkCleanerService()
     @ViewState private var updateService = UpdateService()
     @ViewState private var actionHUD = ActionHUDService()
+    @ViewState private var holidayController = HolidayController()
 
     var body: some Scene {
         Window("Brimless", id: "main") {
@@ -44,6 +45,7 @@ struct BrimlessApp: App {
                 updateService: updateService,
                 actionHUD: actionHUD
             )
+            .environment(holidayController)
             .ignoresSafeArea(.container, edges: .top)
             .onAppear {
                 updateService.checkOnLaunchSilently()
@@ -71,12 +73,14 @@ struct BrimlessApp: App {
 
         Window("About Brimless", id: "about") {
             AboutView(updateService: updateService)
+                .environment(holidayController)
         }
         .windowStyle(.hiddenTitleBar)
         .windowResizability(.contentSize)
 
         Window("Software Update", id: "updates") {
             UpdateSheetView(updateService: updateService)
+                .environment(holidayController)
         }
         .windowStyle(.hiddenTitleBar)
         .windowResizability(.contentSize)

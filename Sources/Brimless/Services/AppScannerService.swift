@@ -253,52 +253,16 @@ final class AppScannerService {
             try? await Task.sleep(for: .milliseconds(300))
         }
 
-        var trashedCount = 0
-        var reclaimedBytes: UInt64 = 0
-        var adminNeeded: [AssociatedFileItem] = []
-        var failedPaths: [String] = []
+        let trashResult = await trashItemsNatively(itemsToDelete, appName: app.name)
+        if trashResult.cancelled {
+            isUninstalling = false
+            if trashResult.trashedCount > 0 {
+                selectApp(apps.first { $0.id == app.id })
+            }
+            return
+        }
 
         let fm = FileManager.default
-        for item in itemsToDelete {
-            guard SystemSafetyGuard.isSafeToTrash(item.url),
-                  fm.fileExists(atPath: item.url.path) else { continue }
-            do {
-                var trashedURL: NSURL?
-                try fm.trashItem(at: item.url, resultingItemURL: &trashedURL)
-                trashedCount += 1
-                reclaimedBytes += item.sizeBytes
-            } catch {
-                adminNeeded.append(item)
-            }
-        }
-
-        if !adminNeeded.isEmpty {
-            do {
-                try await PrivilegedRunner.movePathsToTrashWithAdminPrivileges(
-                    adminNeeded.map(\.url),
-                    prompt: "Brimless needs administrator permission to move \(app.name) and its protected files to Trash."
-                )
-                for item in adminNeeded {
-                    if !fm.fileExists(atPath: item.url.path) {
-                        trashedCount += 1
-                        reclaimedBytes += item.sizeBytes
-                    } else {
-                        failedPaths.append(item.displayPath)
-                    }
-                }
-            } catch PrivilegedError.cancelled {
-                isUninstalling = false
-                // Refresh remaining files in case some user-level items were trashed
-                if trashedCount > 0 {
-                    selectApp(apps.first { $0.id == app.id })
-                }
-                return
-            } catch {
-                errorMessage = error.localizedDescription
-                failedPaths.append(contentsOf: adminNeeded.map(\.displayPath))
-            }
-        }
-
         let mainRemoved = !fm.fileExists(atPath: app.url.path)
         if mainRemoved {
             apps.removeAll { $0.id == app.id }
@@ -311,15 +275,15 @@ final class AppScannerService {
 
         lastSummary = UninstallSummary(
             appName: app.name,
-            itemsTrashed: trashedCount,
-            reclaimedBytes: reclaimedBytes,
-            failedPaths: failedPaths
+            itemsTrashed: trashResult.trashedCount,
+            reclaimedBytes: trashResult.reclaimedBytes,
+            failedPaths: trashResult.failedPaths
         )
         isUninstalling = false
     }
 
     /// Safely uninstalls an app and all its associated ~/Library leftovers directly to Trash
-    /// (used by the quick trash-bin buttons in Applications and Software Updater).
+    /// (used by the quick trash-bin buttons in Software Updater).
     func quickUninstall(appURL: URL, appName: String, bundleIdentifier: String?) async -> UninstallSummary? {
         guard !isUninstalling else { return nil }
         guard SystemSafetyGuard.isSafeThirdPartyAppBundle(appURL, bundleIdentifier: bundleIdentifier) else {
@@ -357,48 +321,13 @@ final class AppScannerService {
             Self.findAssociatedFiles(for: targetApp)
         }.value
 
-        var trashedCount = 0
-        var reclaimedBytes: UInt64 = 0
-        var adminNeeded: [AssociatedFileItem] = []
-        var failedPaths: [String] = []
+        let trashResult = await trashItemsNatively(itemsToDelete, appName: targetApp.name)
+        if trashResult.cancelled {
+            isUninstalling = false
+            return nil
+        }
 
         let fm = FileManager.default
-        for item in itemsToDelete {
-            guard SystemSafetyGuard.isSafeToTrash(item.url),
-                  fm.fileExists(atPath: item.url.path) else { continue }
-            do {
-                var trashedURL: NSURL?
-                try fm.trashItem(at: item.url, resultingItemURL: &trashedURL)
-                trashedCount += 1
-                reclaimedBytes += item.sizeBytes
-            } catch {
-                adminNeeded.append(item)
-            }
-        }
-
-        if !adminNeeded.isEmpty {
-            do {
-                try await PrivilegedRunner.movePathsToTrashWithAdminPrivileges(
-                    adminNeeded.map(\.url),
-                    prompt: "Brimless needs administrator permission to move \(targetApp.name) and its files to Trash."
-                )
-                for item in adminNeeded {
-                    if !fm.fileExists(atPath: item.url.path) {
-                        trashedCount += 1
-                        reclaimedBytes += item.sizeBytes
-                    } else {
-                        failedPaths.append(item.displayPath)
-                    }
-                }
-            } catch PrivilegedError.cancelled {
-                isUninstalling = false
-                return nil
-            } catch {
-                errorMessage = error.localizedDescription
-                failedPaths.append(contentsOf: adminNeeded.map(\.displayPath))
-            }
-        }
-
         if !fm.fileExists(atPath: targetApp.url.path) {
             apps.removeAll { $0.id == targetApp.id }
             if selectedAppID == targetApp.id {
@@ -409,13 +338,134 @@ final class AppScannerService {
 
         let summary = UninstallSummary(
             appName: targetApp.name,
-            itemsTrashed: trashedCount,
-            reclaimedBytes: reclaimedBytes,
-            failedPaths: failedPaths
+            itemsTrashed: trashResult.trashedCount,
+            reclaimedBytes: trashResult.reclaimedBytes,
+            failedPaths: trashResult.failedPaths
         )
         lastSummary = summary
         isUninstalling = false
         return summary
+    }
+
+    // MARK: - Native Finder Trash (No Unnecessary Admin Script Prompts)
+
+    private struct TrashOperationResult {
+        let trashedCount: Int
+        let reclaimedBytes: UInt64
+        let failedPaths: [String]
+        let cancelled: Bool
+    }
+
+    private func trashItemsNatively(
+        _ items: [AssociatedFileItem],
+        appName: String
+    ) async -> TrashOperationResult {
+        let fm = FileManager.default
+        let safeExisting = items.filter {
+            SystemSafetyGuard.isSafeToTrash($0.url) && fm.fileExists(atPath: $0.url.path)
+        }
+        guard !safeExisting.isEmpty else {
+            return TrashOperationResult(trashedCount: 0, reclaimedBytes: 0, failedPaths: [], cancelled: false)
+        }
+
+        var trashedCount = 0
+        var reclaimedBytes: UInt64 = 0
+        var finderQueue: [AssociatedFileItem] = []
+
+        // 1. Move user ~/Library leftovers silently via FileManager.trashItem first.
+        //    Route .app bundles (and any leftover that needs Finder) through NSWorkspace.recycle.
+        for item in safeExisting {
+            if item.isMainBundle {
+                finderQueue.append(item)
+                continue
+            }
+            do {
+                var trashedURL: NSURL?
+                try fm.trashItem(at: item.url, resultingItemURL: &trashedURL)
+                trashedCount += 1
+                reclaimedBytes += item.sizeBytes
+            } catch {
+                finderQueue.append(item)
+            }
+        }
+
+        // 2. Use Finder's native NSWorkspace.shared.recycle for .app bundles & remaining items.
+        //    This moves normal apps to Trash with zero prompts and uses native Touch ID / Finder auth
+        //    only when macOS genuinely requires it (e.g. root-owned .pkg apps).
+        var adminFallback: [AssociatedFileItem] = []
+        if !finderQueue.isEmpty {
+            let (recycled, cancelled) = await recycleViaFinder(finderQueue.map(\.url))
+            if cancelled {
+                return TrashOperationResult(
+                    trashedCount: trashedCount,
+                    reclaimedBytes: reclaimedBytes,
+                    failedPaths: [],
+                    cancelled: true
+                )
+            }
+
+            for item in finderQueue {
+                let wasRecycled = recycled.contains(item.url) || !fm.fileExists(atPath: item.url.path)
+                if wasRecycled {
+                    trashedCount += 1
+                    reclaimedBytes += item.sizeBytes
+                } else {
+                    adminFallback.append(item)
+                }
+            }
+        }
+
+        // 3. Last-resort fallback only if Finder couldn't recycle a protected item.
+        var failedPaths: [String] = []
+        if !adminFallback.isEmpty {
+            do {
+                try await PrivilegedRunner.movePathsToTrashWithAdminPrivileges(
+                    adminFallback.map(\.url),
+                    prompt: "Brimless needs administrator permission to move \(appName) and its protected files to Trash."
+                )
+                for item in adminFallback {
+                    if !fm.fileExists(atPath: item.url.path) {
+                        trashedCount += 1
+                        reclaimedBytes += item.sizeBytes
+                    } else {
+                        failedPaths.append(item.displayPath)
+                    }
+                }
+            } catch PrivilegedError.cancelled {
+                return TrashOperationResult(
+                    trashedCount: trashedCount,
+                    reclaimedBytes: reclaimedBytes,
+                    failedPaths: [],
+                    cancelled: true
+                )
+            } catch {
+                errorMessage = error.localizedDescription
+                failedPaths.append(contentsOf: adminFallback.map(\.displayPath))
+            }
+        }
+
+        return TrashOperationResult(
+            trashedCount: trashedCount,
+            reclaimedBytes: reclaimedBytes,
+            failedPaths: failedPaths,
+            cancelled: false
+        )
+    }
+
+    private func recycleViaFinder(_ urls: [URL]) async -> (recycled: Set<URL>, cancelled: Bool) {
+        let safe = urls.filter { SystemSafetyGuard.isSafeToTrash($0) }
+        guard !safe.isEmpty else { return ([], false) }
+
+        return await withCheckedContinuation { continuation in
+            NSWorkspace.shared.recycle(safe) { newURLs, error in
+                if let nsErr = error as NSError?,
+                   nsErr.code == NSUserCancelledError || nsErr.code == -128 {
+                    continuation.resume(returning: (Set(newURLs.keys), true))
+                } else {
+                    continuation.resume(returning: (Set(newURLs.keys), false))
+                }
+            }
+        }
     }
 
     // MARK: - Background Size Calculation

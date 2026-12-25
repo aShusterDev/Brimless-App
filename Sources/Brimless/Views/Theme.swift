@@ -432,7 +432,7 @@ struct BrimAmbientCanvas<Content: View>: View {
     var body: some View {
         ZStack {
             if includeBackdrop {
-                VisualEffectBackdrop(material: .underWindowBackground, blendingMode: .behindWindow)
+                VisualEffectBackdrop(material: .hudWindow, blendingMode: .behindWindow)
                     .ignoresSafeArea()
             }
 

@@ -58,7 +58,7 @@ struct SoftwareUpdaterView: View {
     @ViewState private var uninstallBanner: String?
 
     var body: some View {
-        BrimAmbientCanvas {
+        BrimAmbientCanvas(includeBackdrop: false) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     header

@@ -105,11 +105,18 @@ struct HairlineDivider: View {
 struct SubtleCard<Content: View>: View {
     let padding: CGFloat
     var accentGlow: Bool = false
+    var glowTint: Color = BrimTheme.mint
     @ViewBuilder let content: () -> Content
 
-    init(padding: CGFloat = 18, accentGlow: Bool = false, @ViewBuilder content: @escaping () -> Content) {
+    init(
+        padding: CGFloat = 18,
+        accentGlow: Bool = false,
+        glowTint: Color = BrimTheme.mint,
+        @ViewBuilder content: @escaping () -> Content
+    ) {
         self.padding = padding
         self.accentGlow = accentGlow
+        self.glowTint = glowTint
         self.content = content
     }
 
@@ -124,9 +131,9 @@ struct SubtleCard<Content: View>: View {
                         .fill(
                             LinearGradient(
                                 colors: [
-                                    Color.white.opacity(accentGlow ? 0.075 : 0.045),
+                                    accentGlow ? glowTint.opacity(0.085) : Color.white.opacity(0.045),
                                     Color.clear,
-                                    accentGlow ? BrimTheme.mint.opacity(0.045) : Color.clear
+                                    accentGlow ? glowTint.opacity(0.065) : Color.clear
                                 ],
                                 startPoint: .topLeading,
                                 endPoint: .bottomTrailing
@@ -134,8 +141,8 @@ struct SubtleCard<Content: View>: View {
                         )
                 }
                 .shadow(
-                    color: accentGlow ? BrimTheme.mint.opacity(0.11) : Color.black.opacity(0.10),
-                    radius: accentGlow ? 18 : 10,
+                    color: accentGlow ? glowTint.opacity(0.18) : Color.black.opacity(0.10),
+                    radius: accentGlow ? 20 : 10,
                     y: 4
                 )
             )
@@ -144,8 +151,8 @@ struct SubtleCard<Content: View>: View {
                     .strokeBorder(
                         LinearGradient(
                             colors: [
-                                accentGlow ? BrimTheme.ice.opacity(0.32) : Color.white.opacity(0.18),
-                                accentGlow ? BrimTheme.mint.opacity(0.22) : Color.white.opacity(0.06),
+                                accentGlow ? glowTint.opacity(0.46) : Color.white.opacity(0.18),
+                                accentGlow ? glowTint.opacity(0.24) : Color.white.opacity(0.06),
                                 Color.primary.opacity(0.06)
                             ],
                             startPoint: .topLeading,
@@ -154,6 +161,7 @@ struct SubtleCard<Content: View>: View {
                         lineWidth: 1
                     )
             )
+            .animation(BrimTheme.smoothSpring, value: glowTint)
     }
 }
 

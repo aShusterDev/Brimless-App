@@ -18,8 +18,19 @@ struct MemoryView: View {
         }
     }
 
+    private var pressureLabelColor: Color {
+        switch snap.pressure {
+        case .normal:
+            return snap.usageFraction > 0.85 ? Color.orange : BrimTheme.accentText
+        case .warning:
+            return Color.orange
+        case .critical:
+            return Color.red
+        }
+    }
+
     var body: some View {
-        BrimAmbientCanvas {
+        BrimAmbientCanvas(includeBackdrop: false) {
             GeometryReader { geo in
                 let isCompact = geo.size.width < 560
 
@@ -60,17 +71,7 @@ struct MemoryView: View {
     }
 
     private func header(isCompact: Bool) -> some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(alignment: .firstTextBaseline) {
-                titleStack
-                Spacer(minLength: 12)
-                pressurePill
-            }
-            VStack(alignment: .leading, spacing: 10) {
-                titleStack
-                pressurePill
-            }
-        }
+        titleStack
     }
 
     private var titleStack: some View {
@@ -84,35 +85,8 @@ struct MemoryView: View {
         }
     }
 
-    private var pressurePill: some View {
-        HStack(spacing: 7) {
-            ZStack {
-                Circle()
-                    .fill(statusColor.opacity(0.32))
-                    .frame(width: 13, height: 13)
-                Circle()
-                    .fill(statusColor)
-                    .frame(width: 7, height: 7)
-            }
-            Text("\(snap.pressure.rawValue) Pressure")
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(snap.pressure == .normal ? BrimTheme.accentText : statusColor)
-        }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 6)
-        .background(
-            Capsule()
-                .fill(statusColor.opacity(0.13))
-        )
-        .overlay(
-            Capsule()
-                .strokeBorder(statusColor.opacity(0.28), lineWidth: 1)
-        )
-        .animation(BrimTheme.smoothSpring, value: snap.pressure)
-    }
-
     private func overviewCard(isCompact: Bool) -> some View {
-        SubtleCard(padding: isCompact ? 18 : 24, accentGlow: true) {
+        SubtleCard(padding: isCompact ? 18 : 24, accentGlow: true, glowTint: statusColor) {
             if isCompact {
                 VStack(spacing: 20) {
                     gaugeRing
@@ -129,13 +103,13 @@ struct MemoryView: View {
 
     private var gaugeRing: some View {
         ZStack {
-            // Soft radial halo behind ring
+            // Soft radial halo behind ring (matches active pressure color)
             Circle()
                 .fill(
                     RadialGradient(
                         colors: [
-                            statusColor.opacity(memoryService.isFlushing ? 0.28 : 0.17),
-                            BrimTheme.cyan.opacity(0.05),
+                            statusColor.opacity(memoryService.isFlushing ? 0.32 : 0.20),
+                            statusColor.opacity(0.06),
                             Color.clear
                         ],
                         center: .center,
@@ -177,28 +151,46 @@ struct MemoryView: View {
             Circle()
                 .trim(from: 0, to: snap.usageFraction)
                 .stroke(
-                    snap.pressure == .normal
+                    (snap.pressure == .normal && snap.usageFraction <= 0.85)
                         ? AnyShapeStyle(BrimTheme.ringGradient)
-                        : AnyShapeStyle(snap.pressure == .warning ? BrimTheme.warningGradient : BrimTheme.dangerGradient),
+                        : AnyShapeStyle(snap.pressure == .critical ? BrimTheme.dangerGradient : BrimTheme.warningGradient),
                     style: StrokeStyle(lineWidth: 12, lineCap: .round)
                 )
                 .frame(width: 138, height: 138)
                 .rotationEffect(.degrees(-90))
-                .shadow(color: statusColor.opacity(0.42), radius: 10, y: 2)
+                .shadow(color: statusColor.opacity(0.45), radius: 10, y: 2)
                 .animation(BrimTheme.gentleSpring, value: snap.usageFraction)
+                .animation(BrimTheme.smoothSpring, value: statusColor)
 
-            VStack(spacing: 3) {
+            VStack(spacing: 2.5) {
                 Text("\(snap.usagePercent)%")
-                    .font(.system(size: 32, weight: .semibold, design: .rounded))
+                    .font(.system(size: 30, weight: .semibold, design: .rounded))
                     .monospacedDigit()
                     .contentTransition(.numericText())
                     .animation(BrimTheme.smoothSpring, value: snap.usagePercent)
 
                 Text("\(ByteFormat.memoryString(snap.usedBytes)) used")
-                    .font(.system(size: 11, weight: .medium))
+                    .font(.system(size: 10.5, weight: .medium))
                     .foregroundStyle(.secondary)
                     .monospacedDigit()
                     .contentTransition(.numericText())
+
+                HStack(spacing: 4.5) {
+                    ZStack {
+                        Circle()
+                            .fill(statusColor.opacity(0.32))
+                            .frame(width: 9, height: 9)
+                        Circle()
+                            .fill(statusColor)
+                            .frame(width: 5, height: 5)
+                    }
+                    Text(snap.pressure.rawValue)
+                        .font(.system(size: 10.5, weight: .semibold))
+                        .foregroundStyle(pressureLabelColor)
+                }
+                .padding(.top, 2)
+                .help("\(snap.pressure.rawValue) Memory Pressure")
+                .animation(BrimTheme.smoothSpring, value: snap.pressure)
             }
         }
         .frame(width: 162, height: 162)
@@ -271,31 +263,44 @@ struct MemoryView: View {
         )
     }
 
+    /// True 0-100% physical used-memory bar (App + Wired + Compressed).
+    /// Excludes purgeable Cached Files so 69% used visibly fills 69% of the track.
     private var memoryCompositionBar: some View {
         let total = max(Double(snap.totalBytes), 1)
-        let appFrac = min(1, Double(snap.appBytes) / total)
-        let wiredFrac = min(1 - appFrac, Double(snap.wiredBytes) / total)
-        let compFrac = min(1 - appFrac - wiredFrac, Double(snap.compressedBytes) / total)
-        let cacheFrac = min(1 - appFrac - wiredFrac - compFrac, Double(snap.cachedFilesBytes) / total)
+        let rawApp = Double(snap.appBytes) / total
+        let rawWired = Double(snap.wiredBytes) / total
+        let rawComp = Double(snap.compressedBytes) / total
+        let rawSum = rawApp + rawWired + rawComp
+        let targetUsedFrac = snap.usageFraction
+        let scale = rawSum > 0 ? (targetUsedFrac / rawSum) : 0
+
+        let appFrac = rawApp * scale
+        let wiredFrac = rawWired * scale
+        let compFrac = rawComp * scale
+
+        let segments: [(Color, Double)] = [
+            (BrimTheme.cyan, appFrac),
+            (BrimTheme.violet, wiredFrac),
+            (BrimTheme.amber, compFrac)
+        ].filter { $0.1 > 0.004 }
 
         return GeometryReader { geo in
             let w = geo.size.width
+            let gap: CGFloat = 2
+            let totalGap = CGFloat(max(0, segments.count - 1)) * gap
+            let totalUsedWidth = max(0, w * targetUsedFrac)
+            let drawableWidth = max(0, totalUsedWidth - totalGap)
+            let sumVisible = max(segments.reduce(0) { $0 + $1.1 }, 0.0001)
+
             ZStack(alignment: .leading) {
                 Capsule()
                     .fill(Color.primary.opacity(0.08))
 
-                HStack(spacing: 2) {
-                    if appFrac > 0.005 {
-                        Capsule().fill(BrimTheme.cyan).frame(width: max(4, w * appFrac))
-                    }
-                    if wiredFrac > 0.005 {
-                        Capsule().fill(BrimTheme.violet).frame(width: max(4, w * wiredFrac))
-                    }
-                    if compFrac > 0.005 {
-                        Capsule().fill(BrimTheme.amber).frame(width: max(4, w * compFrac))
-                    }
-                    if cacheFrac > 0.005 {
-                        Capsule().fill(BrimTheme.mint.opacity(0.75)).frame(width: max(4, w * cacheFrac))
+                HStack(spacing: gap) {
+                    ForEach(Array(segments.enumerated()), id: \.offset) { _, seg in
+                        Capsule()
+                            .fill(seg.0)
+                            .frame(width: max(4, drawableWidth * (seg.1 / sumVisible)))
                     }
                 }
                 .animation(BrimTheme.gentleSpring, value: snap.usedBytes)

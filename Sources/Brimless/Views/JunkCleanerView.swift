@@ -9,7 +9,7 @@ struct JunkCleanerView: View {
     @ViewState private var showCleanConfirmation = false
 
     var body: some View {
-        BrimAmbientCanvas {
+        BrimAmbientCanvas(includeBackdrop: false) {
             VStack(spacing: 0) {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 20) {

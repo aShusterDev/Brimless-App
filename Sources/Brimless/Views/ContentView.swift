@@ -203,8 +203,10 @@ struct ContentView: View {
     var body: some View {
         GeometryReader { geo in
             ZStack {
-                // Single continuous frosted glass backing across the entire window — zero seam or slit!
-                VisualEffectBackdrop(material: .underWindowBackground, blendingMode: .behindWindow)
+                // Single continuous behind-window frosted glass layer across the whole window.
+                // Using .hudWindow avoids aggressive light/dark desktop-tinting flicker when
+                // dragging Brimless over bright white or dark windows.
+                VisualEffectBackdrop(material: .hudWindow, blendingMode: .behindWindow)
                     .ignoresSafeArea()
 
                 HStack(spacing: 0) {
@@ -433,13 +435,15 @@ struct ContentView: View {
         }
         .background(
             ZStack {
-                VisualEffectBackdrop(material: .sidebar, blendingMode: .behindWindow)
+                Color(nsColor: .windowBackgroundColor)
+                    .opacity(0.28)
                     .ignoresSafeArea()
                 LinearGradient(
-                    colors: [BrimTheme.mint.opacity(0.05), Color.clear, BrimTheme.cyan.opacity(0.04)],
+                    colors: [BrimTheme.mint.opacity(0.055), Color.clear, BrimTheme.cyan.opacity(0.045)],
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing
                 )
+                .ignoresSafeArea()
                 .allowsHitTesting(false)
             }
         )

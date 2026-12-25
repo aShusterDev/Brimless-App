@@ -151,7 +151,7 @@ struct ApplicationsView: View {
     @ViewState private var showUninstallConfirmation = false
 
     var body: some View {
-        BrimAmbientCanvas {
+        BrimAmbientCanvas(includeBackdrop: false) {
             GeometryReader { geo in
                 let isCompact = geo.size.width < 600
 

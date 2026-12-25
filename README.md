@@ -1,39 +1,82 @@
 <div align="center">
+  <br />
   <img src="assets/logo.png" alt="Brimless Logo" width="128" height="128" />
   <h1>Brimless</h1>
-  <p><strong>A clean, modern, minimalist macOS utility to flush memory, uninstall apps cleanly, and clear safe clutter.</strong></p>
+  <p><strong>A clean, modern, minimalist macOS utility to flush memory, uninstall apps cleanly, update software, and clear safe clutter.</strong></p>
   <p>
-    <a href="https://github.com/aShusterDev/Brimless-App/releases/latest">
-      <img src="https://img.shields.io/github/v/release/aShusterDev/Brimless-App?style=flat-square&color=2eb88a&label=Download&sort=semver" alt="Download Latest Release" />
-    </a>
-    <img src="https://img.shields.io/badge/macOS-14%2B-1c1e22?style=flat-square" alt="macOS 14+" />
-    <img src="https://img.shields.io/badge/Apple%20Silicon-M1%20%E2%80%A2%20M2%20%E2%80%A2%20M3%20%E2%80%A2%20M4-1c1e22?style=flat-square" alt="Apple Silicon" />
-    <img src="https://img.shields.io/badge/License-MIT-1c1e22?style=flat-square" alt="MIT License" />
+    <a href="https://github.com/aShusterDev/Brimless-App/releases/latest/download/Brimless.dmg"><img src="https://img.shields.io/github/v/release/aShusterDev/Brimless-App?style=for-the-badge&logo=apple&logoColor=0b1f1c&label=Download%20for%20macOS&color=3ddbb8&labelColor=22272e" alt="Download Brimless for macOS" /></a>
+  </p>
+  <p>
+    <img src="https://img.shields.io/badge/macOS-14%2B-1e232a?style=flat-square&logo=apple&logoColor=white" alt="macOS 14+" />
+    <img src="https://img.shields.io/badge/Apple%20Silicon-M1%20%E2%80%A2%20M2%20%E2%80%A2%20M3%20%E2%80%A2%20M4-1e232a?style=flat-square" alt="Apple Silicon" />
+    <img src="https://img.shields.io/badge/Built%20with-Native%20SwiftUI-1e232a?style=flat-square&logo=swift&logoColor=F05138" alt="Native SwiftUI" />
+    <img src="https://img.shields.io/badge/License-MIT-1e232a?style=flat-square" alt="MIT License" />
   </p>
 </div>
 
----
+<br />
 
 ### Why Brimless?
 
-Most Mac cleaners are expensive, heavy, or cluttered with upsells. **Brimless** is a lightweight, native SwiftUI app built for headroom, clarity, and safety — completely free and open source.
+Most Mac cleaners are expensive, bloated, or full of upsells. **Brimless** is an ultra-lightweight native SwiftUI utility designed for headroom, clarity, and safety — completely free and open source.
 
-### Highlights
+---
 
-- **Memory Monitor & One-Click Flush** — Live Unified Memory breakdown matching Activity Monitor (App Memory, Wired, Compressed, Cached Files, Swap, and Pressure), top memory-consuming apps, a quiet menu bar readout, and one-click cache flushing.
-- **Clean App Uninstaller** — Inspect installed third-party apps alongside their leftover caches, preferences, containers, logs, and support files in `~/Library`, then move everything safely to Trash.
-- **Software Updater** — Check installed Mac App Store, Microsoft Office, Sparkle, and Homebrew apps for new versions (`vX.Y → vX.Z`) with inline release changelogs.
-- **System Junk Cleanup** — Preview and move third-party app caches, logs, and Xcode Derived Data safely to Trash with full visibility over every item.
-- **Built-in Software Updates** — Check for and install new GitHub releases right from **About Brimless** or the Menu Bar.
-- **Built for Apple Silicon** — Native Universal Binary (`arm64` + `x86_64`) with accurate 16 KB page-size telemetry for M-series Macs.
-- **Safe by Design** — No Full Disk Access required. Strictly blocks `/System`, `/Library`, Apple built-in apps (`com.apple.*`), Keychains, and personal folders. Everything is moved safely to Trash.
+### What's Inside
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <h4>Quick Scan & One-Click Cleanup</h4>
+      Sweep memory pressure, safe temporary caches, available app updates, and rarely used applications (30+ days) in a single click — with color-coded expandable breakdowns so you stay in control of everything cleaned.
+    </td>
+    <td width="50%" valign="top">
+      <h4>Memory Monitor & Flush</h4>
+      Live Unified Memory telemetry matching Activity Monitor (App, Wired, Compressed, Cached Files, Swap, and Pressure), an in-ring pressure indicator, top memory apps with seamless hover-to-quit, a quiet menu bar readout, and zero-password cache flushing.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <h4>Clean App Uninstaller</h4>
+      Inspect any installed third-party app alongside its leftover caches, preferences, containers, logs, and support files in <code>~/Library</code>, then move everything safely to Trash.
+    </td>
+    <td width="50%" valign="top">
+      <h4>Software Updater</h4>
+      Scan installed Mac App Store, Microsoft Office, Sparkle, and Homebrew apps for newer versions (<code>vX.Y → vX.Z</code>) with clean, summarized release changelogs.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <h4>Safe System Junk Cleanup</h4>
+      Preview and move third-party app caches, diagnostic logs, and Xcode Derived Data safely to Trash with full item-by-item visibility.
+    </td>
+    <td width="50%" valign="top">
+      <h4>Built-in Automatic Updates</h4>
+      Stay current effortlessly with automatic update checks and one-click in-app updates right from <strong>About Brimless</strong> or the Menu Bar.
+    </td>
+  </tr>
+</table>
+
+---
+
+### Safe by Design
+
+> [!NOTE]
+> **Brimless never requires Full Disk Access** and strictly blocks `/System`, `/Library`, Apple built-in apps (`com.apple.*`), Keychains, browsing history, logins, and personal folders. Every file removed is moved safely to **Trash** so nothing is ever permanently lost by accident.
+
+- **Native Universal Binary** — Built for **Apple Silicon (`arm64`)** and **Intel (`x86_64`)** with accurate 16 KB page-size telemetry for M-series Macs.
+- **Ultra-Lightweight** — Pure Swift & SwiftUI with zero third-party bloat and GPU-composited translucency.
+- **100% Local & Private** — No accounts, no tracking, no background daemons.
+
+---
 
 ### Download
 
-Grab the latest `.dmg` or `.zip` from the [**Latest Release**](https://github.com/aShusterDev/Brimless-App/releases/latest) page.
+- **Direct Installer:** [Download `Brimless.dmg`](https://github.com/aShusterDev/Brimless-App/releases/latest/download/Brimless.dmg)
+- **All Releases & Changelogs:** [GitHub Releases](https://github.com/aShusterDev/Brimless-App/releases/latest)
 
 ---
 
 <div align="center">
-  <sub>MIT License · Built natively with Swift & SwiftUI for macOS</sub>
+  <sub>MIT License · Free & Open Source · Built natively with Swift & SwiftUI for macOS</sub>
 </div>

@@ -1,0 +1,271 @@
+import AppKit
+import Darwin
+import Foundation
+import Observation
+
+enum MemoryPressureLevel: String, Sendable {
+    case normal = "Normal"
+    case warning = "Elevated"
+    case critical = "High"
+}
+
+struct MemorySnapshot: Sendable, Equatable {
+    let totalBytes: UInt64
+    let appBytes: UInt64
+    let wiredBytes: UInt64
+    let compressedBytes: UInt64
+    let cachedFilesBytes: UInt64
+    let swapUsedBytes: UInt64
+    let pressure: MemoryPressureLevel
+    let timestamp: Date
+
+    var usedBytes: UInt64 {
+        min(totalBytes, appBytes + wiredBytes + compressedBytes)
+    }
+
+    var availableBytes: UInt64 {
+        totalBytes > usedBytes ? totalBytes - usedBytes : 0
+    }
+
+    var usageFraction: Double {
+        guard totalBytes > 0 else { return 0 }
+        return min(1.0, max(0.0, Double(usedBytes) / Double(totalBytes)))
+    }
+
+    var usagePercent: Int {
+        Int((usageFraction * 100.0).rounded())
+    }
+
+    static let empty = MemorySnapshot(
+        totalBytes: ProcessInfo.processInfo.physicalMemory,
+        appBytes: 0,
+        wiredBytes: 0,
+        compressedBytes: 0,
+        cachedFilesBytes: 0,
+        swapUsedBytes: 0,
+        pressure: .normal,
+        timestamp: Date()
+    )
+}
+
+struct RunningAppMemory: Identifiable, Sendable, Equatable {
+    let id: pid_t
+    let name: String
+    let bundleIdentifier: String?
+    let bundlePath: String?
+    let memoryBytes: UInt64
+}
+
+struct FlushResult: Equatable, Sendable {
+    let reclaimedCacheBytes: UInt64
+    let reclaimedUsedBytes: UInt64
+    let timestamp: Date
+
+    var headline: String {
+        let best = max(reclaimedCacheBytes, reclaimedUsedBytes)
+        if best >= 5_242_880 {
+            return "Reclaimed \(ByteFormat.memoryString(best)) of cached & inactive memory"
+        }
+        return "System disk & inactive memory caches flushed"
+    }
+}
+
+@MainActor
+@Observable
+final class MemoryService {
+    private(set) var snapshot: MemorySnapshot = .empty
+    private(set) var topApps: [RunningAppMemory] = []
+    private(set) var isFlushing: Bool = false
+    private(set) var lastFlush: FlushResult?
+    private(set) var errorMessage: String?
+
+    private var timerTask: Task<Void, Never>?
+
+    init() {
+        refresh()
+        startMonitoring()
+    }
+
+    func startMonitoring() {
+        timerTask?.cancel()
+        timerTask = Task { [weak self] in
+            while !Task.isCancelled {
+                self?.refresh()
+                try? await Task.sleep(for: .seconds(2))
+            }
+        }
+    }
+
+    func stopMonitoring() {
+        timerTask?.cancel()
+        timerTask = nil
+    }
+
+    func refresh() {
+        snapshot = Self.readSystemMemory()
+        topApps = Self.readTopRunningApps()
+    }
+
+    func flushMemory() async {
+        guard !isFlushing else { return }
+        isFlushing = true
+        errorMessage = nil
+
+        let before = Self.readSystemMemory()
+        do {
+            try await PrivilegedRunner.runShellCommandWithAdminPrivileges(
+                "/usr/sbin/purge",
+                prompt: "Sweep needs administrator permission to flush macOS disk and inactive memory caches."
+            )
+            try? await Task.sleep(for: .milliseconds(750))
+            let after = Self.readSystemMemory()
+            snapshot = after
+            topApps = Self.readTopRunningApps()
+
+            let cacheDiff = before.cachedFilesBytes > after.cachedFilesBytes
+                ? before.cachedFilesBytes - after.cachedFilesBytes
+                : 0
+            let usedDiff = before.usedBytes > after.usedBytes
+                ? before.usedBytes - after.usedBytes
+                : 0
+
+            lastFlush = FlushResult(
+                reclaimedCacheBytes: cacheDiff,
+                reclaimedUsedBytes: usedDiff,
+                timestamp: Date()
+            )
+        } catch PrivilegedError.cancelled {
+            // User dismissed the Touch ID / password sheet. Keep UI calm.
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+
+        isFlushing = false
+    }
+
+    func terminateApp(pid: pid_t) {
+        if let app = NSRunningApplication(processIdentifier: pid) {
+            app.terminate()
+            Task { [weak self] in
+                try? await Task.sleep(for: .milliseconds(600))
+                self?.refresh()
+            }
+        }
+    }
+
+    // MARK: - Low-level Mach & Sysctl Telemetry
+
+    private nonisolated static func readSystemMemory() -> MemorySnapshot {
+        let total = ProcessInfo.processInfo.physicalMemory
+
+        var pageSize: vm_size_t = 0
+        host_page_size(mach_host_self(), &pageSize)
+        let pageBytes = UInt64(pageSize > 0 ? pageSize : vm_size_t(sysconf(_SC_PAGESIZE)))
+
+        var vmStats = vm_statistics64_data_t()
+        var count = mach_msg_type_number_t(
+            MemoryLayout<vm_statistics64_data_t>.stride / MemoryLayout<integer_t>.stride
+        )
+
+        let kr = withUnsafeMutablePointer(to: &vmStats) { ptr in
+            ptr.withMemoryRebound(to: integer_t.self, capacity: Int(count)) { intPtr in
+                host_statistics64(mach_host_self(), HOST_VM_INFO64, intPtr, &count)
+            }
+        }
+
+        guard kr == KERN_SUCCESS else {
+            return MemorySnapshot(
+                totalBytes: total,
+                appBytes: 0,
+                wiredBytes: 0,
+                compressedBytes: 0,
+                cachedFilesBytes: 0,
+                swapUsedBytes: readSwapUsed(),
+                pressure: readPressureLevel(),
+                timestamp: Date()
+            )
+        }
+
+        // Matches Activity Monitor's memory accounting:
+        // App Memory = internal - purgeable
+        // Wired = wire_count
+        // Compressed = compressor_page_count
+        // Cached Files = external + purgeable
+        let internalPages = UInt64(vmStats.internal_page_count)
+        let purgeablePages = UInt64(vmStats.purgeable_count)
+        let appPages = internalPages > purgeablePages ? (internalPages - purgeablePages) : 0
+        let wiredPages = UInt64(vmStats.wire_count)
+        let compressedPages = UInt64(vmStats.compressor_page_count)
+        let cachedPages = UInt64(vmStats.external_page_count) + purgeablePages
+
+        return MemorySnapshot(
+            totalBytes: total,
+            appBytes: appPages * pageBytes,
+            wiredBytes: wiredPages * pageBytes,
+            compressedBytes: compressedPages * pageBytes,
+            cachedFilesBytes: cachedPages * pageBytes,
+            swapUsedBytes: readSwapUsed(),
+            pressure: readPressureLevel(),
+            timestamp: Date()
+        )
+    }
+
+    private nonisolated static func readSwapUsed() -> UInt64 {
+        var swap = xsw_usage()
+        var size = MemoryLayout<xsw_usage>.stride
+        let res = sysctlbyname("vm.swapusage", &swap, &size, nil, 0)
+        return res == 0 ? swap.xsu_used : 0
+    }
+
+    private nonisolated static func readPressureLevel() -> MemoryPressureLevel {
+        var level: Int32 = 1
+        var size = MemoryLayout<Int32>.stride
+        let res = sysctlbyname("kern.memorystatus_vm_pressure_level", &level, &size, nil, 0)
+        guard res == 0 else { return .normal }
+        switch level {
+        case 4...: return .critical
+        case 2...3: return .warning
+        default: return .normal
+        }
+    }
+
+    private static func readTopRunningApps() -> [RunningAppMemory] {
+        let currentPID = ProcessInfo.processInfo.processIdentifier
+        let apps = NSWorkspace.shared.runningApplications
+            .filter { $0.activationPolicy == .regular && $0.processIdentifier != currentPID }
+
+        var results: [RunningAppMemory] = []
+        results.reserveCapacity(apps.count)
+
+        for app in apps {
+            let pid = app.processIdentifier
+            let footprint = readPhysicalFootprint(pid: pid)
+            guard footprint > 0 else { continue }
+            results.append(
+                RunningAppMemory(
+                    id: pid,
+                    name: app.localizedName ?? "Unknown App",
+                    bundleIdentifier: app.bundleIdentifier,
+                    bundlePath: app.bundleURL?.path,
+                    memoryBytes: footprint
+                )
+            )
+        }
+
+        return results
+            .sorted { $0.memoryBytes > $1.memoryBytes }
+            .prefix(8)
+            .map { $0 }
+    }
+
+    private nonisolated static func readPhysicalFootprint(pid: pid_t) -> UInt64 {
+        var info = rusage_info_v4()
+        let result: Int32 = withUnsafeMutablePointer(to: &info) { infoPtr in
+            infoPtr.withMemoryRebound(to: rusage_info_t?.self, capacity: 1) { rusagePtr in
+                proc_pid_rusage(pid, RUSAGE_INFO_V4, rusagePtr)
+            }
+        }
+        guard result == 0 else { return 0 }
+        return info.ri_phys_footprint
+    }
+}

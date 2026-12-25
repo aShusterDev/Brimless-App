@@ -1,0 +1,589 @@
+import AppKit
+import Foundation
+import Observation
+
+enum AssociatedFileCategory: String, Sendable, CaseIterable {
+    case application = "Application"
+    case appSupport = "Application Support"
+    case caches = "Caches"
+    case preferences = "Preferences"
+    case containers = "Containers"
+    case savedState = "Saved State"
+    case logs = "Logs"
+    case webData = "Web & Storage"
+    case launchItems = "Launch Agents"
+    case other = "Related Data"
+}
+
+struct AssociatedFileItem: Identifiable, Sendable, Equatable {
+    let id: String
+    let url: URL
+    let name: String
+    let category: AssociatedFileCategory
+    let sizeBytes: UInt64
+    let isMainBundle: Bool
+    let requiresAdmin: Bool
+    var isSelected: Bool
+
+    var displayPath: String {
+        let home = FileManager.default.homeDirectoryForCurrentUser.path
+        if url.path.hasPrefix(home) {
+            return "~" + url.path.dropFirst(home.count)
+        }
+        return url.path
+    }
+}
+
+struct InstalledApp: Identifiable, Sendable, Equatable {
+    let id: String
+    let name: String
+    let bundleIdentifier: String?
+    let version: String?
+    let url: URL
+    var sizeBytes: UInt64
+    var isSizeLoaded: Bool
+    var lastUsedDate: Date?
+
+    var isRunning: Bool {
+        if let bundleIdentifier {
+            return NSWorkspace.shared.runningApplications.contains { $0.bundleIdentifier == bundleIdentifier }
+        }
+        return NSWorkspace.shared.runningApplications.contains { $0.bundleURL?.standardizedFileURL == url.standardizedFileURL }
+    }
+}
+
+enum AppSortOrder: String, CaseIterable, Identifiable {
+    case size = "Largest"
+    case name = "Name"
+    case recent = "Last Used"
+
+    var id: String { rawValue }
+}
+
+struct UninstallSummary: Equatable, Sendable {
+    let appName: String
+    let itemsTrashed: Int
+    let reclaimedBytes: UInt64
+    let failedPaths: [String]
+}
+
+@MainActor
+@Observable
+final class AppScannerService {
+    private(set) var apps: [InstalledApp] = []
+    private(set) var isScanning: Bool = false
+    private(set) var isComputingSizes: Bool = false
+
+    private(set) var selectedAppID: String?
+    private(set) var associatedFiles: [AssociatedFileItem] = []
+    private(set) var isScanningAssociated: Bool = false
+
+    private(set) var isUninstalling: Bool = false
+    private(set) var lastSummary: UninstallSummary?
+    private(set) var errorMessage: String?
+
+    var searchQuery: String = ""
+    var sortOrder: AppSortOrder = .size
+
+    private var sizeTask: Task<Void, Never>?
+    private var associatedTask: Task<Void, Never>?
+
+    var selectedApp: InstalledApp? {
+        guard let selectedAppID else { return nil }
+        return apps.first { $0.id == selectedAppID }
+    }
+
+    var filteredApps: [InstalledApp] {
+        let query = searchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
+        let base: [InstalledApp]
+        if query.isEmpty {
+            base = apps
+        } else {
+            base = apps.filter {
+                $0.name.localizedCaseInsensitiveContains(query)
+                || ($0.bundleIdentifier?.localizedCaseInsensitiveContains(query) ?? false)
+            }
+        }
+
+        switch sortOrder {
+        case .size:
+            return base.sorted {
+                if $0.sizeBytes != $1.sizeBytes { return $0.sizeBytes > $1.sizeBytes }
+                return $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending
+            }
+        case .name:
+            return base.sorted {
+                $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending
+            }
+        case .recent:
+            return base.sorted {
+                let d0 = $0.lastUsedDate ?? .distantPast
+                let d1 = $1.lastUsedDate ?? .distantPast
+                if d0 != d1 { return d0 > d1 }
+                return $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending
+            }
+        }
+    }
+
+    var selectedAssociatedSize: UInt64 {
+        associatedFiles.filter(\.isSelected).reduce(0) { $0 + $1.sizeBytes }
+    }
+
+    var selectedAssociatedCount: Int {
+        associatedFiles.filter(\.isSelected).count
+    }
+
+    func scanInstalledApps() {
+        sizeTask?.cancel()
+        associatedTask?.cancel()
+        isScanning = true
+        errorMessage = nil
+
+        let currentBundlePath = Bundle.main.bundleURL.standardizedFileURL.path
+
+        Task {
+            let discovered = await Task.detached(priority: .userInitiated) {
+                Self.discoverApps(excludingPath: currentBundlePath)
+            }.value
+
+            self.apps = discovered
+            self.isScanning = false
+
+            if let currentID = self.selectedAppID, !discovered.contains(where: { $0.id == currentID }) {
+                self.selectedAppID = nil
+                self.associatedFiles = []
+            }
+
+            self.computeSizesInBackground(for: discovered)
+        }
+    }
+
+    func selectApp(_ app: InstalledApp?) {
+        selectedAppID = app?.id
+        associatedTask?.cancel()
+        lastSummary = nil
+        errorMessage = nil
+
+        guard let app else {
+            associatedFiles = []
+            isScanningAssociated = false
+            return
+        }
+
+        isScanningAssociated = true
+        associatedFiles = []
+
+        associatedTask = Task {
+            let items = await Task.detached(priority: .userInitiated) {
+                Self.findAssociatedFiles(for: app)
+            }.value
+
+            guard !Task.isCancelled, self.selectedAppID == app.id else { return }
+            self.associatedFiles = items
+            self.isScanningAssociated = false
+        }
+    }
+
+    func toggleAssociatedFile(id: String) {
+        guard let index = associatedFiles.firstIndex(where: { $0.id == id }) else { return }
+        associatedFiles[index].isSelected.toggle()
+    }
+
+    func setAllAssociatedFilesSelected(_ selected: Bool) {
+        for idx in associatedFiles.indices {
+            associatedFiles[idx].isSelected = selected
+        }
+    }
+
+    func uninstallSelectedItems() async {
+        guard let app = selectedApp, !isUninstalling else { return }
+        let itemsToDelete = associatedFiles.filter(\.isSelected)
+        guard !itemsToDelete.isEmpty else { return }
+
+        isUninstalling = true
+        errorMessage = nil
+        lastSummary = nil
+
+        // Quit the app gracefully first if it is currently running.
+        if app.isRunning {
+            let running = NSWorkspace.shared.runningApplications.filter {
+                if let bid = app.bundleIdentifier, let rbid = $0.bundleIdentifier {
+                    return bid == rbid
+                }
+                return $0.bundleURL?.standardizedFileURL == app.url.standardizedFileURL
+            }
+            for proc in running {
+                proc.terminate()
+            }
+            try? await Task.sleep(for: .milliseconds(900))
+            for proc in running where !proc.isTerminated {
+                proc.forceTerminate()
+            }
+            try? await Task.sleep(for: .milliseconds(300))
+        }
+
+        var trashedCount = 0
+        var reclaimedBytes: UInt64 = 0
+        var adminNeeded: [AssociatedFileItem] = []
+        var failedPaths: [String] = []
+
+        let fm = FileManager.default
+        for item in itemsToDelete {
+            guard fm.fileExists(atPath: item.url.path) else { continue }
+            do {
+                var trashedURL: NSURL?
+                try fm.trashItem(at: item.url, resultingItemURL: &trashedURL)
+                trashedCount += 1
+                reclaimedBytes += item.sizeBytes
+            } catch {
+                adminNeeded.append(item)
+            }
+        }
+
+        if !adminNeeded.isEmpty {
+            do {
+                try await PrivilegedRunner.movePathsToTrashWithAdminPrivileges(
+                    adminNeeded.map(\.url),
+                    prompt: "Sweep needs administrator permission to move \(app.name) and its protected files to Trash."
+                )
+                for item in adminNeeded {
+                    if !fm.fileExists(atPath: item.url.path) {
+                        trashedCount += 1
+                        reclaimedBytes += item.sizeBytes
+                    } else {
+                        failedPaths.append(item.displayPath)
+                    }
+                }
+            } catch PrivilegedError.cancelled {
+                isUninstalling = false
+                // Refresh remaining files in case some user-level items were trashed
+                if trashedCount > 0 {
+                    selectApp(apps.first { $0.id == app.id })
+                }
+                return
+            } catch {
+                errorMessage = error.localizedDescription
+                failedPaths.append(contentsOf: adminNeeded.map(\.displayPath))
+            }
+        }
+
+        let mainRemoved = !fm.fileExists(atPath: app.url.path)
+        if mainRemoved {
+            apps.removeAll { $0.id == app.id }
+            selectedAppID = nil
+            associatedFiles = []
+        } else {
+            // Re-scan remaining items if user unchecked the main .app bundle
+            selectApp(app)
+        }
+
+        lastSummary = UninstallSummary(
+            appName: app.name,
+            itemsTrashed: trashedCount,
+            reclaimedBytes: reclaimedBytes,
+            failedPaths: failedPaths
+        )
+        isUninstalling = false
+    }
+
+    // MARK: - Background Size Calculation
+
+    private func computeSizesInBackground(for initialApps: [InstalledApp]) {
+        sizeTask?.cancel()
+        isComputingSizes = true
+
+        sizeTask = Task {
+            await withTaskGroup(of: (String, UInt64).self) { group in
+                let maxConcurrent = 6
+                var iterator = initialApps.makeIterator()
+
+                for _ in 0..<maxConcurrent {
+                    if let next = iterator.next() {
+                        group.addTask(priority: .utility) {
+                            (next.id, FileSizing.sizeOfItem(at: next.url))
+                        }
+                    }
+                }
+
+                while let (appID, bytes) = await group.next() {
+                    if Task.isCancelled { break }
+                    if let idx = self.apps.firstIndex(where: { $0.id == appID }) {
+                        self.apps[idx].sizeBytes = bytes
+                        self.apps[idx].isSizeLoaded = true
+                    }
+                    if let next = iterator.next() {
+                        group.addTask(priority: .utility) {
+                            (next.id, FileSizing.sizeOfItem(at: next.url))
+                        }
+                    }
+                }
+            }
+            self.isComputingSizes = false
+        }
+    }
+
+    // MARK: - Discovery & Leftover Matching
+
+    private nonisolated static func discoverApps(excludingPath: String) -> [InstalledApp] {
+        let fm = FileManager.default
+        let searchRoots = [
+            URL(fileURLWithPath: "/Applications", isDirectory: true),
+            fm.homeDirectoryForCurrentUser.appendingPathComponent("Applications", isDirectory: true)
+        ]
+
+        var seenPaths = Set<String>()
+        var found: [InstalledApp] = []
+
+        for root in searchRoots {
+            guard fm.fileExists(atPath: root.path) else { continue }
+            guard let contents = try? fm.contentsOfDirectory(
+                at: root,
+                includingPropertiesForKeys: [.isDirectoryKey, .contentAccessDateKey, .isSymbolicLinkKey],
+                options: [.skipsHiddenFiles]
+            ) else { continue }
+
+            for entry in contents {
+                if entry.pathExtension.lowercased() == "app" {
+                    if let app = makeInstalledApp(from: entry, excludingPath: excludingPath, seen: &seenPaths) {
+                        found.append(app)
+                    }
+                } else if (try? entry.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true,
+                          entry.lastPathComponent != "Utilities" {
+                    // Check one level deep (e.g. /Applications/Adobe .../)
+                    if let subItems = try? fm.contentsOfDirectory(
+                        at: entry,
+                        includingPropertiesForKeys: [.isDirectoryKey, .contentAccessDateKey, .isSymbolicLinkKey],
+                        options: [.skipsHiddenFiles]
+                    ) {
+                        for sub in subItems where sub.pathExtension.lowercased() == "app" {
+                            if let app = makeInstalledApp(from: sub, excludingPath: excludingPath, seen: &seenPaths) {
+                                found.append(app)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        return found.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+    }
+
+    private nonisolated static func makeInstalledApp(
+        from url: URL,
+        excludingPath: String,
+        seen: inout Set<String>
+    ) -> InstalledApp? {
+        let standardized = url.standardizedFileURL.path
+        if standardized == excludingPath || seen.contains(standardized) {
+            return nil
+        }
+
+        // Skip symlinks pointing into /System
+        let resolved = url.resolvingSymlinksInPath().path
+        if resolved.hasPrefix("/System/") {
+            return nil
+        }
+
+        seen.insert(standardized)
+
+        let plistURL = url.appendingPathComponent("Contents/Info.plist")
+        var displayName = url.deletingPathExtension().lastPathComponent
+        var bundleID: String?
+        var version: String?
+
+        if let data = try? Data(contentsOf: plistURL),
+           let dict = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any] {
+            if let dn = dict["CFBundleDisplayName"] as? String, !dn.isEmpty {
+                displayName = dn
+            } else if let bn = dict["CFBundleName"] as? String, !bn.isEmpty {
+                displayName = bn
+            }
+            bundleID = dict["CFBundleIdentifier"] as? String
+            version = dict["CFBundleShortVersionString"] as? String ?? dict["CFBundleVersion"] as? String
+        }
+
+        if bundleID == "com.sweep.maccleaner" {
+            return nil
+        }
+
+        let lastUsed = try? url.resourceValues(forKeys: [.contentAccessDateKey]).contentAccessDate
+
+        return InstalledApp(
+            id: standardized,
+            name: displayName,
+            bundleIdentifier: bundleID,
+            version: version,
+            url: url,
+            sizeBytes: 0,
+            isSizeLoaded: false,
+            lastUsedDate: lastUsed
+        )
+    }
+
+    private nonisolated static func findAssociatedFiles(for app: InstalledApp) -> [AssociatedFileItem] {
+        let fm = FileManager.default
+        let home = fm.homeDirectoryForCurrentUser
+
+        var items: [AssociatedFileItem] = []
+        var seen = Set<String>()
+
+        let mainSize = app.isSizeLoaded ? app.sizeBytes : FileSizing.sizeOfItem(at: app.url)
+        let mainPath = app.url.standardizedFileURL.path
+        seen.insert(mainPath)
+
+        items.append(
+            AssociatedFileItem(
+                id: mainPath,
+                url: app.url,
+                name: app.url.lastPathComponent,
+                category: .application,
+                sizeBytes: mainSize,
+                isMainBundle: true,
+                requiresAdmin: !fm.isWritableFile(atPath: app.url.deletingLastPathComponent().path),
+                isSelected: true
+            )
+        )
+
+        let searchTargets: [(URL, AssociatedFileCategory, Bool)] = [
+            (home.appendingPathComponent("Library/Application Support"), .appSupport, true),
+            (home.appendingPathComponent("Library/Caches"), .caches, true),
+            (home.appendingPathComponent("Library/Preferences"), .preferences, false),
+            (home.appendingPathComponent("Library/Preferences/ByHost"), .preferences, false),
+            (home.appendingPathComponent("Library/Containers"), .containers, false),
+            (home.appendingPathComponent("Library/Group Containers"), .containers, false),
+            (home.appendingPathComponent("Library/Saved Application State"), .savedState, false),
+            (home.appendingPathComponent("Library/Logs"), .logs, true),
+            (home.appendingPathComponent("Library/HTTPStorages"), .webData, false),
+            (home.appendingPathComponent("Library/WebKit"), .webData, false),
+            (home.appendingPathComponent("Library/Cookies"), .webData, false),
+            (home.appendingPathComponent("Library/Application Scripts"), .other, false),
+            (home.appendingPathComponent("Library/LaunchAgents"), .launchItems, false),
+            (URL(fileURLWithPath: "/Library/Application Support"), .appSupport, true),
+            (URL(fileURLWithPath: "/Library/Caches"), .caches, false),
+            (URL(fileURLWithPath: "/Library/Preferences"), .preferences, false),
+            (URL(fileURLWithPath: "/Library/LaunchAgents"), .launchItems, false),
+            (URL(fileURLWithPath: "/Library/LaunchDaemons"), .launchItems, false)
+        ]
+
+        let bundleID = app.bundleIdentifier?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let appNames = candidateNames(for: app)
+
+        for (directory, category, allowNameMatch) in searchTargets {
+            guard fm.fileExists(atPath: directory.path),
+                  let entries = try? fm.contentsOfDirectory(
+                      at: directory,
+                      includingPropertiesForKeys: [.isDirectoryKey],
+                      options: [.skipsHiddenFiles]
+                  ) else { continue }
+
+            let isGroupContainers = directory.lastPathComponent == "Group Containers"
+
+            for entry in entries {
+                let fileName = entry.lastPathComponent
+                let stdPath = entry.standardizedFileURL.path
+                guard !seen.contains(stdPath) else { continue }
+
+                if matchesEntry(
+                    fileName: fileName,
+                    bundleID: bundleID,
+                    appNames: appNames,
+                    allowNameMatch: allowNameMatch,
+                    isGroupContainers: isGroupContainers
+                ) {
+                    seen.insert(stdPath)
+                    let size = FileSizing.sizeOfItem(at: entry)
+                    let needsAdmin = stdPath.hasPrefix("/Library/")
+                        || !fm.isWritableFile(atPath: entry.deletingLastPathComponent().path)
+
+                    items.append(
+                        AssociatedFileItem(
+                            id: stdPath,
+                            url: entry,
+                            name: fileName,
+                            category: category,
+                            sizeBytes: size,
+                            isMainBundle: false,
+                            requiresAdmin: needsAdmin,
+                            isSelected: true
+                        )
+                    )
+                }
+            }
+        }
+
+        return items.sorted { lhs, rhs in
+            if lhs.isMainBundle != rhs.isMainBundle { return lhs.isMainBundle }
+            if lhs.sizeBytes != rhs.sizeBytes { return lhs.sizeBytes > rhs.sizeBytes }
+            return lhs.name.localizedCaseInsensitiveCompare(rhs.name) == .orderedAscending
+        }
+    }
+
+    private nonisolated static func candidateNames(for app: InstalledApp) -> [String] {
+        let genericBlocklist: Set<String> = [
+            "app", "core", "data", "home", "mail", "maps", "music", "news",
+            "notes", "books", "clock", "files", "media", "photo", "photos",
+            "store", "system", "tools", "apple", "helper", "update", "agent"
+        ]
+
+        var names: [String] = []
+        let rawCandidates = [
+            app.name,
+            app.url.deletingPathExtension().lastPathComponent
+        ]
+
+        for raw in rawCandidates {
+            let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+            let lower = trimmed.lowercased()
+            if trimmed.count >= 4, !genericBlocklist.contains(lower), !names.contains(lower) {
+                names.append(lower)
+            }
+        }
+        return names
+    }
+
+    private nonisolated static func matchesEntry(
+        fileName: String,
+        bundleID: String?,
+        appNames: [String],
+        allowNameMatch: Bool,
+        isGroupContainers: Bool
+    ) -> Bool {
+        let lowerFile = fileName.lowercased()
+        let baseName = (fileName as NSString).deletingPathExtension.lowercased()
+
+        // Never match Apple core system identifiers unless the app itself is an Apple bundle ID.
+        if let bundleID, !bundleID.isEmpty {
+            let lowerID = bundleID.lowercased()
+            if isGroupContainers {
+                // e.g. "UBF8T346G9.com.microsoft.teams" or "group.com.example.app"
+                if lowerFile == lowerID
+                    || lowerFile.hasSuffix(".\(lowerID)")
+                    || lowerFile.contains(".\(lowerID).") {
+                    return true
+                }
+            } else {
+                if lowerFile == lowerID
+                    || baseName == lowerID
+                    || lowerFile.hasPrefix("\(lowerID).")
+                    || lowerFile.hasPrefix("\(lowerID)-") {
+                    return true
+                }
+            }
+        }
+
+        if allowNameMatch {
+            for name in appNames {
+                if lowerFile == name || baseName == name {
+                    return true
+                }
+                let compactFile = lowerFile.replacingOccurrences(of: " ", with: "")
+                let compactName = name.replacingOccurrences(of: " ", with: "")
+                if compactName.count >= 6 && compactFile == compactName {
+                    return true
+                }
+            }
+        }
+
+        return false
+    }
+}

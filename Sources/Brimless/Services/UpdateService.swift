@@ -187,28 +187,47 @@ final class UpdateService {
     }
 
     func installUpdate(_ release: AppReleaseInfo) async {
-        guard let zipURL = release.zipAssetURL else {
-            NSWorkspace.shared.open(release.htmlURL)
+        var resolvedRelease = release
+        var zipURL = release.zipAssetURL
+
+        // If the initial check caught GitHub mid-upload (before assets finished attaching),
+        // re-fetch the release ignoring cache and fall back to the canonical release ZIP URL.
+        if zipURL == nil {
+            status = .downloading(release)
+            if let refreshed = try? await Self.fetchLatestRelease(currentVersion: currentVersion),
+               refreshed.tagName == release.tagName,
+               let freshZip = refreshed.zipAssetURL {
+                resolvedRelease = refreshed
+                availableUpdate = refreshed
+                zipURL = freshZip
+            } else {
+                zipURL = URL(string: "https://github.com/\(Self.repoSlug)/releases/download/\(release.tagName)/Brimless-macOS.zip")
+            }
+        }
+
+        guard let finalZipURL = zipURL else {
+            NSWorkspace.shared.open(resolvedRelease.htmlURL)
+            status = .available(resolvedRelease)
             return
         }
 
-        status = .downloading(release)
+        status = .downloading(resolvedRelease)
 
         do {
-            let extractedApp = try await Self.downloadAndExtractApp(from: zipURL)
-            status = .installing(release)
+            let extractedApp = try await Self.downloadAndExtractApp(from: finalZipURL)
+            status = .installing(resolvedRelease)
 
             let currentBundle = Bundle.main.bundleURL
             guard currentBundle.pathExtension.lowercased() == "app" else {
                 // Not running as a .app bundle (e.g. swift run) — reveal extracted update in Finder.
                 NSWorkspace.shared.activateFileViewerSelecting([extractedApp])
-                status = .available(release)
+                status = .available(resolvedRelease)
                 return
             }
 
             try await Self.replaceAndRelaunch(currentAppURL: currentBundle, newAppURL: extractedApp)
         } catch PrivilegedError.cancelled {
-            status = .available(release)
+            status = .available(resolvedRelease)
         } catch {
             status = .error("Update failed: \(error.localizedDescription)")
         }
@@ -232,10 +251,10 @@ final class UpdateService {
         guard let url = URL(string: "https://api.github.com/repos/\(repoSlug)/releases/latest") else {
             throw URLError(.badURL)
         }
-        var request = URLRequest(url: url)
+        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 15)
         request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
         request.setValue("Brimless/\(currentVersion)", forHTTPHeaderField: "User-Agent")
-        request.timeoutInterval = 15
+        request.setValue("no-cache", forHTTPHeaderField: "Cache-Control")
 
         let (data, response) = try await URLSession.shared.data(for: request)
         guard let http = response as? HTTPURLResponse else {

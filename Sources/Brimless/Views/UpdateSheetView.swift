@@ -2,15 +2,23 @@ import AppKit
 import SwiftUI
 
 /// Configures the Software Update window to be completely flush (hides close/minimize/zoom
-/// traffic lights, enables dragging by background) and smoothly resizes the NSWindow to fit
-/// dynamic content height changes so nothing ever overlaps or clips.
+/// traffic lights, transparent glass backing, draggable by background) and smoothly resizes
+/// the NSWindow to the exact measured SwiftUI content height so there is never a bottom bar.
 private struct FlushUpdateWindowConfigurator: NSViewRepresentable {
-    let layoutKey: String
+    let targetWidth: CGFloat
+    let targetHeight: CGFloat
+
+    final class Coordinator {
+        var hasSizedOnce = false
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
 
     func makeNSView(context: Context) -> NSView {
         let view = NSView()
         DispatchQueue.main.async {
             configure(view.window)
+            resizeToFit(view.window, coordinator: context.coordinator)
         }
         return view
     }
@@ -18,7 +26,7 @@ private struct FlushUpdateWindowConfigurator: NSViewRepresentable {
     func updateNSView(_ nsView: NSView, context: Context) {
         DispatchQueue.main.async {
             configure(nsView.window)
-            resizeToFit(nsView.window)
+            resizeToFit(nsView.window, coordinator: context.coordinator)
         }
     }
 
@@ -26,25 +34,29 @@ private struct FlushUpdateWindowConfigurator: NSViewRepresentable {
         guard let window else { return }
         window.titleVisibility = .hidden
         window.titlebarAppearsTransparent = true
+        window.titlebarSeparatorStyle = .none
         window.styleMask.insert(.fullSizeContentView)
         window.isMovableByWindowBackground = true
+        window.isOpaque = false
+        window.backgroundColor = .clear
 
         window.standardWindowButton(.closeButton)?.isHidden = true
         window.standardWindowButton(.miniaturizeButton)?.isHidden = true
         window.standardWindowButton(.zoomButton)?.isHidden = true
     }
 
-    private func resizeToFit(_ window: NSWindow?) {
-        guard let window, let contentView = window.contentView else { return }
-        contentView.layoutSubtreeIfNeeded()
-        let fitting = contentView.fittingSize
-        guard fitting.width > 100, fitting.height > 100 else { return }
+    private func resizeToFit(_ window: NSWindow?, coordinator: Coordinator) {
+        guard let window, targetHeight > 100 else { return }
+
+        let newWidth = ceil(targetWidth)
+        let newHeight = ceil(targetHeight)
+        let targetSize = NSSize(width: newWidth, height: newHeight)
+        window.minSize = targetSize
+        window.maxSize = targetSize
 
         let currentFrame = window.frame
-        let newWidth = max(448, fitting.width)
-        let newHeight = fitting.height
-
-        guard abs(currentFrame.height - newHeight) > 1 || abs(currentFrame.width - newWidth) > 1 else {
+        guard abs(currentFrame.height - newHeight) > 0.5 || abs(currentFrame.width - newWidth) > 0.5 else {
+            coordinator.hasSizedOnce = true
             return
         }
 
@@ -52,62 +64,62 @@ private struct FlushUpdateWindowConfigurator: NSViewRepresentable {
         let newOriginY = currentFrame.maxY - newHeight
         let newOriginX = currentFrame.midX - newWidth * 0.5
         let targetFrame = NSRect(x: newOriginX, y: newOriginY, width: newWidth, height: newHeight)
-        window.setFrame(targetFrame, display: true, animate: true)
+        let shouldAnimate = coordinator.hasSizedOnce
+        coordinator.hasSizedOnce = true
+        window.setFrame(targetFrame, display: true, animate: shouldAnimate)
     }
 }
 
 struct UpdateSheetView: View {
     @Bindable var updateService: UpdateService
     @Environment(\.dismiss) private var dismiss
-
-    private var statusLayoutKey: String {
-        switch updateService.status {
-        case .idle: return "idle"
-        case .checking: return "checking"
-        case .upToDate(let v): return "upToDate-\(v)"
-        case .available(let r): return "available-\(r.version)-\(r.conciseBullets.count)"
-        case .downloading(let r): return "downloading-\(r.version)"
-        case .installing(let r): return "installing-\(r.version)"
-        case .error(let m): return "error-\(m.count)"
-        }
-    }
+    @ViewState private var measuredHeight: CGFloat = 0
 
     var body: some View {
-        VStack(spacing: 18) {
-            HStack(spacing: 14) {
-                BrimlessLogoView(size: 46)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Software Update")
-                        .font(.system(size: 16.5, weight: .semibold))
-                        .tracking(-0.2)
-                    Text("Installed: v\(updateService.currentVersion)")
-                        .font(.system(size: 12))
-                        .foregroundStyle(.secondary)
-                        .monospacedDigit()
+        BrimAmbientCanvas {
+            VStack(spacing: 18) {
+                HStack(spacing: 14) {
+                    BrimlessLogoView(size: 46)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Software Update")
+                            .font(.system(size: 16.5, weight: .semibold))
+                            .tracking(-0.2)
+                        Text("Installed: v\(updateService.currentVersion)")
+                            .font(.system(size: 12))
+                            .foregroundStyle(.secondary)
+                            .monospacedDigit()
+                    }
+                    Spacer()
                 }
-                Spacer()
+
+                HairlineDivider()
+
+                statusBody
+
+                automaticUpdatesRow
+
+                HairlineDivider()
+
+                footerButtons
             }
-
-            HairlineDivider()
-
-            statusBody
-
-            automaticUpdatesRow
-
-            HairlineDivider()
-
-            footerButtons
+            .padding(24)
+            .frame(width: 448)
+            .fixedSize(horizontal: false, vertical: true)
+            .background(
+                GeometryReader { proxy in
+                    Color.clear
+                        .onAppear { measuredHeight = proxy.size.height }
+                        .onChange(of: proxy.size.height) { _, newHeight in
+                            measuredHeight = newHeight
+                        }
+                }
+            )
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         }
-        .padding(24)
         .frame(width: 448)
-        .fixedSize(horizontal: false, vertical: true)
-        .background(
-            ZStack {
-                BrimAmbientCanvas { Color.clear }
-                FlushUpdateWindowConfigurator(layoutKey: statusLayoutKey)
-            }
-        )
-        .ignoresSafeArea(.container, edges: .top)
+        .frame(height: measuredHeight > 0 ? measuredHeight : nil)
+        .ignoresSafeArea()
+        .background(FlushUpdateWindowConfigurator(targetWidth: 448, targetHeight: measuredHeight))
         .animation(BrimTheme.smoothSpring, value: updateService.status)
     }
 

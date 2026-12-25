@@ -4,7 +4,7 @@
   <p><strong>A clean, modern, minimalist macOS utility to flush memory, uninstall apps cleanly, and clear safe clutter.</strong></p>
   <p>
     <a href="https://github.com/aShusterDev/Brimless-App/releases/latest">
-      <img src="https://img.shields.io/github/v/release/aShusterDev/Brimless-App?style=flat-square&color=2eb88a&label=Download" alt="Download Latest Release" />
+      <img src="https://img.shields.io/github/v/release/aShusterDev/Brimless-App?style=flat-square&color=2eb88a&label=Download&sort=semver" alt="Download Latest Release" />
     </a>
     <img src="https://img.shields.io/badge/macOS-14%2B-1c1e22?style=flat-square" alt="macOS 14+" />
     <img src="https://img.shields.io/badge/Apple%20Silicon-M1%20%E2%80%A2%20M2%20%E2%80%A2%20M3%20%E2%80%A2%20M4-1c1e22?style=flat-square" alt="Apple Silicon" />

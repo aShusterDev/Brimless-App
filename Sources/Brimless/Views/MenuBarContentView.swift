@@ -10,7 +10,7 @@ struct MenuBarContentView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
-                Text("Sweep")
+                Text("Brimless")
                     .font(.system(size: 13, weight: .semibold))
                 Spacer()
                 Text("\(snap.usagePercent)% RAM")
@@ -75,11 +75,11 @@ struct MenuBarContentView: View {
             HairlineDivider()
 
             VStack(spacing: 4) {
-                menuActionRow(title: "Open Sweep", icon: "macwindow") {
+                menuActionRow(title: "Open Brimless", icon: "macwindow") {
                     openWindow(id: "main")
                     NSApp.activate(ignoringOtherApps: true)
                 }
-                menuActionRow(title: "Quit Sweep", icon: "power") {
+                menuActionRow(title: "Quit Brimless", icon: "power") {
                     NSApp.terminate(nil)
                 }
             }

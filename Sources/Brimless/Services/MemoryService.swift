@@ -115,7 +115,7 @@ final class MemoryService {
         do {
             try await PrivilegedRunner.runShellCommandWithAdminPrivileges(
                 "/usr/sbin/purge",
-                prompt: "Sweep needs administrator permission to flush macOS disk and inactive memory caches."
+                prompt: "Brimless needs administrator permission to flush macOS disk and inactive memory caches."
             )
             try? await Task.sleep(for: .milliseconds(750))
             let after = Self.readSystemMemory()

@@ -159,7 +159,7 @@ final class JunkCleanerService {
             category: .userCaches,
             defaultSelected: true,
             skipPredicate: { name in
-                name.hasPrefix("com.apple.") || name.hasPrefix("CloudKit") || name == "com.sweep.maccleaner"
+                name.hasPrefix("com.apple.") || name.hasPrefix("CloudKit") || name == "com.brimless.mac"
             }
         )
         if !cacheItems.isEmpty {

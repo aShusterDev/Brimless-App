@@ -1,6 +1,6 @@
 import Foundation
 
-/// Centralized, fail-closed safety guard that guarantees Sweep can never
+/// Centralized, fail-closed safety guard that guarantees Brimless can never
 /// touch macOS system files, Apple built-in apps, or critical user data.
 enum SystemSafetyGuard {
     private static let homePath: String = FileManager.default.homeDirectoryForCurrentUser
@@ -76,7 +76,7 @@ enum SystemSafetyGuard {
         "containers",
         "group containers",
         "utilities",
-        "com.sweep.maccleaner"
+        "com.brimless.mac"
     ]
 
     /// Returns `true` only if `url` is a safe, non-Apple, third-party `.app` bundle
@@ -85,7 +85,7 @@ enum SystemSafetyGuard {
         guard url.pathExtension.lowercased() == "app" else { return false }
 
         if let bid = bundleIdentifier?.lowercased() {
-            if bid.hasPrefix("com.apple.") || bid == "com.sweep.maccleaner" {
+            if bid.hasPrefix("com.apple.") || bid == "com.brimless.mac" {
                 return false
             }
         }
@@ -111,7 +111,7 @@ enum SystemSafetyGuard {
         if let data = try? Data(contentsOf: plistURL),
            let dict = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any],
            let diskBundleID = (dict["CFBundleIdentifier"] as? String)?.lowercased() {
-            if diskBundleID.hasPrefix("com.apple.") || diskBundleID == "com.sweep.maccleaner" {
+            if diskBundleID.hasPrefix("com.apple.") || diskBundleID == "com.brimless.mac" {
                 return false
             }
         }
@@ -171,7 +171,7 @@ enum SystemSafetyGuard {
     }
 
     /// Returns `true` only for direct children inside `~/.Trash` (the ONLY location where
-    /// Sweep ever calls permanent removal instead of moving to Trash).
+    /// Brimless ever calls permanent removal instead of moving to Trash).
     static func isSafeToPermanentlyEmptyFromTrash(_ url: URL) -> Bool {
         let stdURL = url.standardizedFileURL
         let parentPath = stdURL.deletingLastPathComponent().path

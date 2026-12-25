@@ -2,17 +2,17 @@
 import PackageDescription
 
 let package = Package(
-    name: "Sweep",
+    name: "Brimless",
     platforms: [
         .macOS(.v14)
     ],
     products: [
-        .executable(name: "Sweep", targets: ["Sweep"])
+        .executable(name: "Brimless", targets: ["Brimless"])
     ],
     targets: [
         .executableTarget(
-            name: "Sweep",
-            path: "Sources/Sweep",
+            name: "Brimless",
+            path: "Sources/Brimless",
             linkerSettings: [
                 .linkedFramework("AppKit"),
                 .linkedFramework("SwiftUI")

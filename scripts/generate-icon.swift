@@ -15,6 +15,24 @@ if CommandLine.arguments.count >= 4, CommandLine.arguments[2] == "--png" {
     outputPNG = URL(fileURLWithPath: CommandLine.arguments[3])
 }
 
+/// Builds a smooth, precision isometric diamond/tile path with rounded corners.
+func isometricTilePath(center: CGPoint, halfWidth: CGFloat, halfHeight: CGFloat, cornerRadius: CGFloat) -> CGPath {
+    let top = CGPoint(x: center.x, y: center.y + halfHeight)
+    let right = CGPoint(x: center.x + halfWidth, y: center.y)
+    let bottom = CGPoint(x: center.x, y: center.y - halfHeight)
+    let left = CGPoint(x: center.x - halfWidth, y: center.y)
+
+    let path = CGMutablePath()
+    let midTopLeft = CGPoint(x: (top.x + left.x) * 0.5, y: (top.y + left.y) * 0.5)
+    path.move(to: midTopLeft)
+    path.addArc(tangent1End: top, tangent2End: right, radius: cornerRadius)
+    path.addArc(tangent1End: right, tangent2End: bottom, radius: cornerRadius)
+    path.addArc(tangent1End: bottom, tangent2End: left, radius: cornerRadius)
+    path.addArc(tangent1End: left, tangent2End: top, radius: cornerRadius)
+    path.closeSubpath()
+    return path
+}
+
 func renderPNGData(pixelSize: Int) throws -> Data {
     let colorSpace = CGColorSpaceCreateDeviceRGB()
     let bitmapInfo = CGImageAlphaInfo.premultipliedLast.rawValue
@@ -41,26 +59,27 @@ func renderPNGData(pixelSize: Int) throws -> Data {
     let radius = rect.width * 0.225
     let bgPath = CGPath(roundedRect: rect, cornerWidth: radius, cornerHeight: radius, transform: nil)
 
-    // Soft drop shadow
+    // Soft outer squircle drop shadow
     ctx.saveGState()
     ctx.setShadow(
         offset: CGSize(width: 0, height: -s * 0.018),
         blur: s * 0.04,
-        color: CGColor(colorSpace: colorSpace, components: [0, 0, 0, 0.35])!
+        color: CGColor(colorSpace: colorSpace, components: [0, 0, 0, 0.36])!
     )
     ctx.addPath(bgPath)
-    ctx.setFillColor(CGColor(colorSpace: colorSpace, components: [0.08, 0.09, 0.11, 1])!)
+    ctx.setFillColor(CGColor(colorSpace: colorSpace, components: [0.07, 0.08, 0.10, 1])!)
     ctx.fillPath()
     ctx.restoreGState()
 
-    // Background obsidian gradient
+    // Clip to squircle interior
     ctx.saveGState()
     ctx.addPath(bgPath)
     ctx.clip()
 
+    // Deep slate-obsidian vertical background gradient
     let bgColors = [
-        CGColor(colorSpace: colorSpace, components: [0.15, 0.17, 0.20, 1])!,
-        CGColor(colorSpace: colorSpace, components: [0.07, 0.08, 0.10, 1])!
+        CGColor(colorSpace: colorSpace, components: [0.14, 0.16, 0.20, 1])!,
+        CGColor(colorSpace: colorSpace, components: [0.06, 0.07, 0.09, 1])!
     ] as CFArray
     if let grad = CGGradient(colorsSpace: colorSpace, colors: bgColors, locations: [0.0, 1.0]) {
         ctx.drawLinearGradient(
@@ -71,82 +90,138 @@ func renderPNGData(pixelSize: Int) throws -> Data {
         )
     }
 
-    // Subtle radial mint glow
+    // Subtle atmospheric teal-mint lift glow behind the floating planes
+    let glowCenter = CGPoint(x: rect.midX, y: rect.midY + rect.height * 0.04)
     let glowColors = [
-        CGColor(colorSpace: colorSpace, components: [0.20, 0.78, 0.62, 0.24])!,
-        CGColor(colorSpace: colorSpace, components: [0.20, 0.78, 0.62, 0.0])!
+        CGColor(colorSpace: colorSpace, components: [0.24, 0.84, 0.72, 0.25])!,
+        CGColor(colorSpace: colorSpace, components: [0.18, 0.66, 0.62, 0.07])!,
+        CGColor(colorSpace: colorSpace, components: [0.10, 0.30, 0.35, 0.0])!
     ] as CFArray
-    if let glow = CGGradient(colorsSpace: colorSpace, colors: glowColors, locations: [0.0, 1.0]) {
+    if let glow = CGGradient(colorsSpace: colorSpace, colors: glowColors, locations: [0.0, 0.55, 1.0]) {
         ctx.drawRadialGradient(
             glow,
-            startCenter: CGPoint(x: rect.midX, y: rect.midY),
+            startCenter: glowCenter,
             startRadius: 0,
-            endCenter: CGPoint(x: rect.midX, y: rect.midY),
-            endRadius: rect.width * 0.48,
+            endCenter: glowCenter,
+            endRadius: rect.width * 0.52,
             options: []
         )
     }
 
-    // Minimalist hairline rim
-    ctx.addPath(bgPath)
-    ctx.setStrokeColor(CGColor(colorSpace: colorSpace, components: [1, 1, 1, 0.14])!)
-    ctx.setLineWidth(max(1.0, s * 0.008))
-    ctx.strokePath()
+    // Geometry for two layered floating planes lifting apart
+    let tileHW = rect.width * 0.325
+    let tileHH = rect.height * 0.185
+    let tileCorner = rect.width * 0.055
+    let bottomCenter = CGPoint(x: rect.midX, y: rect.midY - rect.height * 0.115)
+    let topCenter = CGPoint(x: rect.midX, y: rect.midY + rect.height * 0.105)
 
-    // Center minimalist gauge ring
-    let center = CGPoint(x: rect.midX, y: rect.midY)
-    let ringRadius = rect.width * 0.285
-    let strokeWidth = max(1.5, rect.width * 0.075)
+    let bottomTile = isometricTilePath(center: bottomCenter, halfWidth: tileHW, halfHeight: tileHH, cornerRadius: tileCorner)
+    let topTile = isometricTilePath(center: topCenter, halfWidth: tileHW, halfHeight: tileHH, cornerRadius: tileCorner)
 
-    // Track circle
-    ctx.beginPath()
-    ctx.addArc(center: center, radius: ringRadius, startAngle: 0, endAngle: .pi * 2, clockwise: false)
-    ctx.setStrokeColor(CGColor(colorSpace: colorSpace, components: [1, 1, 1, 0.11])!)
-    ctx.setLineWidth(strokeWidth)
-    ctx.strokePath()
-
-    // Active sweep arc
-    let arcPath = CGMutablePath()
-    arcPath.addArc(
-        center: center,
-        radius: ringRadius,
-        startAngle: .pi * 0.55,
-        endAngle: -.pi * 0.85,
-        clockwise: true
+    // --- 1. Bottom Foundation Plane (frosted dark slate glass) ---
+    ctx.saveGState()
+    ctx.setShadow(
+        offset: CGSize(width: 0, height: -s * 0.028),
+        blur: s * 0.055,
+        color: CGColor(colorSpace: colorSpace, components: [0, 0, 0, 0.55])!
     )
-    let strokedArc = arcPath.copy(
-        strokingWithWidth: strokeWidth,
-        lineCap: .round,
-        lineJoin: .round,
-        miterLimit: 10
-    )
+    ctx.addPath(bottomTile)
+    ctx.setFillColor(CGColor(colorSpace: colorSpace, components: [0.18, 0.21, 0.26, 0.92])!)
+    ctx.fillPath()
+    ctx.restoreGState()
 
     ctx.saveGState()
-    ctx.addPath(strokedArc)
+    ctx.addPath(bottomTile)
     ctx.clip()
-    let arcColors = [
-        CGColor(colorSpace: colorSpace, components: [0.22, 0.85, 0.68, 1])!,
-        CGColor(colorSpace: colorSpace, components: [0.92, 0.99, 0.97, 1])!
+    let bottomColors = [
+        CGColor(colorSpace: colorSpace, components: [0.27, 0.31, 0.38, 0.88])!,
+        CGColor(colorSpace: colorSpace, components: [0.14, 0.17, 0.22, 0.92])!
     ] as CFArray
-    if let arcGrad = CGGradient(colorsSpace: colorSpace, colors: arcColors, locations: [0.0, 1.0]) {
+    if let bGrad = CGGradient(colorsSpace: colorSpace, colors: bottomColors, locations: [0.0, 1.0]) {
         ctx.drawLinearGradient(
-            arcGrad,
-            start: CGPoint(x: rect.minX, y: rect.minY),
-            end: CGPoint(x: rect.maxX, y: rect.maxY),
+            bGrad,
+            start: CGPoint(x: bottomCenter.x - tileHW, y: bottomCenter.y + tileHH),
+            end: CGPoint(x: bottomCenter.x + tileHW, y: bottomCenter.y - tileHH),
             options: []
         )
     }
     ctx.restoreGState()
 
-    // Minimalist center dot
-    let dotRadius = max(1.0, rect.width * 0.055)
-    ctx.setFillColor(CGColor(colorSpace: colorSpace, components: [0.96, 0.98, 0.99, 0.95])!)
-    ctx.fillEllipse(in: CGRect(
-        x: center.x - dotRadius,
-        y: center.y - dotRadius,
-        width: dotRadius * 2,
-        height: dotRadius * 2
-    ))
+    // Crisp rim on bottom plane
+    ctx.addPath(bottomTile)
+    ctx.setStrokeColor(CGColor(colorSpace: colorSpace, components: [0.76, 0.84, 0.92, 0.32])!)
+    ctx.setLineWidth(max(1.0, s * 0.008))
+    ctx.strokePath()
+
+    // --- 2. Subtle vertical air-gap sheen between planes ---
+    let gapCenter = CGPoint(x: rect.midX, y: rect.midY - rect.height * 0.005)
+    let gapGlowColors = [
+        CGColor(colorSpace: colorSpace, components: [0.30, 0.92, 0.78, 0.24])!,
+        CGColor(colorSpace: colorSpace, components: [0.30, 0.92, 0.78, 0.0])!
+    ] as CFArray
+    if let gapGrad = CGGradient(colorsSpace: colorSpace, colors: gapGlowColors, locations: [0.0, 1.0]) {
+        ctx.drawRadialGradient(
+            gapGrad,
+            startCenter: gapCenter,
+            startRadius: 0,
+            endCenter: gapCenter,
+            endRadius: tileHW * 0.95,
+            options: []
+        )
+    }
+
+    // --- 3. Top Lifted Plane (luminous crystalline mint-to-ice glass) ---
+    ctx.saveGState()
+    ctx.setShadow(
+        offset: CGSize(width: 0, height: -s * 0.035),
+        blur: s * 0.06,
+        color: CGColor(colorSpace: colorSpace, components: [0.0, 0.05, 0.06, 0.55])!
+    )
+    ctx.addPath(topTile)
+    ctx.setFillColor(CGColor(colorSpace: colorSpace, components: [0.34, 0.88, 0.74, 0.90])!)
+    ctx.fillPath()
+    ctx.restoreGState()
+
+    ctx.saveGState()
+    ctx.addPath(topTile)
+    ctx.clip()
+    let topColors = [
+        CGColor(colorSpace: colorSpace, components: [0.90, 0.99, 0.97, 0.96])!,
+        CGColor(colorSpace: colorSpace, components: [0.42, 0.90, 0.78, 0.92])!,
+        CGColor(colorSpace: colorSpace, components: [0.16, 0.68, 0.60, 0.94])!
+    ] as CFArray
+    if let tGrad = CGGradient(colorsSpace: colorSpace, colors: topColors, locations: [0.0, 0.48, 1.0]) {
+        ctx.drawLinearGradient(
+            tGrad,
+            start: CGPoint(x: topCenter.x - tileHW * 0.85, y: topCenter.y + tileHH),
+            end: CGPoint(x: topCenter.x + tileHW * 0.85, y: topCenter.y - tileHH),
+            options: []
+        )
+    }
+
+    // Diagonal glass specular sweep across top plane
+    let sheenPath = CGMutablePath()
+    sheenPath.move(to: CGPoint(x: topCenter.x - tileHW, y: topCenter.y + tileHH * 0.25))
+    sheenPath.addLine(to: CGPoint(x: topCenter.x + tileHW * 0.15, y: topCenter.y + tileHH * 1.1))
+    sheenPath.addLine(to: CGPoint(x: topCenter.x + tileHW * 0.65, y: topCenter.y + tileHH * 0.7))
+    sheenPath.addLine(to: CGPoint(x: topCenter.x - tileHW * 0.45, y: topCenter.y - tileHH * 0.15))
+    sheenPath.closeSubpath()
+    ctx.addPath(sheenPath)
+    ctx.setFillColor(CGColor(colorSpace: colorSpace, components: [1, 1, 1, 0.22])!)
+    ctx.fillPath()
+    ctx.restoreGState()
+
+    // Razor-sharp glass highlight border on top plane
+    ctx.addPath(topTile)
+    ctx.setStrokeColor(CGColor(colorSpace: colorSpace, components: [1, 1, 1, 0.65])!)
+    ctx.setLineWidth(max(1.0, s * 0.0085))
+    ctx.strokePath()
+
+    // Outer squircle inner hairline highlight rim
+    ctx.addPath(bgPath)
+    ctx.setStrokeColor(CGColor(colorSpace: colorSpace, components: [1, 1, 1, 0.14])!)
+    ctx.setLineWidth(max(1.0, s * 0.0075))
+    ctx.strokePath()
 
     ctx.restoreGState()
 

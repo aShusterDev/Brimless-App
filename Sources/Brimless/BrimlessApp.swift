@@ -23,7 +23,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 }
 
 @main
-struct SweepApp: App {
+struct BrimlessApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 
     @ViewState private var memoryService = MemoryService()
@@ -31,7 +31,7 @@ struct SweepApp: App {
     @ViewState private var junkCleaner = JunkCleanerService()
 
     var body: some Scene {
-        Window("Sweep", id: "main") {
+        Window("Brimless", id: "main") {
             ContentView(
                 memoryService: memoryService,
                 appScanner: appScanner,
@@ -49,7 +49,7 @@ struct SweepApp: App {
             MenuBarContentView(memoryService: memoryService)
         } label: {
             HStack(spacing: 4) {
-                Image(systemName: "wind")
+                Image(systemName: "square.2.layers.3d.top.filled")
                 Text("\(memoryService.snapshot.usagePercent)%")
                     .monospacedDigit()
             }

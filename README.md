@@ -1,6 +1,6 @@
 <div align="center">
-  <img src="assets/logo.png" alt="Sweep Logo" width="128" height="128" />
-  <h1>Sweep</h1>
+  <img src="assets/logo.png" alt="Brimless Logo" width="128" height="128" />
+  <h1>Brimless</h1>
   <p><strong>A clean, modern, minimalist macOS utility to flush memory, uninstall apps cleanly, and clear safe clutter.</strong></p>
   <p>
     <a href="https://github.com/aShusterDev/Sweep-App/releases">
@@ -14,9 +14,9 @@
 
 ---
 
-### Why Sweep?
+### Why Brimless?
 
-Most Mac cleaners are expensive, heavy, or cluttered with upsells. **Sweep** is a lightweight, native SwiftUI app built for speed, clarity, and safety — completely free and open source.
+Most Mac cleaners are expensive, heavy, or cluttered with upsells. **Brimless** is a lightweight, native SwiftUI app built for headroom, clarity, and safety — completely free and open source.
 
 ### Highlights
 

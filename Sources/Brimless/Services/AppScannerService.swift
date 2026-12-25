@@ -245,7 +245,7 @@ final class AppScannerService {
             do {
                 try await PrivilegedRunner.movePathsToTrashWithAdminPrivileges(
                     adminNeeded.map(\.url),
-                    prompt: "Sweep needs administrator permission to move \(app.name) and its protected files to Trash."
+                    prompt: "Brimless needs administrator permission to move \(app.name) and its protected files to Trash."
                 )
                 for item in adminNeeded {
                     if !fm.fileExists(atPath: item.url.path) {
@@ -401,7 +401,7 @@ final class AppScannerService {
             version = dict["CFBundleShortVersionString"] as? String ?? dict["CFBundleVersion"] as? String
         }
 
-        // Strict safety guard: never list Apple/macOS built-in apps or Sweep itself.
+        // Strict safety guard: never list Apple/macOS built-in apps or Brimless itself.
         guard SystemSafetyGuard.isSafeThirdPartyAppBundle(url, bundleIdentifier: bundleID) else {
             return nil
         }

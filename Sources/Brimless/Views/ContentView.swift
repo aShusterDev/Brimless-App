@@ -47,11 +47,11 @@ struct ContentView: View {
                     RoundedRectangle(cornerRadius: 7, style: .continuous)
                         .fill(Color.primary)
                         .frame(width: 24, height: 24)
-                    Image(systemName: "wind")
+                    Image(systemName: "square.2.layers.3d.top.filled")
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(Color(nsColor: .windowBackgroundColor))
                 }
-                Text("Sweep")
+                Text("Brimless")
                     .font(.system(size: 15, weight: .semibold))
                     .tracking(-0.3)
             }

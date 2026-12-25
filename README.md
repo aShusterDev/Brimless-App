@@ -5,6 +5,8 @@
   <p><strong>A clean, modern, minimalist macOS utility to flush memory, uninstall apps cleanly, update software, and clear safe clutter.</strong></p>
   <p>
     <a href="https://github.com/aShusterDev/Brimless-App/releases/latest/download/Brimless.dmg"><img src="https://img.shields.io/github/v/release/aShusterDev/Brimless-App?style=for-the-badge&logo=apple&logoColor=0b1f1c&label=Download%20for%20macOS&color=3ddbb8&labelColor=22272e" alt="Download Brimless for macOS" /></a>
+    &nbsp;
+    <a href="https://ko-fi.com/brimlessapp"><img src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-Ko--fi-1e232a?style=for-the-badge&logo=ko-fi&logoColor=3ddbb8&color=22272e&labelColor=1b2b28" alt="Support Brimless on Ko-fi" /></a>
   </p>
   <p>
     <img src="https://img.shields.io/badge/macOS-14%2B-1e232a?style=flat-square&logo=apple&logoColor=white" alt="macOS 14+" />

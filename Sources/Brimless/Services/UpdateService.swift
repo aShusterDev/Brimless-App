@@ -89,7 +89,7 @@ final class UpdateService {
     nonisolated static let releasesPageURL = URL(string: "https://github.com/aShusterDev/Brimless-App/releases/latest")!
     nonisolated static let repoPageURL = URL(string: "https://github.com/aShusterDev/Brimless-App")!
     nonisolated static let feedbackURL = URL(string: "https://github.com/aShusterDev/Brimless-App/issues/new")!
-    nonisolated static let buyMeACoffeeURL = URL(string: "https://buymeacoffee.com/ashusterdev")!
+    nonisolated static let buyMeACoffeeURL = URL(string: "https://ko-fi.com/brimlessapp")!
 
     private static let autoUpdateDefaultsKey = "brimless.automaticUpdatesEnabled"
     private static let lastLaunchedVersionKey = "brimless.lastLaunchedVersion"

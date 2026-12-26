@@ -4,7 +4,7 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 APP_NAME="Brimless"
 BUNDLE_ID="com.brimless.mac"
-VERSION="${VERSION:-1.9.5}"
+VERSION="${VERSION:-1.9.5.1}"
 BUILD_NUMBER="${BUILD_NUMBER:-1}"
 UNIVERSAL=false
 SKIP_DMG=false

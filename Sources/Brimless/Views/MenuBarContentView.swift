@@ -96,6 +96,8 @@ struct MenuBarContentView: View {
                         }
                         Text(memoryService.isFlushing ? "Flushing…" : "Flush Memory")
                             .font(.system(size: 12, weight: .semibold))
+                            .lineLimit(1)
+                            .fixedSize(horizontal: true, vertical: false)
                         Spacer(minLength: 0)
                     }
                     .padding(.vertical, 7.5)
@@ -113,6 +115,8 @@ struct MenuBarContentView: View {
                                 .font(.system(size: 11, weight: .semibold))
                             Text("Quick Scan")
                                 .font(.system(size: 12, weight: .semibold))
+                                .lineLimit(1)
+                                .fixedSize(horizontal: true, vertical: false)
                             Spacer(minLength: 0)
                         }
                         .foregroundStyle(BrimTheme.accentText)
@@ -130,19 +134,24 @@ struct MenuBarContentView: View {
                     Button {
                         openMain(destination: .junk)
                     } label: {
-                        HStack(spacing: 6) {
+                        HStack(spacing: 5) {
                             Image(systemName: "sparkles")
                                 .font(.system(size: 10.5, weight: .semibold))
                                 .foregroundStyle(junkElevated ? BrimTheme.amberText : BrimTheme.accentText)
                             Text("Junk")
                                 .font(.system(size: 11.5))
                                 .foregroundStyle(.secondary)
-                            Spacer(minLength: 2)
+                                .lineLimit(1)
+                                .fixedSize(horizontal: true, vertical: false)
+                            Spacer(minLength: 4)
                             Text(junkBytes > 0 ? ByteFormat.compactShort(junkBytes) : "Clean")
                                 .font(.system(size: 11.5, weight: .semibold))
                                 .foregroundStyle(junkElevated ? BrimTheme.amberText : BrimTheme.accentText)
                                 .monospacedDigit()
+                                .lineLimit(1)
+                                .fixedSize(horizontal: true, vertical: false)
                         }
+                        .frame(maxWidth: .infinity)
                         .padding(.horizontal, 9)
                         .padding(.vertical, 6.5)
                     }
@@ -152,19 +161,24 @@ struct MenuBarContentView: View {
                     Button {
                         openMain(destination: .softwareUpdater)
                     } label: {
-                        HStack(spacing: 6) {
+                        HStack(spacing: 5) {
                             Image(systemName: "arrow.down.app")
                                 .font(.system(size: 10.5, weight: .semibold))
                                 .foregroundStyle(updateCount > 0 ? BrimTheme.amberText : BrimTheme.accentText)
                             Text("Updates")
                                 .font(.system(size: 11.5))
                                 .foregroundStyle(.secondary)
-                            Spacer(minLength: 2)
+                                .lineLimit(1)
+                                .fixedSize(horizontal: true, vertical: false)
+                            Spacer(minLength: 4)
                             Text(updateCount > 0 ? "\(updateCount)" : "None")
                                 .font(.system(size: 11.5, weight: .semibold))
                                 .foregroundStyle(updateCount > 0 ? BrimTheme.amberText : BrimTheme.accentText)
                                 .monospacedDigit()
+                                .lineLimit(1)
+                                .fixedSize(horizontal: true, vertical: false)
                         }
+                        .frame(maxWidth: .infinity)
                         .padding(.horizontal, 9)
                         .padding(.vertical, 6.5)
                     }
@@ -273,7 +287,7 @@ struct MenuBarContentView: View {
             }
         }
         .padding(14)
-        .frame(width: 288)
+        .frame(width: 304)
         .fixedSize(horizontal: false, vertical: true)
         .onChange(of: popoverLayoutKey) { _, _ in
             DispatchQueue.main.async {

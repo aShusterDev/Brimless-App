@@ -7,10 +7,13 @@ import SwiftUI
 /// the menu bar icon and dynamically shrinks/expands its exact pixel height when sections
 /// are toggled on or off in Settings (zero top gap, zero ghost box).
 @MainActor
-final class MenuBarController: NSObject {
+final class MenuBarController: NSObject, NSPopoverDelegate {
+    private static let popoverWidth: CGFloat = 304
+
     private let statusItem: NSStatusItem
     private let popover: NSPopover
     private var hostingController: NSHostingController<MenuBarContentView>?
+    private var needsSizeRefresh = true
 
     private let settings: AppSettingsService
     private let memoryService: MemoryService
@@ -40,11 +43,14 @@ final class MenuBarController: NSObject {
 
         popover.behavior = .transient
         popover.animates = true
+        popover.delegate = self
 
         if let button = statusItem.button {
             button.imagePosition = .imageLeading
             button.target = self
             button.action = #selector(togglePopover(_:))
+            // Fire immediately on mouse-down like native macOS menu bar items (no mouse-up lag)
+            button.sendAction(on: [.leftMouseDown, .rightMouseUp])
         }
 
         let contentView = MenuBarContentView(
@@ -58,15 +64,18 @@ final class MenuBarController: NSObject {
                 self?.onOpenWindow(windowID)
             },
             onRequestResize: { [weak self] in
-                self?.updatePopoverSize()
+                self?.markSizeDirtyAndUpdateIfNeeded()
             }
         )
         let host = NSHostingController(rootView: contentView)
+        host.view.wantsLayer = true
         self.hostingController = host
         popover.contentViewController = host
 
-        startObserving()
+        startStatusObserving()
+        startLayoutObserving()
         updateStatusButton()
+        // Pre-warm SwiftUI layout once at startup so the very first click opens instantaneously
         updatePopoverSize()
     }
 
@@ -81,34 +90,59 @@ final class MenuBarController: NSObject {
         if popover.isShown {
             popover.performClose(sender)
         } else {
-            updatePopoverSize()
-            popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
-            // Re-measure right after presentation so SwiftUI finishes any first-frame layout
-            DispatchQueue.main.async { [weak self] in
-                self?.updatePopoverSize()
+            if needsSizeRefresh {
+                updatePopoverSize()
             }
+            popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
             popover.contentViewController?.view.window?.makeKey()
         }
+    }
+
+    func popoverWillShow(_ notification: Notification) {
+        statusItem.button?.highlight(true)
+    }
+
+    func popoverDidClose(_ notification: Notification) {
+        statusItem.button?.highlight(false)
+    }
+
+    private func markSizeDirtyAndUpdateIfNeeded() {
+        needsSizeRefresh = true
+        updatePopoverSize()
     }
 
     func updatePopoverSize() {
         guard let host = hostingController else { return }
         host.view.layoutSubtreeIfNeeded()
-        let fitted = host.sizeThatFits(in: NSSize(width: 288, height: 800))
-        let target = NSSize(width: 288, height: max(120, ceil(fitted.height)))
+        let fitted = host.sizeThatFits(in: NSSize(width: Self.popoverWidth, height: 800))
+        let target = NSSize(width: Self.popoverWidth, height: max(120, ceil(fitted.height)))
         if abs(popover.contentSize.height - target.height) > 0.5
             || abs(popover.contentSize.width - target.width) > 0.5 {
             popover.contentSize = target
         }
+        needsSizeRefresh = false
     }
 
-    private func startObserving() {
+    /// Lightweight observation loop for status bar title/icon only (never forces popover relayout).
+    private func startStatusObserving() {
         withObservationTracking {
             _ = self.memoryService.snapshot
-            _ = self.memoryService.topApps
-            _ = self.memoryService.lastFlush
             _ = self.settings.displayStyle
             _ = self.settings.pressureColorAlert
+        } onChange: { [weak self] in
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                self.updateStatusButton()
+                self.startStatusObserving()
+            }
+        }
+    }
+
+    /// Layout-only observation loop — recalculates popover height strictly when visible rows change.
+    private func startLayoutObserving() {
+        withObservationTracking {
+            _ = self.memoryService.topApps.count
+            _ = self.memoryService.lastFlush
             _ = self.settings.showQuickScanButton
             _ = self.settings.showTopApps
             _ = self.settings.showHealthBadges
@@ -116,9 +150,11 @@ final class MenuBarController: NSObject {
         } onChange: { [weak self] in
             Task { @MainActor [weak self] in
                 guard let self else { return }
-                self.updateStatusButton()
-                self.updatePopoverSize()
-                self.startObserving()
+                self.needsSizeRefresh = true
+                if self.popover.isShown {
+                    self.updatePopoverSize()
+                }
+                self.startLayoutObserving()
             }
         }
     }

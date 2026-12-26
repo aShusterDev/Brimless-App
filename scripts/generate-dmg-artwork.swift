@@ -154,7 +154,7 @@ func renderArtwork(scale: CGFloat, includeIconsForReadme: Bool) -> CGImage? {
     )
 
     drawCenteredText(
-        "Universal · Apple Silicon & Intel · macOS 14+",
+        "Universal · Apple Silicon & Intel · macOS 14 Sonoma+",
         y: 26,
         fontSize: 11,
         weight: .medium,

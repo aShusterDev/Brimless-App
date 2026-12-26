@@ -1,93 +1,14 @@
 import AppKit
 import SwiftUI
 
-/// Keeps the macOS MenuBarExtra (.window) NSPanel pinned directly beneath the menu bar
-/// and tightly sized to its current SwiftUI content whenever sections are toggled in Settings.
-private struct MenuBarPopoverResizer: NSViewRepresentable {
-    let layoutKey: String
-
-    final class Coordinator: NSObject {
-        weak var window: NSWindow?
-        var observer: NSObjectProtocol?
-
-        func attach(to window: NSWindow?) {
-            guard let window, self.window !== window else { return }
-            detach()
-            self.window = window
-            observer = NotificationCenter.default.addObserver(
-                forName: NSWindow.didBecomeKeyNotification,
-                object: window,
-                queue: .main
-            ) { [weak window] _ in
-                Task { @MainActor in
-                    MenuBarPopoverResizer.fitWindow(window)
-                }
-            }
-        }
-
-        func detach() {
-            if let observer {
-                NotificationCenter.default.removeObserver(observer)
-                self.observer = nil
-            }
-        }
-
-        deinit { detach() }
-    }
-
-    func makeCoordinator() -> Coordinator { Coordinator() }
-
-    func makeNSView(context: Context) -> NSView {
-        let view = NSView()
-        DispatchQueue.main.async {
-            context.coordinator.attach(to: view.window)
-            Self.fitWindow(view.window)
-        }
-        return view
-    }
-
-    func updateNSView(_ nsView: NSView, context: Context) {
-        DispatchQueue.main.async {
-            context.coordinator.attach(to: nsView.window)
-            Self.fitWindow(nsView.window)
-        }
-    }
-
-    @MainActor
-    static func fitWindow(_ window: NSWindow?) {
-        guard let window, let contentView = window.contentView else { return }
-        contentView.layoutSubtreeIfNeeded()
-        let fitting = contentView.fittingSize
-        guard fitting.width > 100, fitting.height > 80 else { return }
-
-        let targetWidth = max(288, ceil(fitting.width))
-        let targetHeight = ceil(fitting.height)
-        let targetSize = NSSize(width: targetWidth, height: targetHeight)
-        window.minSize = targetSize
-        window.maxSize = targetSize
-
-        let current = window.frame
-        // Always pin the top edge right underneath the macOS menu bar so shrinking never drops the popover downward
-        let menuBarBottomY = (window.screen?.visibleFrame.maxY ?? current.maxY) - 6
-        let newOriginY = menuBarBottomY - targetHeight
-
-        if abs(current.height - targetHeight) > 0.5
-            || abs(current.width - targetWidth) > 0.5
-            || abs(current.origin.y - newOriginY) > 1.0 {
-            let targetFrame = NSRect(x: current.origin.x, y: newOriginY, width: targetWidth, height: targetHeight)
-            window.setFrame(targetFrame, display: true, animate: false)
-            window.invalidateShadow()
-        }
-    }
-}
-
 struct MenuBarContentView: View {
     let settings: AppSettingsService
     let memoryService: MemoryService
     let softwareUpdater: SoftwareUpdaterService
     let junkCleaner: JunkCleanerService
     let updateService: UpdateService
-    @Environment(\.openWindow) private var openWindow
+    let onOpenWindow: (String) -> Void
+    let onRequestResize: () -> Void
 
     private var snap: MemorySnapshot { memoryService.snapshot }
 
@@ -284,8 +205,7 @@ struct MenuBarContentView: View {
             // Optional Brimless App Update Pill
             if let update = updateService.availableUpdate {
                 Button {
-                    openWindow(id: "updates")
-                    NSApp.activate(ignoringOtherApps: true)
+                    onOpenWindow("updates")
                 } label: {
                     HStack(spacing: 7) {
                         Circle()
@@ -332,8 +252,7 @@ struct MenuBarContentView: View {
                 .help("Settings")
 
                 Button {
-                    openWindow(id: "about")
-                    NSApp.activate(ignoringOtherApps: true)
+                    onOpenWindow("about")
                 } label: {
                     Image(systemName: "info.circle")
                         .font(.system(size: 11.5, weight: .medium))
@@ -356,12 +275,15 @@ struct MenuBarContentView: View {
         .padding(14)
         .frame(width: 288)
         .fixedSize(horizontal: false, vertical: true)
-        .background(MenuBarPopoverResizer(layoutKey: popoverLayoutKey))
+        .onChange(of: popoverLayoutKey) { _, _ in
+            DispatchQueue.main.async {
+                onRequestResize()
+            }
+        }
     }
 
     private func openMain(destination: SidebarDestination?, autoStartScan: Bool = false) {
-        openWindow(id: "main")
-        NSApp.activate(ignoringOtherApps: true)
+        onOpenWindow("main")
         if let destination {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
                 NotificationCenter.default.post(

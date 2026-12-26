@@ -575,6 +575,12 @@ struct BrimlessMenuBarIcon: View {
     private static let orangeImage: NSImage = makeIconImage(tintColor: NSColor.systemOrange)
     private static let redImage: NSImage = makeIconImage(tintColor: NSColor.systemRed)
 
+    static func image(for alertNSColor: NSColor?) -> NSImage {
+        if alertNSColor == NSColor.systemRed { return redImage }
+        if alertNSColor == NSColor.systemOrange { return orangeImage }
+        return templateImage
+    }
+
     private static func makeIconImage(tintColor: NSColor?) -> NSImage {
         let size = NSSize(width: 16, height: 16)
         let img = NSImage(size: size, flipped: false) { bounds in

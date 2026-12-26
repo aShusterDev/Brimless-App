@@ -28,33 +28,33 @@ Most Mac cleaners are expensive, bloated, or full of upsells. **Brimless** is an
 
 <table>
   <tr>
-    <td width="50%" valign="top">
-      <h4>Quick Scan & One-Click Cleanup</h4>
-      Sweep memory pressure, safe temporary caches, available app updates, and rarely used applications (30+ days) in a single click — with color-coded expandable breakdowns so you stay in control of everything cleaned.
+    <td width="50%" valign="middle">
+      <strong>Quick Scan &amp; One-Click Cleanup</strong><br /><br />
+      Sweep memory pressure, safe temporary caches, available app updates, and rarely used applications in a single click — with color-coded expandable breakdowns so you stay in control of everything cleaned.
     </td>
-    <td width="50%" valign="top">
-      <h4>Memory Monitor & Flush</h4>
-      Live Unified Memory telemetry matching Activity Monitor (App, Wired, Compressed, Cached Files, Swap, and Pressure), an in-ring pressure indicator, top memory apps with seamless hover-to-quit, a quiet menu bar readout, and zero-password cache flushing.
+    <td width="50%" valign="middle">
+      <strong>Memory Monitor &amp; Flush</strong><br /><br />
+      Live memory telemetry matching Activity Monitor (App, Wired, Compressed, Cached Files, Swap, and Pressure), an in-ring pressure indicator, top memory apps with seamless hover-to-quit, customizable menu bar widget, and zero-password cache flushing.
     </td>
   </tr>
   <tr>
-    <td width="50%" valign="top">
-      <h4>Clean App Uninstaller</h4>
+    <td width="50%" valign="middle">
+      <strong>Clean App Uninstaller</strong><br /><br />
       Inspect any installed third-party app alongside its leftover caches, preferences, containers, logs, and support files in <code>~/Library</code>, then move everything safely to Trash.
     </td>
-    <td width="50%" valign="top">
-      <h4>Software Updater</h4>
+    <td width="50%" valign="middle">
+      <strong>Software Updater</strong><br /><br />
       Scan installed Mac App Store, Microsoft Office, Sparkle, and Homebrew apps for newer versions (<code>vX.Y → vX.Z</code>) with clean, summarized release changelogs.
     </td>
   </tr>
   <tr>
-    <td width="50%" valign="top">
-      <h4>Safe System Junk Cleanup</h4>
+    <td width="50%" valign="middle">
+      <strong>Safe System Junk Cleanup</strong><br /><br />
       Preview and move third-party app caches, diagnostic logs, and Xcode Derived Data safely to Trash with full item-by-item visibility.
     </td>
-    <td width="50%" valign="top">
-      <h4>Built-in Automatic Updates</h4>
-      Stay current effortlessly with automatic update checks and one-click in-app updates right from <strong>About Brimless</strong> or the Menu Bar.
+    <td width="50%" valign="middle">
+      <strong>Built-in Automatic Updates</strong><br /><br />
+      Stay current effortlessly with automatic 15-minute update checks and one-click in-app updates right from <strong>Settings</strong> or the Menu Bar.
     </td>
   </tr>
 </table>
@@ -72,13 +72,19 @@ Most Mac cleaners are expensive, bloated, or full of upsells. **Brimless** is an
 
 ---
 
-### Download
+### How to Install
 
-- **Direct Installer:** [Download `Brimless.dmg`](https://github.com/aShusterDev/Brimless-App/releases/latest/download/Brimless.dmg)
-- **All Releases & Changelogs:** [GitHub Releases](https://github.com/aShusterDev/Brimless-App/releases/latest)
+1. Click **Download for macOS** at the top (or grab the latest `Brimless.dmg` from [GitHub Releases](https://github.com/aShusterDev/Brimless-App/releases/latest)).
+2. Open `Brimless.dmg` and drag **Brimless.app** into your **Applications** folder.
+3. Launch **Brimless** — future updates install automatically from inside the app.
+
+<div align="center">
+  <br />
+  <img src="assets/install-guide.png" alt="Drag Brimless.app into Applications" width="560" />
+</div>
 
 ---
 
 <div align="center">
-  <sub>MIT License · Free & Open Source · Built natively with Swift & SwiftUI for macOS</sub>
+  <sub>MIT License · Free &amp; Open Source · Built natively with Swift &amp; SwiftUI for macOS</sub>
 </div>

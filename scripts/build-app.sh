@@ -4,7 +4,7 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 APP_NAME="Brimless"
 BUNDLE_ID="com.brimless.mac"
-VERSION="${VERSION:-1.9.4}"
+VERSION="${VERSION:-1.9.5}"
 BUILD_NUMBER="${BUILD_NUMBER:-1}"
 UNIVERSAL=false
 SKIP_DMG=false
@@ -100,17 +100,8 @@ echo "==> Packaging ZIP archive..."
 (cd "$DIST_DIR" && /usr/bin/ditto -c -k --sequesterRsrc --keepParent "$APP_NAME.app" "$APP_NAME-macOS.zip")
 
 if [ "$SKIP_DMG" = false ]; then
-  echo "==> Packaging drag-to-Applications DMG..."
-  DMG_STAGING="$(mktemp -d)"
-  cp -R "$APP_BUNDLE" "$DMG_STAGING/"
-  ln -s /Applications "$DMG_STAGING/Applications"
-  hdiutil create \
-    -volname "$APP_NAME" \
-    -srcfolder "$DMG_STAGING" \
-    -ov \
-    -format UDZO \
-    "$DIST_DIR/$APP_NAME.dmg" >/dev/null
-  rm -rf "$DMG_STAGING"
+  echo "==> Packaging branded drag-to-Applications DMG..."
+  "$ROOT_DIR/scripts/package-dmg.sh" "$APP_BUNDLE" "$DIST_DIR/$APP_NAME.dmg"
 fi
 
 echo ""

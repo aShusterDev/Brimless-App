@@ -36,6 +36,7 @@ struct BrimlessApp: App {
     @ViewState private var updateService = UpdateService()
     @ViewState private var actionHUD = ActionHUDService()
     @ViewState private var holidayController = HolidayController()
+    @ViewState private var menuBarController: MenuBarController?
 
     var body: some Scene {
         Window("Brimless", id: "main") {
@@ -53,6 +54,18 @@ struct BrimlessApp: App {
             .ignoresSafeArea(.container, edges: .top)
             .onAppear {
                 updateService.checkOnLaunchSilently()
+                if menuBarController == nil {
+                    menuBarController = MenuBarController(
+                        settings: appSettings,
+                        memoryService: memoryService,
+                        softwareUpdater: softwareUpdater,
+                        junkCleaner: junkCleaner,
+                        updateService: updateService
+                    ) { windowID in
+                        openWindow(id: windowID)
+                        NSApp.activate(ignoringOtherApps: true)
+                    }
+                }
             }
         }
         .windowStyle(.hiddenTitleBar)
@@ -101,52 +114,5 @@ struct BrimlessApp: App {
         }
         .windowStyle(.hiddenTitleBar)
         .windowResizability(.contentSize)
-
-        MenuBarExtra {
-            MenuBarContentView(
-                settings: appSettings,
-                memoryService: memoryService,
-                softwareUpdater: softwareUpdater,
-                junkCleaner: junkCleaner,
-                updateService: updateService
-            )
-        } label: {
-            menuBarLabel
-        }
-        .menuBarExtraStyle(.window)
-    }
-
-    @ViewBuilder
-    private var menuBarLabel: some View {
-        let snap = memoryService.snapshot
-        let pressureColor: Color = {
-            switch snap.pressure {
-            case .normal: return BrimTheme.mint
-            case .warning: return Color.orange
-            case .critical: return Color.red
-            }
-        }()
-        let tintAlert = appSettings.pressureColorAlert && snap.pressure != .normal
-        let alertNSColor: NSColor? = tintAlert
-            ? (snap.pressure == .critical ? NSColor.systemRed : NSColor.systemOrange)
-            : nil
-
-        HStack(spacing: 4) {
-            BrimlessMenuBarIcon(alertNSColor: alertNSColor)
-            switch appSettings.displayStyle {
-            case .percent:
-                Text("\(snap.usagePercent)%")
-                    .monospacedDigit()
-                    .foregroundStyle(tintAlert ? pressureColor : .primary)
-            case .free:
-                Text(ByteFormat.memoryString(snap.availableBytes))
-                    .monospacedDigit()
-                    .foregroundStyle(tintAlert ? pressureColor : .primary)
-            case .dot:
-                MenuBarStatusDot(pressure: snap.pressure)
-            case .iconOnly:
-                EmptyView()
-            }
-        }
     }
 }

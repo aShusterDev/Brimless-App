@@ -6,6 +6,8 @@
   <p>
     <a href="https://github.com/aShusterDev/Brimless-App/releases/latest/download/Brimless.dmg"><img src="https://img.shields.io/github/v/release/aShusterDev/Brimless-App?style=for-the-badge&logo=apple&logoColor=0b1f1c&label=Download%20for%20macOS&color=3ddbb8&labelColor=22272e" alt="Download Brimless for macOS" /></a>
     &nbsp;
+    <a href="https://ashusterdev.github.io/Brimless-App/"><img src="https://img.shields.io/badge/Website-Visit%20Site-1e232a?style=for-the-badge&logo=safari&logoColor=3ddbb8&color=22272e&labelColor=1b2b28" alt="Visit Brimless Website" /></a>
+    &nbsp;
     <a href="https://ko-fi.com/brimlessapp"><img src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-Ko--fi-1e232a?style=for-the-badge&logo=ko-fi&logoColor=3ddbb8&color=22272e&labelColor=1b2b28" alt="Support Brimless on Ko-fi" /></a>
   </p>
   <p>
@@ -74,9 +76,15 @@ Most Mac cleaners are expensive, bloated, or full of upsells. **Brimless** is an
 
 ### How to Install
 
+#### Direct Installer (DMG)
 1. Click **Download for macOS** at the top (or grab the latest `Brimless.dmg` from [GitHub Releases](https://github.com/aShusterDev/Brimless-App/releases/latest)).
 2. Open `Brimless.dmg` and drag **Brimless.app** into your **Applications** folder.
 3. Launch **Brimless** — future updates install automatically from inside the app.
+
+#### Or via Homebrew
+```bash
+brew install --cask aShusterDev/tap/brimless
+```
 
 <div align="center">
   <br />

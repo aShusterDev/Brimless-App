@@ -4,7 +4,7 @@ import SwiftUI
 
 enum ActionHUDPhase: Equatable, Sendable {
     case hidden
-    case inProgress(title: String, subtitle: String, icon: String)
+    case inProgress(title: String, subtitle: String, icon: String, task: BrimLoaderTask)
     case success(title: String, detail: String)
 }
 
@@ -14,11 +14,20 @@ final class ActionHUDService {
     private(set) var phase: ActionHUDPhase = .hidden
     private var dismissTask: Task<Void, Never>?
 
-    func begin(title: String, subtitle: String, icon: String) {
+    func begin(title: String, subtitle: String, icon: String, task: BrimLoaderTask? = nil) {
+        let resolvedTask: BrimLoaderTask = task ?? Self.inferTask(from: icon)
         dismissTask?.cancel()
         withAnimation(.spring(response: 0.42, dampingFraction: 0.88)) {
-            phase = .inProgress(title: title, subtitle: subtitle, icon: icon)
+            phase = .inProgress(title: title, subtitle: subtitle, icon: icon, task: resolvedTask)
         }
+    }
+
+    private static func inferTask(from icon: String) -> BrimLoaderTask {
+        if icon.contains("trash") { return .uninstall }
+        if icon.contains("arrow.down") { return .update }
+        if icon.contains("arrow.up") { return .flush }
+        if icon.contains("sparkles") { return .clean }
+        return .scan
     }
 
     func succeed(title: String, detail: String, displayDuration: Double = 2.4) {
@@ -48,10 +57,17 @@ final class ActionHUDService {
 /// and dissolves effortlessly back into the glass canvas.
 struct ActionHUDOverlayView: View {
     let hud: ActionHUDService
-    @ViewState private var spinAngle: Double = 0
 
     private var isVisible: Bool {
         hud.phase != .hidden
+    }
+
+    private var activeTint: Color {
+        switch hud.phase {
+        case .inProgress(_, _, _, let task): return task.accentColor
+        case .success: return BrimTheme.mint
+        case .hidden: return BrimTheme.mint
+        }
     }
 
     var body: some View {
@@ -76,7 +92,7 @@ struct ActionHUDOverlayView: View {
                                 LinearGradient(
                                     colors: [
                                         Color.white.opacity(0.11),
-                                        BrimTheme.mint.opacity(isSuccess ? 0.14 : 0.06)
+                                        activeTint.opacity(isSuccess ? 0.14 : 0.08)
                                     ],
                                     startPoint: .topLeading,
                                     endPoint: .bottomTrailing
@@ -84,7 +100,7 @@ struct ActionHUDOverlayView: View {
                             )
                     }
                     .shadow(
-                        color: (isSuccess ? BrimTheme.mint : Color.black).opacity(isSuccess ? 0.24 : 0.22),
+                        color: (isSuccess ? BrimTheme.mint : activeTint).opacity(isSuccess ? 0.24 : 0.18),
                         radius: 20,
                         y: 8
                     )
@@ -94,8 +110,8 @@ struct ActionHUDOverlayView: View {
                         .strokeBorder(
                             LinearGradient(
                                 colors: [
-                                    BrimTheme.ice.opacity(isSuccess ? 0.50 : 0.32),
-                                    BrimTheme.mint.opacity(isSuccess ? 0.34 : 0.18),
+                                    activeTint.opacity(isSuccess ? 0.50 : 0.36),
+                                    activeTint.opacity(isSuccess ? 0.34 : 0.18),
                                     Color.white.opacity(0.08)
                                 ],
                                 startPoint: .topLeading,
@@ -126,30 +142,9 @@ struct ActionHUDOverlayView: View {
     @ViewBuilder
     private var statusGlyph: some View {
         switch hud.phase {
-        case .inProgress(_, _, let icon):
-            ZStack {
-                Circle()
-                    .stroke(Color.primary.opacity(0.12), lineWidth: 2.5)
-
-                Circle()
-                    .trim(from: 0, to: 0.68)
-                    .stroke(
-                        BrimTheme.ringGradient,
-                        style: StrokeStyle(lineWidth: 2.5, lineCap: .round)
-                    )
-                    .rotationEffect(.degrees(spinAngle))
-                    .onAppear {
-                        spinAngle = 0
-                        withAnimation(.linear(duration: 0.9).repeatForever(autoreverses: false)) {
-                            spinAngle = 360
-                        }
-                    }
-
-                Image(systemName: icon)
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(BrimTheme.mint)
-            }
-            .transition(.scale(scale: 0.75).combined(with: .opacity))
+        case .inProgress(_, _, let icon, let task):
+            BrimActivityLoader(task: task, size: 34, lineWidth: 2.6, icon: icon, showHalo: false)
+                .transition(.scale(scale: 0.75).combined(with: .opacity))
 
         case .success:
             ZStack {
@@ -169,7 +164,7 @@ struct ActionHUDOverlayView: View {
     @ViewBuilder
     private var statusText: some View {
         switch hud.phase {
-        case .inProgress(let title, let subtitle, _):
+        case .inProgress(let title, let subtitle, _, _):
             VStack(alignment: .leading, spacing: 1.5) {
                 Text(title)
                     .font(.system(size: 13, weight: .semibold))

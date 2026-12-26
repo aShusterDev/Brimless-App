@@ -346,9 +346,10 @@ struct SettingsView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Automatic Updates")
                     .font(.system(size: 12.5, weight: .semibold))
-                Text("Check GitHub for new Brimless releases every 15 minutes while open")
+                Text("Check for new releases every 15 minutes")
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
+                    .lineLimit(1)
             }
 
             Spacer(minLength: 8)
@@ -383,9 +384,7 @@ struct SettingsView: View {
             .help("Update available (v\(available.version)) — click to view & install")
             .transition(.scale(scale: 0.85).combined(with: .opacity))
         } else if isCheckingInline {
-            ProgressView()
-                .controlSize(.mini)
-                .tint(BrimTheme.mint)
+            BrimActivityLoader(task: .update, size: 15, lineWidth: 2.0)
                 .frame(width: 30, height: 26)
                 .background(
                     RoundedRectangle(cornerRadius: 8, style: .continuous)

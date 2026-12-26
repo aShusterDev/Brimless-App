@@ -238,6 +238,156 @@ struct BrimDestructiveButtonStyle: ButtonStyle {
     }
 }
 
+/// Task-aware modern loading animation style shared coherently across Brimless
+/// (Quick Scan, Memory Flush, App Uninstall, System Junk, and Software Updates).
+enum BrimLoaderTask: Equatable, Sendable {
+    case scan
+    case flush
+    case clean
+    case uninstall
+    case update
+
+    var accentColor: Color {
+        switch self {
+        case .scan: return BrimTheme.mint
+        case .flush: return BrimTheme.ice
+        case .clean: return BrimTheme.cyan
+        case .uninstall: return Color.red
+        case .update: return BrimTheme.amber
+        }
+    }
+
+    var ringColors: [Color] {
+        switch self {
+        case .scan: return [BrimTheme.ice, BrimTheme.mint, BrimTheme.cyan, BrimTheme.mint.opacity(0.05)]
+        case .flush: return [Color.white, BrimTheme.ice, BrimTheme.mint, BrimTheme.mint.opacity(0.05)]
+        case .clean: return [BrimTheme.ice, BrimTheme.cyan, BrimTheme.mint, BrimTheme.cyan.opacity(0.05)]
+        case .uninstall: return [Color(red: 1.0, green: 0.58, blue: 0.56), Color.red, Color(red: 0.84, green: 0.16, blue: 0.24), Color.red.opacity(0.05)]
+        case .update: return [Color(red: 1.0, green: 0.90, blue: 0.52), BrimTheme.amber, BrimTheme.amberDeep, BrimTheme.amber.opacity(0.05)]
+        }
+    }
+
+    var strokeDuration: Double {
+        switch self {
+        case .scan: return 1.15
+        case .flush: return 0.95
+        case .clean: return 1.05
+        case .uninstall: return 1.0
+        case .update: return 1.2
+        }
+    }
+}
+
+/// Sleek, GPU-composited orbital activity loader replacing legacy system spinners across Brimless.
+/// Adapts its gradient palette and center-glyph micro-motion to each task while staying universally coherent.
+struct BrimActivityLoader: View {
+    let task: BrimLoaderTask
+    var size: CGFloat = 20
+    var lineWidth: CGFloat? = nil
+    var icon: String? = nil
+    var showHalo: Bool = false
+
+    @ViewState private var rotation: Double = 0
+    @ViewState private var counterRotation: Double = 0
+    @ViewState private var pulse = false
+
+    private var resolvedLineWidth: CGFloat {
+        lineWidth ?? max(2.0, size * 0.115)
+    }
+
+    var body: some View {
+        ZStack {
+            if showHalo {
+                Circle()
+                    .fill(
+                        RadialGradient(
+                            colors: [task.accentColor.opacity(pulse ? 0.28 : 0.14), Color.clear],
+                            center: .center,
+                            startRadius: size * 0.15,
+                            endRadius: size * 0.72
+                        )
+                    )
+                    .frame(width: size * 1.45, height: size * 1.45)
+                    .scaleEffect(pulse ? 1.06 : 0.94)
+            }
+
+            // Subtle glass track
+            Circle()
+                .stroke(task.accentColor.opacity(0.16), lineWidth: resolvedLineWidth)
+                .frame(width: size, height: size)
+
+            // Primary luminous sweep arc
+            Circle()
+                .trim(from: 0.06, to: 0.74)
+                .stroke(
+                    AngularGradient(
+                        gradient: Gradient(colors: task.ringColors),
+                        center: .center
+                    ),
+                    style: StrokeStyle(lineWidth: resolvedLineWidth, lineCap: .round)
+                )
+                .frame(width: size, height: size)
+                .rotationEffect(.degrees(rotation))
+
+            // Secondary subtle inner counter-orbit on medium/large loaders
+            if size >= 32 {
+                Circle()
+                    .trim(from: 0.12, to: 0.34)
+                    .stroke(
+                        task.accentColor.opacity(0.45),
+                        style: StrokeStyle(lineWidth: max(1.4, resolvedLineWidth * 0.58), lineCap: .round)
+                    )
+                    .frame(width: size * 0.74, height: size * 0.74)
+                    .rotationEffect(.degrees(counterRotation))
+            }
+
+            if let icon, size >= 24 {
+                taskGlyph(icon)
+            }
+        }
+        .frame(width: size, height: size)
+        .onAppear {
+            rotation = 0
+            counterRotation = 0
+            withAnimation(.linear(duration: task.strokeDuration).repeatForever(autoreverses: false)) {
+                rotation = 360
+            }
+            if size >= 32 {
+                withAnimation(.linear(duration: task.strokeDuration * 1.65).repeatForever(autoreverses: false)) {
+                    counterRotation = -360
+                }
+            }
+            withAnimation(.easeInOut(duration: 0.85).repeatForever(autoreverses: true)) {
+                pulse = true
+            }
+        }
+        .onDisappear {
+            pulse = false
+        }
+    }
+
+    @ViewBuilder
+    private func taskGlyph(_ symbol: String) -> some View {
+        let iconSize = size * 0.37
+        let yOffset: CGFloat = {
+            switch task {
+            case .flush: return pulse ? -2.2 : 1.8
+            case .update: return pulse ? 2.2 : -1.8
+            default: return 0
+            }
+        }()
+        let angle: Double = (task == .uninstall) ? (pulse ? -7 : 7) : 0
+        let scale: CGFloat = (task == .scan || task == .clean) ? (pulse ? 1.09 : 0.93) : 1.0
+
+        Image(systemName: symbol)
+            .font(.system(size: iconSize, weight: .semibold))
+            .foregroundStyle(task.accentColor)
+            .offset(y: yOffset)
+            .rotationEffect(.degrees(angle))
+            .scaleEffect(scale)
+    }
+}
+
 /// Renders the exact Brimless app icon (from AppIcon.icns) cleanly inside the app UI,
 /// with an automatic festive red Santa hat through January 15, 2027.
 struct BrimlessLogoView: View {
@@ -253,8 +403,8 @@ struct BrimlessLogoView: View {
                 .frame(width: size, height: size)
 
             if showHolidayHat && HolidaySeason.isHolidayActive {
-                SantaHatView(hatSize: size * 0.62)
-                    .offset(x: size * 0.14, y: -size * 0.16)
+                SantaHatView(hatSize: size * 0.46)
+                    .offset(x: size * 0.085, y: -size * 0.115)
                     .allowsHitTesting(false)
             }
         }
@@ -262,7 +412,8 @@ struct BrimlessLogoView: View {
     }
 }
 
-/// Crisp, lightweight vector red Santa hat perched on the Brimless logo during the holiday season.
+/// Crisp, lightweight vector red Santa hat perched naturally on the top-right rounded shoulder
+/// of the Brimless squircle icon during the holiday season.
 struct SantaHatView: View {
     let hatSize: CGFloat
 
@@ -271,20 +422,20 @@ struct SantaHatView: View {
             let w = size.width
             let h = size.height
 
-            // Soft drop shadow beneath hat
+            // Soft red hat body arching neatly above the fur cuff
             var hatBody = Path()
-            hatBody.move(to: CGPoint(x: w * 0.12, y: h * 0.70))
+            hatBody.move(to: CGPoint(x: w * 0.14, y: h * 0.72))
             hatBody.addQuadCurve(
-                to: CGPoint(x: w * 0.62, y: h * 0.14),
-                control: CGPoint(x: w * 0.24, y: h * 0.16)
+                to: CGPoint(x: w * 0.56, y: h * 0.14),
+                control: CGPoint(x: w * 0.24, y: h * 0.18)
             )
             hatBody.addQuadCurve(
-                to: CGPoint(x: w * 0.88, y: h * 0.44),
-                control: CGPoint(x: w * 0.82, y: h * 0.16)
+                to: CGPoint(x: w * 0.88, y: h * 0.46),
+                control: CGPoint(x: w * 0.80, y: h * 0.16)
             )
             hatBody.addQuadCurve(
-                to: CGPoint(x: w * 0.72, y: h * 0.70),
-                control: CGPoint(x: w * 0.74, y: h * 0.48)
+                to: CGPoint(x: w * 0.72, y: h * 0.72),
+                control: CGPoint(x: w * 0.75, y: h * 0.50)
             )
             hatBody.closeSubpath()
 
@@ -300,21 +451,26 @@ struct SantaHatView: View {
                 )
             )
 
-            // Fluffy white fur trim cuff
-            let cuffRect = CGRect(x: w * 0.07, y: h * 0.62, width: w * 0.70, height: h * 0.22)
-            let cuffPath = RoundedRectangle(cornerRadius: h * 0.11, style: .continuous).path(in: cuffRect)
-            ctx.fill(
-                cuffPath,
+            // Gently curved white fur trim cuff hugging the squircle corner shoulder
+            var cuff = Path()
+            cuff.move(to: CGPoint(x: w * 0.08, y: h * 0.74))
+            cuff.addQuadCurve(
+                to: CGPoint(x: w * 0.76, y: h * 0.74),
+                control: CGPoint(x: w * 0.42, y: h * 0.62)
+            )
+            ctx.stroke(
+                cuff,
                 with: .linearGradient(
                     Gradient(colors: [Color.white, Color(red: 0.88, green: 0.93, blue: 0.97)]),
-                    startPoint: CGPoint(x: cuffRect.midX, y: cuffRect.minY),
-                    endPoint: CGPoint(x: cuffRect.midX, y: cuffRect.maxY)
-                )
+                    startPoint: CGPoint(x: w * 0.42, y: h * 0.58),
+                    endPoint: CGPoint(x: w * 0.42, y: h * 0.88)
+                ),
+                style: StrokeStyle(lineWidth: h * 0.21, lineCap: .round)
             )
 
             // Fluffy white pom-pom at tip
-            let pomR = w * 0.125
-            let pomRect = CGRect(x: w * 0.85 - pomR, y: h * 0.46 - pomR, width: pomR * 2, height: pomR * 2)
+            let pomR = w * 0.12
+            let pomRect = CGRect(x: w * 0.86 - pomR, y: h * 0.48 - pomR, width: pomR * 2, height: pomR * 2)
             ctx.fill(
                 Circle().path(in: pomRect),
                 with: .radialGradient(
@@ -326,8 +482,8 @@ struct SantaHatView: View {
             )
         }
         .frame(width: hatSize, height: hatSize)
-        .rotationEffect(.degrees(14))
-        .shadow(color: Color.black.opacity(0.32), radius: 3, y: 1.5)
+        .rotationEffect(.degrees(26))
+        .shadow(color: Color.black.opacity(0.32), radius: 2.5, y: 1.2)
     }
 }
 

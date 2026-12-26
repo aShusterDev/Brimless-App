@@ -339,8 +339,7 @@ struct MemoryView: View {
         } label: {
             HStack(spacing: 7) {
                 if memoryService.isFlushing {
-                    ProgressView()
-                        .controlSize(.small)
+                    BrimActivityLoader(task: .flush, size: 14, lineWidth: 2.0)
                 } else {
                     Image(systemName: "arrow.up.to.line.compact")
                         .font(.system(size: 12.5, weight: .bold))

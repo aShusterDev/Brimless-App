@@ -10,7 +10,7 @@
   </p>
   <p>
     <img src="https://img.shields.io/badge/macOS-14%2B-1e232a?style=flat-square&logo=apple&logoColor=white" alt="macOS 14+" />
-    <img src="https://img.shields.io/badge/Apple%20Silicon-M1%20%E2%80%A2%20M2%20%E2%80%A2%20M3%20%E2%80%A2%20M4-1e232a?style=flat-square" alt="Apple Silicon" />
+    <img src="https://img.shields.io/badge/Universal-Apple%20Silicon%20%26%20Intel-1e232a?style=flat-square" alt="Apple Silicon & Intel" />
     <img src="https://img.shields.io/badge/Built%20with-Native%20SwiftUI-1e232a?style=flat-square&logo=swift&logoColor=F05138" alt="Native SwiftUI" />
     <img src="https://img.shields.io/badge/License-MIT-1e232a?style=flat-square" alt="MIT License" />
   </p>
@@ -66,7 +66,7 @@ Most Mac cleaners are expensive, bloated, or full of upsells. **Brimless** is an
 > [!NOTE]
 > **Brimless never requires Full Disk Access** and strictly blocks `/System`, `/Library`, Apple built-in apps (`com.apple.*`), Keychains, browsing history, logins, and personal folders. Every file removed is moved safely to **Trash** so nothing is ever permanently lost by accident.
 
-- **Native Universal Binary** — Built for **Apple Silicon (`arm64`)** and **Intel (`x86_64`)** with accurate 16 KB page-size telemetry for M-series Macs.
+- **Native Universal Binary** — Runs natively on both **Apple Silicon (M1–M4 `arm64`)** and **Intel (`x86_64`)** Macs with dynamic VM page-size telemetry (16 KB on Apple Silicon, 4 KB on Intel).
 - **Ultra-Lightweight** — Pure Swift & SwiftUI with zero third-party bloat and GPU-composited translucency.
 - **100% Local & Private** — No accounts, no tracking, no background daemons.
 

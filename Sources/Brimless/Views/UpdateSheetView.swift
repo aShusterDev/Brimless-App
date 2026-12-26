@@ -128,15 +128,13 @@ struct UpdateSheetView: View {
     private var statusBody: some View {
         switch updateService.status {
         case .idle, .checking:
-            VStack(spacing: 12) {
-                ProgressView()
-                    .controlSize(.regular)
-                    .tint(BrimTheme.mint)
+            VStack(spacing: 14) {
+                BrimActivityLoader(task: .update, size: 54, lineWidth: 3.5, icon: "arrow.triangle.2.circlepath", showHalo: true)
                 Text("Checking GitHub for the latest Brimless release…")
                     .font(.system(size: 13))
                     .foregroundStyle(.secondary)
             }
-            .padding(.vertical, 24)
+            .padding(.vertical, 20)
             .frame(maxWidth: .infinity)
 
         case .upToDate(let latest):
@@ -225,31 +223,27 @@ struct UpdateSheetView: View {
             .frame(maxWidth: .infinity)
 
         case .downloading(let release):
-            VStack(spacing: 12) {
-                ProgressView()
-                    .controlSize(.regular)
-                    .tint(BrimTheme.amber)
+            VStack(spacing: 14) {
+                BrimActivityLoader(task: .update, size: 54, lineWidth: 3.5, icon: "arrow.down.circle.fill", showHalo: true)
                 Text("Downloading Brimless v\(release.version)…")
                     .font(.system(size: 13.5, weight: .medium))
                 Text("Fetching the Universal release from GitHub.")
                     .font(.system(size: 12))
                     .foregroundStyle(.secondary)
             }
-            .padding(.vertical, 20)
+            .padding(.vertical, 18)
             .frame(maxWidth: .infinity)
 
         case .installing(let release):
-            VStack(spacing: 12) {
-                ProgressView()
-                    .controlSize(.regular)
-                    .tint(BrimTheme.amber)
+            VStack(spacing: 14) {
+                BrimActivityLoader(task: .update, size: 54, lineWidth: 3.5, icon: "sparkles", showHalo: true)
                 Text("Installing v\(release.version) & Relaunching…")
                     .font(.system(size: 13.5, weight: .medium))
                 Text("Brimless will reopen automatically in a moment.")
                     .font(.system(size: 12))
                     .foregroundStyle(.secondary)
             }
-            .padding(.vertical, 20)
+            .padding(.vertical, 18)
             .frame(maxWidth: .infinity)
 
         case .error(let message):

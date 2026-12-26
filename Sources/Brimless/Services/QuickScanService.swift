@@ -167,7 +167,8 @@ final class QuickScanService {
             actionHUD.begin(
                 title: "Running Quick Cleanup…",
                 subtitle: "Flushing inactive & purgeable memory caches",
-                icon: "wand.and.stars"
+                icon: "arrow.up.to.line.compact",
+                task: .flush
             )
             if let flushRes = await memoryService.flushMemory() {
                 if flushRes.bestReclaimedBytes >= 5_242_880 {
@@ -182,7 +183,8 @@ final class QuickScanService {
             actionHUD.begin(
                 title: "Running Quick Cleanup…",
                 subtitle: "Moving safe caches & logs to Trash",
-                icon: "sparkles"
+                icon: "sparkles",
+                task: .clean
             )
             if let junkRes = await junkCleaner.cleanSelected(), junkRes.removedCount > 0 {
                 totalDiskBytes += junkRes.reclaimedBytes
@@ -196,7 +198,8 @@ final class QuickScanService {
                 actionHUD.begin(
                     title: "Removing \(app.name)…",
                     subtitle: "Moving unused app and leftovers safely to Trash",
-                    icon: "trash"
+                    icon: "trash",
+                    task: .uninstall
                 )
                 if let summary = await appScanner.quickUninstall(
                     appURL: app.url,

@@ -1,26 +1,60 @@
 import AppKit
 import SwiftUI
 
-/// Keeps the macOS MenuBarExtra (.window) NSPanel height and shadow tightly fitted
-/// whenever the user toggles Menu Bar sections on or off in Settings (prevents stale ghost frames).
+/// Keeps the macOS MenuBarExtra (.window) NSPanel pinned directly beneath the menu bar
+/// and tightly sized to its current SwiftUI content whenever sections are toggled in Settings.
 private struct MenuBarPopoverResizer: NSViewRepresentable {
     let layoutKey: String
+
+    final class Coordinator: NSObject {
+        weak var window: NSWindow?
+        var observer: NSObjectProtocol?
+
+        func attach(to window: NSWindow?) {
+            guard let window, self.window !== window else { return }
+            detach()
+            self.window = window
+            observer = NotificationCenter.default.addObserver(
+                forName: NSWindow.didBecomeKeyNotification,
+                object: window,
+                queue: .main
+            ) { [weak window] _ in
+                Task { @MainActor in
+                    MenuBarPopoverResizer.fitWindow(window)
+                }
+            }
+        }
+
+        func detach() {
+            if let observer {
+                NotificationCenter.default.removeObserver(observer)
+                self.observer = nil
+            }
+        }
+
+        deinit { detach() }
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
 
     func makeNSView(context: Context) -> NSView {
         let view = NSView()
         DispatchQueue.main.async {
-            fitWindow(view.window)
+            context.coordinator.attach(to: view.window)
+            Self.fitWindow(view.window)
         }
         return view
     }
 
     func updateNSView(_ nsView: NSView, context: Context) {
         DispatchQueue.main.async {
-            fitWindow(nsView.window)
+            context.coordinator.attach(to: nsView.window)
+            Self.fitWindow(nsView.window)
         }
     }
 
-    private func fitWindow(_ window: NSWindow?) {
+    @MainActor
+    static func fitWindow(_ window: NSWindow?) {
         guard let window, let contentView = window.contentView else { return }
         contentView.layoutSubtreeIfNeeded()
         let fitting = contentView.fittingSize
@@ -33,9 +67,13 @@ private struct MenuBarPopoverResizer: NSViewRepresentable {
         window.maxSize = targetSize
 
         let current = window.frame
-        if abs(current.height - targetHeight) > 0.5 || abs(current.width - targetWidth) > 0.5 {
-            // Keep the top edge pinned to the macOS menu bar while shrinking or growing downward
-            let newOriginY = current.maxY - targetHeight
+        // Always pin the top edge right underneath the macOS menu bar so shrinking never drops the popover downward
+        let menuBarBottomY = (window.screen?.visibleFrame.maxY ?? current.maxY) - 6
+        let newOriginY = menuBarBottomY - targetHeight
+
+        if abs(current.height - targetHeight) > 0.5
+            || abs(current.width - targetWidth) > 0.5
+            || abs(current.origin.y - newOriginY) > 1.0 {
             let targetFrame = NSRect(x: current.origin.x, y: newOriginY, width: targetWidth, height: targetHeight)
             window.setFrame(targetFrame, display: true, animate: false)
             window.invalidateShadow()
@@ -130,7 +168,7 @@ struct MenuBarContentView: View {
                     HStack(spacing: 5) {
                         Spacer(minLength: 0)
                         if memoryService.isFlushing {
-                            ProgressView().controlSize(.small)
+                            BrimActivityLoader(task: .flush, size: 13, lineWidth: 1.9)
                         } else {
                             Image(systemName: "arrow.up.to.line.compact")
                                 .font(.system(size: 11, weight: .bold))

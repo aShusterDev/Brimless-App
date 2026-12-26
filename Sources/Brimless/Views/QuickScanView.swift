@@ -271,33 +271,14 @@ struct QuickScanView: View {
     private var scanningCard: some View {
         SubtleCard(padding: 34, accentGlow: true, glowTint: BrimTheme.mint) {
             VStack(spacing: 20) {
-                ZStack {
-                    Circle()
-                        .fill(
-                            RadialGradient(
-                                colors: [BrimTheme.mint.opacity(0.28), Color.clear],
-                                center: .center,
-                                startRadius: 10,
-                                endRadius: 68
-                            )
-                        )
-                        .frame(width: 120, height: 120)
-                        .scaleEffect(scanPulse ? 1.12 : 0.94)
-                        .animation(.easeInOut(duration: 0.95).repeatForever(autoreverses: true), value: scanPulse)
-
-                    Circle()
-                        .stroke(
-                            BrimTheme.mint.opacity(0.32),
-                            style: StrokeStyle(lineWidth: 1.5, dash: [4, 6])
-                        )
-                        .frame(width: 96, height: 96)
-
-                    ProgressView()
-                        .controlSize(.large)
-                        .tint(BrimTheme.mint)
-                }
-                .onAppear { scanPulse = true }
-                .onDisappear { scanPulse = false }
+                BrimActivityLoader(
+                    task: .scan,
+                    size: 86,
+                    lineWidth: 4.5,
+                    icon: quickScan.activeStep?.systemImage ?? "sparkle.magnifyingglass",
+                    showHalo: true
+                )
+                .padding(.vertical, 6)
 
                 VStack(spacing: 4) {
                     Text("Scanning Your Mac…")
@@ -319,9 +300,7 @@ struct QuickScanView: View {
                                         .foregroundStyle(BrimTheme.mint)
                                         .transition(.scale.combined(with: .opacity))
                                 } else if isActive {
-                                    ProgressView()
-                                        .controlSize(.mini)
-                                        .tint(BrimTheme.mint)
+                                    BrimActivityLoader(task: .scan, size: 14, lineWidth: 2.0)
                                 } else {
                                     Circle()
                                         .strokeBorder(Color.secondary.opacity(0.32), lineWidth: 1.25)
@@ -979,7 +958,7 @@ struct QuickScanView: View {
             } label: {
                 HStack(spacing: 6) {
                     if quickScan.isCleaning {
-                        ProgressView().controlSize(.small)
+                        BrimActivityLoader(task: .clean, size: 14, lineWidth: 2.0)
                     } else {
                         Image(systemName: "wand.and.stars")
                             .font(.system(size: 12, weight: .semibold))

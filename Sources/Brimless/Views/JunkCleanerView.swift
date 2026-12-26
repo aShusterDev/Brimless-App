@@ -25,13 +25,16 @@ struct JunkCleanerView: View {
                         }
 
                         if cleaner.isScanning {
-                            HStack {
-                                Spacer()
-                                ProgressView("Scanning safe app caches & logs…")
-                                    .controlSize(.small)
-                                    .tint(BrimTheme.mint)
-                                    .padding(.vertical, 48)
-                                Spacer()
+                            SubtleCard(padding: 40, accentGlow: true, glowTint: BrimTheme.cyan) {
+                                VStack(spacing: 14) {
+                                    BrimActivityLoader(task: .clean, size: 58, lineWidth: 3.6, icon: "sparkles", showHalo: true)
+                                    Text("Scanning safe app caches & logs…")
+                                        .font(.system(size: 13.5, weight: .semibold))
+                                    Text("Personal data and system files are never touched.")
+                                        .font(.system(size: 12))
+                                        .foregroundStyle(.secondary)
+                                }
+                                .frame(maxWidth: .infinity)
                             }
                         } else if cleaner.groups.isEmpty {
                             SubtleCard(padding: 38, accentGlow: true) {
@@ -313,8 +316,7 @@ struct JunkCleanerView: View {
             } label: {
                 HStack(spacing: 6) {
                     if cleaner.isCleaning {
-                        ProgressView()
-                            .controlSize(.small)
+                        BrimActivityLoader(task: .clean, size: 14, lineWidth: 2.0)
                     } else {
                         Image(systemName: "sparkles")
                             .font(.system(size: 12, weight: .semibold))

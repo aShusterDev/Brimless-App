@@ -643,9 +643,7 @@ struct ContentView: View {
         switch item {
         case .quickScan:
             if quickScanService.isScanning {
-                ProgressView()
-                    .controlSize(.mini)
-                    .tint(BrimTheme.mint)
+                BrimActivityLoader(task: .scan, size: 12, lineWidth: 1.8)
             } else if quickScanService.hasScanned {
                 let attention = memoryService.snapshot.pressure != .normal
                     || junkCleaner.totalSelectedBytes >= QuickScanService.elevatedCacheBytes

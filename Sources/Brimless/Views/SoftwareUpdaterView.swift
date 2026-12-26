@@ -82,11 +82,9 @@ struct SoftwareUpdaterView: View {
                     }
 
                     if updater.isChecking {
-                        SubtleCard(padding: 40, accentGlow: true) {
-                            VStack(spacing: 12) {
-                                ProgressView()
-                                    .controlSize(.regular)
-                                    .tint(BrimTheme.mint)
+                        SubtleCard(padding: 40, accentGlow: true, glowTint: BrimTheme.amber) {
+                            VStack(spacing: 14) {
+                                BrimActivityLoader(task: .update, size: 60, lineWidth: 3.8, icon: "arrow.down.app", showHalo: true)
                                 Text("Checking installed apps for updates…")
                                     .font(.system(size: 14, weight: .semibold))
                                 Text("Checking your installed apps for newer versions.")
@@ -346,8 +344,7 @@ struct SoftwareUpdaterView: View {
                     } label: {
                         HStack(spacing: 6) {
                             if isUpdating {
-                                ProgressView()
-                                    .controlSize(.small)
+                                BrimActivityLoader(task: .update, size: 14, lineWidth: 2.0)
                             } else {
                                 Image(systemName: actionIcon(for: item.source))
                                     .font(.system(size: 11.5, weight: .semibold))

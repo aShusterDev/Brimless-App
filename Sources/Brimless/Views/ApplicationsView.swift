@@ -292,11 +292,12 @@ struct ApplicationsView: View {
 
             if scanner.isScanning {
                 Spacer()
-                ProgressView("Scanning Applications…")
-                    .controlSize(.small)
-                    .tint(BrimTheme.mint)
-                    .font(.system(size: 12.5))
-                    .foregroundStyle(.secondary)
+                VStack(spacing: 12) {
+                    BrimActivityLoader(task: .scan, size: 38, lineWidth: 3.0, icon: "square.grid.2x2")
+                    Text("Scanning Applications…")
+                        .font(.system(size: 12.5, weight: .medium))
+                        .foregroundStyle(.secondary)
+                }
                 Spacer()
             } else if displayedApps.isEmpty {
                 Spacer()
@@ -347,11 +348,12 @@ struct ApplicationsView: View {
 
                 if scanner.isScanningAssociated {
                     Spacer()
-                    ProgressView("Finding associated support files & caches…")
-                        .controlSize(.small)
-                        .tint(BrimTheme.mint)
-                        .font(.system(size: 12.5))
-                        .foregroundStyle(.secondary)
+                    VStack(spacing: 12) {
+                        BrimActivityLoader(task: .scan, size: 42, lineWidth: 3.0, icon: "magnifyingglass")
+                        Text("Finding associated support files & caches…")
+                            .font(.system(size: 12.5, weight: .medium))
+                            .foregroundStyle(.secondary)
+                    }
                     Spacer()
                 } else {
                     associatedFilesList
@@ -498,9 +500,7 @@ struct ApplicationsView: View {
             } label: {
                 HStack(spacing: 6) {
                     if scanner.isUninstalling {
-                        ProgressView()
-                            .controlSize(.small)
-                            .tint(.white)
+                        BrimActivityLoader(task: .uninstall, size: 14, lineWidth: 2.0)
                     } else {
                         Image(systemName: "trash")
                             .font(.system(size: 12, weight: .semibold))

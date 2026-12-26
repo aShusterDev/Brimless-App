@@ -7,6 +7,12 @@ struct SettingsView: View {
     let memoryService: MemoryService
 
     @Environment(HolidayController.self) private var holiday
+    @Environment(\.openWindow) private var openWindow
+
+    @ViewState private var showUpToDateIcon = false
+    @ViewState private var showErrorIcon = false
+    @ViewState private var isCheckingInline = false
+    @ViewState private var resetIconTask: Task<Void, Never>?
 
     private var snap: MemorySnapshot { memoryService.snapshot }
 
@@ -280,11 +286,7 @@ struct SettingsView: View {
 
                 HairlineDivider()
 
-                toggleRow(
-                    title: "Automatic Updates",
-                    subtitle: "Check GitHub for new Brimless releases every 15 minutes while open",
-                    isOn: $updateService.automaticUpdatesEnabled
-                )
+                automaticUpdatesSettingRow
 
                 HairlineDivider()
 
@@ -335,6 +337,133 @@ struct SettingsView: View {
                         )
                     )
                 }
+            }
+        }
+    }
+
+    private var automaticUpdatesSettingRow: some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Automatic Updates")
+                    .font(.system(size: 12.5, weight: .semibold))
+                Text("Check GitHub for new Brimless releases every 15 minutes while open")
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+            }
+
+            Spacer(minLength: 8)
+
+            inlineUpdateCheckControl
+
+            Toggle("", isOn: $updateService.automaticUpdatesEnabled)
+                .labelsHidden()
+                .toggleStyle(.switch)
+                .controlSize(.small)
+                .tint(BrimTheme.mint)
+        }
+        .animation(BrimTheme.snappySpring, value: isCheckingInline)
+        .animation(BrimTheme.snappySpring, value: showUpToDateIcon)
+        .animation(BrimTheme.snappySpring, value: showErrorIcon)
+        .animation(BrimTheme.snappySpring, value: updateService.availableUpdate)
+    }
+
+    @ViewBuilder
+    private var inlineUpdateCheckControl: some View {
+        if let available = updateService.availableUpdate {
+            Button {
+                openWindow(id: "updates")
+                NSApp.activate(ignoringOtherApps: true)
+            } label: {
+                Image(systemName: "arrow.down.circle.fill")
+                    .font(.system(size: 13.5, weight: .semibold))
+                    .foregroundStyle(BrimTheme.amber)
+                    .frame(width: 30, height: 26)
+            }
+            .buttonStyle(BrimTintedPillButtonStyle(tint: BrimTheme.amber, cornerRadius: 8))
+            .help("Update available (v\(available.version)) — click to view & install")
+            .transition(.scale(scale: 0.85).combined(with: .opacity))
+        } else if isCheckingInline {
+            ProgressView()
+                .controlSize(.mini)
+                .tint(BrimTheme.mint)
+                .frame(width: 30, height: 26)
+                .background(
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .fill(Color.primary.opacity(0.055))
+                )
+                .transition(.scale(scale: 0.85).combined(with: .opacity))
+        } else if showUpToDateIcon {
+            Image(systemName: "checkmark.circle.fill")
+                .font(.system(size: 13.5, weight: .semibold))
+                .foregroundStyle(BrimTheme.mint)
+                .frame(width: 30, height: 26)
+                .background(
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .fill(BrimTheme.mint.opacity(0.15))
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .strokeBorder(BrimTheme.mint.opacity(0.32), lineWidth: 1)
+                )
+                .help("Brimless v\(updateService.currentVersion) is up to date")
+                .transition(.scale(scale: 0.85).combined(with: .opacity))
+        } else if showErrorIcon {
+            Image(systemName: "exclamationmark.triangle.fill")
+                .font(.system(size: 12.5, weight: .semibold))
+                .foregroundStyle(.orange)
+                .frame(width: 30, height: 26)
+                .background(
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .fill(Color.orange.opacity(0.14))
+                )
+                .help("Couldn't reach GitHub — try again shortly")
+                .transition(.scale(scale: 0.85).combined(with: .opacity))
+        } else {
+            Button {
+                runInlineUpdateCheck()
+            } label: {
+                HStack(spacing: 5) {
+                    Image(systemName: "arrow.triangle.2.circlepath")
+                        .font(.system(size: 10.5, weight: .semibold))
+                    Text("Check for Updates")
+                        .font(.system(size: 11.5, weight: .medium))
+                }
+                .padding(.horizontal, 10)
+                .padding(.vertical, 5.5)
+                .fixedSize()
+            }
+            .buttonStyle(BrimSubtleButtonStyle(cornerRadius: 8, hoverFillOpacity: 0.12, restingFillOpacity: 0.06, showHoverBorder: true))
+            .transition(.scale(scale: 0.92).combined(with: .opacity))
+        }
+    }
+
+    private func runInlineUpdateCheck() {
+        resetIconTask?.cancel()
+        showUpToDateIcon = false
+        showErrorIcon = false
+        isCheckingInline = true
+
+        Task {
+            await updateService.checkForUpdates(silent: false)
+            isCheckingInline = false
+
+            switch updateService.status {
+            case .upToDate:
+                showUpToDateIcon = true
+                resetIconTask = Task {
+                    try? await Task.sleep(for: .seconds(3.0))
+                    guard !Task.isCancelled else { return }
+                    showUpToDateIcon = false
+                }
+            case .error:
+                showErrorIcon = true
+                resetIconTask = Task {
+                    try? await Task.sleep(for: .seconds(2.8))
+                    guard !Task.isCancelled else { return }
+                    showErrorIcon = false
+                }
+            default:
+                break
             }
         }
     }

@@ -36,7 +36,6 @@ private struct FlushAboutWindowConfigurator: NSViewRepresentable {
 
 struct AboutView: View {
     let updateService: UpdateService
-    @Environment(\.openWindow) private var openWindow
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -106,28 +105,11 @@ struct AboutView: View {
                 } label: {
                     Text("Close")
                         .font(.system(size: 12.5, weight: .medium))
-                        .padding(.horizontal, 14)
+                        .padding(.horizontal, 16)
                         .padding(.vertical, 7.5)
                 }
-                .buttonStyle(BrimSubtleButtonStyle(cornerRadius: 9, hoverFillOpacity: 0.09, showHoverBorder: true))
+                .buttonStyle(BrimSubtleButtonStyle(cornerRadius: 9, hoverFillOpacity: 0.11, restingFillOpacity: 0.055, showHoverBorder: true))
                 .keyboardShortcut(.cancelAction)
-
-                Button {
-                    openWindow(id: "updates")
-                    NSApp.activate(ignoringOtherApps: true)
-                    Task { await updateService.checkForUpdates(silent: false) }
-                } label: {
-                    HStack(spacing: 6) {
-                        Image(systemName: "arrow.triangle.2.circlepath")
-                            .font(.system(size: 11.5, weight: .semibold))
-                        Text("Check for Updates…")
-                            .font(.system(size: 12.5, weight: .semibold))
-                    }
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 7.5)
-                    .fixedSize()
-                }
-                .buttonStyle(BrimPrimaryButtonStyle())
             }
 
             Text("MIT License · Open Source")

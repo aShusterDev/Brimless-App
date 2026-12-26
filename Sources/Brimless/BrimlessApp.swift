@@ -81,6 +81,25 @@ struct BrimlessApp: App {
                         openWindow(id: windowID)
                         NSApp.activate(ignoringOtherApps: true)
                     }
+
+                    // Staggered, low-priority initial status refresh so all sidebar badges
+                    // (Apps count, Startup active count, Junk size, Software Updater checkmark/amber dot)
+                    // are populated automatically without stalling launch.
+                    Task {
+                        try? await Task.sleep(for: .milliseconds(600))
+                        if startupService.items.isEmpty && !startupService.isScanning {
+                            await startupService.scanAndWait()
+                        }
+                        if appScanner.apps.isEmpty && !appScanner.isScanning {
+                            await appScanner.scanInstalledAppsAndWait()
+                        }
+                        if junkCleaner.groups.isEmpty && !junkCleaner.isScanning {
+                            await junkCleaner.scanAndWait()
+                        }
+                        if softwareUpdater.lastChecked == nil && !softwareUpdater.isChecking {
+                            await softwareUpdater.checkForAppUpdatesAndWait()
+                        }
+                    }
                 }
             }
         }

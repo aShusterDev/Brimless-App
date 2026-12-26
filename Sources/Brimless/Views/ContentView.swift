@@ -615,6 +615,12 @@ struct ContentView: View {
                     .shadow(color: BrimTheme.amber.opacity(0.55), radius: 3)
                     .padding(.top, 3)
                     .padding(.trailing, 4)
+            } else if softwareUpdater.lastChecked != nil {
+                Image(systemName: "checkmark.circle.fill")
+                    .font(.system(size: 9.5, weight: .bold))
+                    .foregroundStyle(BrimTheme.mint)
+                    .padding(.top, 2)
+                    .padding(.trailing, 3)
             }
         case .junk:
             if junkCleaner.totalSelectedBytes > 0 {
@@ -625,12 +631,13 @@ struct ContentView: View {
                 )
             }
         case .startup:
-            if startupService.orphanedCount > 0 {
-                Circle()
-                    .fill(BrimTheme.amber)
-                    .frame(width: 7, height: 7)
-                    .padding(.top, 3)
-                    .padding(.trailing, 4)
+            if startupService.enabledCount > 0 || startupService.orphanedCount > 0 {
+                let count = startupService.enabledCount > 0 ? startupService.enabledCount : startupService.orphanedCount
+                miniCornerPill(
+                    text: "\(count)",
+                    foreground: startupService.orphanedCount > 0 ? BrimTheme.amberText : (isSelected ? BrimTheme.ice : .secondary),
+                    background: startupService.orphanedCount > 0 ? BrimTheme.amber.opacity(0.24) : Color.primary.opacity(0.14)
+                )
             }
         case .settings:
             EmptyView()
@@ -685,6 +692,10 @@ struct ContentView: View {
                     .padding(.vertical, 1.5)
                     .background(Capsule().fill(BrimTheme.amber.opacity(0.22)))
                     .monospacedDigit()
+            } else if softwareUpdater.lastChecked != nil {
+                Image(systemName: "checkmark.circle.fill")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(BrimTheme.mint)
             }
         case .junk:
             if junkCleaner.totalSelectedBytes > 0 {
@@ -695,15 +706,15 @@ struct ContentView: View {
             }
         case .startup:
             if startupService.orphanedCount > 0 {
-                Text("\(startupService.orphanedCount)")
+                Text("\(startupService.enabledCount)")
                     .font(.system(size: 10.5, weight: .bold))
                     .foregroundStyle(BrimTheme.amberText)
                     .padding(.horizontal, 6)
                     .padding(.vertical, 1.5)
                     .background(Capsule().fill(BrimTheme.amber.opacity(0.22)))
                     .monospacedDigit()
-            } else if !startupService.items.isEmpty {
-                Text("\(startupService.items.count)")
+            } else if startupService.enabledCount > 0 {
+                Text("\(startupService.enabledCount)")
                     .font(.system(size: 11, weight: .medium))
                     .foregroundStyle(isSelected ? BrimTheme.accentText : .secondary)
                     .monospacedDigit()

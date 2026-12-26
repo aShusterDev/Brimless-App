@@ -16,6 +16,8 @@
     <img src="https://img.shields.io/badge/Built%20with-Native%20SwiftUI-1e232a?style=flat-square&logo=swift&logoColor=F05138" alt="Native SwiftUI" />
     <img src="https://img.shields.io/badge/License-BSD%203--Clause-1e232a?style=flat-square" alt="BSD 3-Clause License" />
   </p>
+  <br />
+  <img src="assets/app-preview.png" alt="Brimless macOS App Preview" width="840" />
 </div>
 
 <br />

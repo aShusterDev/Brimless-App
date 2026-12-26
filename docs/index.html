@@ -7,7 +7,6 @@
   <meta name="description" content="A calm, minimalist native SwiftUI macOS utility for Quick Scan, live memory &amp; battery monitoring, clean app uninstalls, startup items, safe junk &amp; ghost-file cleanup, and software updates. 100% free, BSD 3-Clause open source, and never requires Full Disk Access." />
   <meta name="theme-color" content="#080c10" />
 
-  <!-- Open Graph / Social Card -->
   <meta property="og:type" content="website" />
   <meta property="og:title" content="Brimless — Keep Your Mac Light, Clean &amp; Effortless" />
   <meta property="og:description" content="Free, open-source native SwiftUI macOS utility: Quick Scan, Memory &amp; Battery Menu Bar, Clean App Uninstaller, Software Updater, Startup Items, and Safe Junk &amp; Ghost Files. Zero Full Disk Access required." />
@@ -57,7 +56,7 @@
 
     .container { width: 100%; max-width: 1120px; margin: 0 auto; padding: 0 24px; }
 
-    /* Cursor-Reactive Radial Spotlight on Cards */
+    /* Cursor-Reactive Radial Spotlight */
     .glow-card { position: relative; overflow: hidden; --mx: 50%; --my: 50%; }
     .glow-card::before {
       content: ""; position: absolute; inset: 0; border-radius: inherit;
@@ -102,10 +101,10 @@
     }
     .nav-gh:hover { border-color: rgba(61, 219, 184, 0.42); background: rgba(61, 219, 184, 0.10) !important; }
 
-    /* Hero with Ambient Constellation & Cursor Spotlight */
+    /* Hero */
     .hero-shell {
       position: relative; overflow: hidden;
-      padding: 92px 0 68px;
+      padding: 96px 0 76px;
       border-bottom: 1px solid rgba(255, 255, 255, 0.05);
     }
     #hero-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; opacity: 0.9; }
@@ -114,16 +113,14 @@
       pointer-events: none; z-index: 0;
       background: radial-gradient(circle, rgba(61, 219, 184, 0.14), rgba(51, 173, 235, 0.06) 42%, transparent 70%);
       transform: translate(-50%, -50%); left: 50%; top: 38%;
-      transition: left 0.25s ease-out, top 0.25s ease-out;
-      filter: blur(18px);
+      transition: left 0.25s ease-out, top 0.25s ease-out; filter: blur(18px);
     }
 
     .hero { position: relative; z-index: 2; text-align: center; }
     .hero-badge {
       display: inline-flex; align-items: center; gap: 9px;
       padding: 6px 15px; border-radius: 999px;
-      background: rgba(61, 219, 184, 0.08);
-      border: 1px solid rgba(61, 219, 184, 0.26);
+      background: rgba(61, 219, 184, 0.08); border: 1px solid rgba(61, 219, 184, 0.26);
       font-size: 12.5px; font-weight: 550; color: var(--ice);
       margin-bottom: 26px;
       transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
@@ -131,8 +128,7 @@
     .hero-badge:hover { transform: translateY(-2px); border-color: rgba(61, 219, 184, 0.55); box-shadow: 0 8px 26px rgba(61, 219, 184, 0.20); }
     .pulse-dot {
       width: 7px; height: 7px; border-radius: 50%; background: var(--mint);
-      box-shadow: 0 0 12px var(--mint);
-      animation: softPulse 2.6s ease-in-out infinite;
+      box-shadow: 0 0 12px var(--mint); animation: softPulse 2.6s ease-in-out infinite;
     }
     @keyframes softPulse { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.35); opacity: 0.65; } }
 
@@ -166,7 +162,6 @@
     }
     .btn-primary:hover { transform: translateY(-2.5px) scale(1.015); box-shadow: 0 16px 46px rgba(61, 219, 184, 0.45); }
     .btn-primary:hover::after { transform: translateX(120%); }
-    .btn-primary:active { transform: translateY(0) scale(0.985); }
 
     .btn-secondary {
       display: inline-flex; align-items: center; gap: 8px;
@@ -175,10 +170,7 @@
       border: 1px solid var(--border-strong);
       transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s cubic-bezier(.22,1,.36,1), box-shadow 0.2s ease;
     }
-    .btn-secondary:hover {
-      background: rgba(255, 255, 255, 0.10); border-color: rgba(61, 219, 184, 0.45);
-      transform: translateY(-2px); box-shadow: 0 10px 26px rgba(0, 0, 0, 0.30);
-    }
+    .btn-secondary:hover { background: rgba(255, 255, 255, 0.10); border-color: rgba(61, 219, 184, 0.45); transform: translateY(-2px); box-shadow: 0 10px 26px rgba(0, 0, 0, 0.30); }
 
     .brew-bar {
       display: inline-flex; align-items: center; gap: 12px; max-width: 100%;
@@ -211,7 +203,7 @@
     @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(4px); } }
 
     /* Sections */
-    section { padding: 84px 0; }
+    section { padding: 86px 0; }
     .sec-head { text-align: center; max-width: 620px; margin: 0 auto 48px; }
     .sec-kicker {
       display: inline-block; font-size: 12px; font-weight: 650; letter-spacing: 0.08em; text-transform: uppercase;
@@ -220,62 +212,73 @@
     .sec-head h2 { font-size: clamp(1.85rem, 3.6vw, 2.65rem); font-weight: 700; letter-spacing: -0.032em; margin-bottom: 10px; line-height: 1.12; }
     .sec-head p { color: var(--text-secondary); font-size: 15.5px; }
 
-    /* Feature-by-Feature Auto-Choreographed Tour */
+    /* Features Showcase — Auto-Playing Progressive Loop (Non-Interactive Right Stage) */
     .story-grid {
       display: grid;
       grid-template-columns: minmax(0, 0.84fr) minmax(0, 1.16fr);
       gap: 32px;
-      align-items: start;
+      align-items: center;
     }
-    .story-steps { display: flex; flex-direction: column; gap: 12px; padding: 4px 0 36px; width: 100%; }
+    .story-steps { display: flex; flex-direction: column; gap: 11px; width: 100%; }
     .story-step {
       position: relative; display: block; width: 100%; text-align: left;
-      padding: 18px 20px 18px 22px; border-radius: 16px;
+      padding: 16px 20px 16px 24px; border-radius: 16px;
       background: rgba(255, 255, 255, 0.025);
       border: 1px solid rgba(255, 255, 255, 0.07);
-      opacity: 0.62;
-      transition: opacity 0.26s ease, background 0.24s ease, border-color 0.24s ease, box-shadow 0.24s ease;
+      opacity: 0.56;
+      transition: opacity 0.28s ease, background 0.26s ease, border-color 0.26s ease, box-shadow 0.26s ease;
     }
-    .story-step::after {
-      content: ""; position: absolute; left: 0; top: 16px; bottom: 16px; width: 3.5px; border-radius: 99px;
-      background: linear-gradient(180deg, var(--ice), var(--mint));
-      opacity: 0; transform: scaleY(0.35);
-      transition: opacity 0.24s ease, transform 0.28s cubic-bezier(.22,1,.36,1);
-    }
-    .story-step:hover { opacity: 0.94; background: rgba(255, 255, 255, 0.052); border-color: rgba(255, 255, 255, 0.15); }
+    .story-step:hover { opacity: 0.90; background: rgba(255, 255, 255, 0.05); border-color: rgba(255, 255, 255, 0.14); }
     .story-step.active {
       opacity: 1;
       background: linear-gradient(135deg, rgba(61, 219, 184, 0.105), rgba(255, 255, 255, 0.038));
-      border-color: rgba(61, 219, 184, 0.38);
+      border-color: rgba(61, 219, 184, 0.42);
       box-shadow: 0 14px 36px rgba(0, 0, 0, 0.34), 0 0 0 1px rgba(61, 219, 184, 0.08);
     }
-    .story-step.active::after { opacity: 1; transform: scaleY(1); }
-    .story-step-top { display: flex; align-items: center; gap: 11px; margin-bottom: 6px; }
+
+    /* Progressive Vertical Green Bar inside the left edge of each bubble */
+    .step-progress-track {
+      position: absolute; left: 8px; top: 14px; bottom: 14px; width: 3.5px;
+      border-radius: 99px; background: rgba(255, 255, 255, 0.08); overflow: hidden;
+      opacity: 0; transition: opacity 0.25s ease;
+    }
+    .story-step.active .step-progress-track { opacity: 1; }
+    .step-progress-fill {
+      width: 100%; height: 0%; border-radius: 99px;
+      background: linear-gradient(180deg, var(--ice), var(--mint));
+      box-shadow: 0 0 12px rgba(61, 219, 184, 0.65);
+    }
+
+    .story-step-top { display: flex; align-items: center; gap: 11px; margin-bottom: 5px; }
     .story-ico {
-      width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; font-size: 14px;
+      width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; font-size: 13.5px;
       background: rgba(61, 219, 184, 0.12); color: var(--mint);
       border: 1px solid rgba(61, 219, 184, 0.22); flex-shrink: 0;
       transition: transform 0.22s ease;
     }
-    .story-step:hover .story-ico, .story-step.active .story-ico { transform: scale(1.08); }
+    .story-step.active .story-ico { transform: scale(1.08); }
     .story-ico.cyan { background: rgba(51, 173, 235, 0.13); color: var(--cyan); border-color: rgba(51, 173, 235, 0.24); }
     .story-ico.amber { background: rgba(250, 189, 46, 0.13); color: var(--amber); border-color: rgba(250, 189, 46, 0.26); }
-    .story-step h3 { font-size: 15.5px; font-weight: 650; letter-spacing: -0.015em; }
-    .story-step p { font-size: 13px; color: var(--text-secondary); line-height: 1.5; }
+    .story-step h3 { font-size: 15px; font-weight: 650; letter-spacing: -0.015em; }
+    .story-step p { font-size: 12.8px; color: var(--text-secondary); line-height: 1.48; }
     .story-step p code {
       font-family: var(--mono); font-size: 11.5px; color: var(--ice);
       background: rgba(61, 219, 184, 0.10); padding: 1px 5px; border-radius: 5px;
     }
 
-    /* Sticky Feature Stage */
-    .story-stage { position: sticky; top: 86px; }
+    /* Non-Interactive Pure Showcase Stage */
+    .story-stage {
+      position: relative;
+      pointer-events: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
     .stage-glow {
-      position: absolute; inset: -18px 6% auto 6%; height: 220px; z-index: 0; pointer-events: none;
+      position: absolute; inset: -18px 6% auto 6%; height: 220px; z-index: 0;
       background: radial-gradient(ellipse at center, rgba(61, 219, 184, 0.20), rgba(51, 173, 235, 0.08) 46%, transparent 74%);
       filter: blur(28px);
     }
 
-    /* Mini macOS Menu Bar */
     .mac-menubar {
       position: relative; z-index: 20; margin-bottom: 12px;
       display: flex; align-items: center; justify-content: space-between;
@@ -291,19 +294,19 @@
       padding: 3px 10px; border-radius: 7px; font-size: 12px; font-weight: 600;
       color: var(--ice); background: rgba(61, 219, 184, 0.14);
       border: 1px solid rgba(61, 219, 184, 0.36); font-variant-numeric: tabular-nums;
-      transition: background 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease;
+      transition: background 0.2s ease, box-shadow 0.2s ease;
     }
-    .menubar-trigger:hover { background: rgba(61, 219, 184, 0.24); transform: scale(1.03); }
+    .menubar-trigger.lit { background: rgba(61, 219, 184, 0.28); box-shadow: 0 0 18px rgba(61, 219, 184, 0.35); }
 
     .mb-popover {
-      position: absolute; top: calc(100% + 10px); right: 0; width: 294px; z-index: 45;
+      position: absolute; top: calc(100% + 10px); right: 0; width: 288px; z-index: 45;
       padding: 14px; border-radius: 15px; text-align: left;
       background: rgba(18, 24, 29, 0.97); border: 1px solid rgba(255, 255, 255, 0.16);
       box-shadow: 0 26px 64px rgba(0, 0, 0, 0.68); backdrop-filter: blur(26px);
-      opacity: 0; pointer-events: none; transform: translateY(-6px) scale(0.97);
-      transition: opacity 0.2s ease, transform 0.22s cubic-bezier(.22,1,.36,1);
+      opacity: 0; transform: translateY(-6px) scale(0.97);
+      transition: opacity 0.24s ease, transform 0.26s cubic-bezier(.22,1,.36,1);
     }
-    .mb-popover.open { opacity: 1; pointer-events: auto; transform: translateY(0) scale(1); }
+    .mb-popover.open { opacity: 1; transform: translateY(0) scale(1); }
     .mb-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
     .mb-head-l { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--text); }
     .mb-head-l img { width: 20px; height: 20px; display: block; }
@@ -311,15 +314,6 @@
     .mb-bar { height: 6px; border-radius: 99px; background: rgba(255,255,255,0.10); overflow: hidden; margin-bottom: 6px; }
     .mb-bar-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--mint), var(--teal)); transition: width 0.55s cubic-bezier(.22,1,.36,1); }
     .mb-stats { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-secondary); margin-bottom: 10px; font-variant-numeric: tabular-nums; }
-    .mb-actions { display: flex; gap: 7px; margin-bottom: 9px; }
-    .mb-btn-flush {
-      flex: 1; padding: 8px 10px; border-radius: 9px; font-size: 12px; font-weight: 650;
-      color: #051916; background: linear-gradient(135deg, #6ef0d4, var(--mint));
-    }
-    .mb-btn-scan {
-      flex: 1; padding: 8px 10px; border-radius: 9px; font-size: 12px; font-weight: 600;
-      color: var(--mint); background: rgba(61, 219, 184, 0.14); border: 1px solid rgba(61, 219, 184, 0.30);
-    }
     .mb-batt-strip {
       display: flex; align-items: center; justify-content: space-between;
       padding: 6px 9px; border-radius: 8px; font-size: 11px;
@@ -328,10 +322,9 @@
     }
     .mb-batt-strip strong { color: var(--mint); }
 
-    /* Showcase Window + Virtual Choreographed Pointer */
     .app-window {
       position: relative; z-index: 2;
-      display: flex; flex-direction: column; min-height: 472px;
+      display: flex; flex-direction: column; min-height: 484px;
       border-radius: 20px; overflow: hidden;
       background:
         radial-gradient(circle at 88% 8%, rgba(61, 219, 184, 0.13), transparent 46%),
@@ -340,26 +333,23 @@
       border: 1px solid rgba(255, 255, 255, 0.13);
       box-shadow: 0 30px 84px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.10);
       text-align: left;
-      transition: border-color 0.25s ease;
     }
-    .app-window:hover { border-color: rgba(61, 219, 184, 0.28); }
 
-    /* Virtual macOS Cursor & Click Ripple */
+    /* Choreographed Virtual Pointer & Ripple */
     .tour-cursor {
-      position: absolute; z-index: 60; pointer-events: none;
+      position: absolute; z-index: 60;
       width: 24px; height: 24px;
       left: 72%; top: 45%; opacity: 0;
       transform: translate(-3px, -2px);
-      transition: left 0.65s cubic-bezier(.22,1,.36,1), top 0.65s cubic-bezier(.22,1,.36,1), opacity 0.28s ease, transform 0.14s ease;
+      transition: left 0.58s cubic-bezier(.22,1,.36,1), top 0.58s cubic-bezier(.22,1,.36,1), opacity 0.24s ease, transform 0.13s ease;
       filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.65));
     }
     .tour-cursor.visible { opacity: 1; }
-    .tour-cursor.clicking { transform: translate(-3px, -2px) scale(0.84); }
+    .tour-cursor.clicking { transform: translate(-3px, -2px) scale(0.82); }
     .tour-ripple {
-      position: absolute; z-index: 59; pointer-events: none;
+      position: absolute; z-index: 59;
       width: 34px; height: 34px; border-radius: 50%;
-      border: 2px solid var(--mint);
-      background: rgba(61, 219, 184, 0.22);
+      border: 2px solid var(--mint); background: rgba(61, 219, 184, 0.24);
       transform: translate(-50%, -50%) scale(0.2); opacity: 0;
     }
     .tour-ripple.pop { animation: ripplePop 0.55s cubic-bezier(.22,1,.36,1) forwards; }
@@ -368,15 +358,15 @@
       100% { transform: translate(-50%, -50%) scale(1.65); opacity: 0; }
     }
 
-    /* Floating Glass Action HUD inside the showcase (mirrors real Brimless ActionHUD!) */
+    /* Floating Glass Action HUD */
     .demo-hud {
-      position: absolute; left: 50%; bottom: 18px; z-index: 40; pointer-events: none;
+      position: absolute; left: 50%; bottom: 18px; z-index: 40;
       transform: translate(-50%, 16px) scale(0.94); opacity: 0;
       display: inline-flex; align-items: center; gap: 10px;
       padding: 10px 16px; border-radius: 999px;
       background: rgba(18, 26, 32, 0.94); backdrop-filter: blur(18px);
-      border: 1px solid rgba(61, 219, 184, 0.42);
-      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55), 0 0 24px rgba(61, 219, 184, 0.16);
+      border: 1px solid rgba(61, 219, 184, 0.44);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55), 0 0 24px rgba(61, 219, 184, 0.18);
       font-size: 12px; font-weight: 600; color: var(--text); white-space: nowrap;
       transition: opacity 0.3s ease, transform 0.35s cubic-bezier(.22,1,.36,1);
     }
@@ -388,8 +378,7 @@
 
     .win-topbar {
       display: flex; align-items: center; justify-content: space-between;
-      padding: 13px 18px;
-      background: rgba(9, 13, 17, 0.64);
+      padding: 13px 18px; background: rgba(9, 13, 17, 0.64);
       border-bottom: 1px solid rgba(255, 255, 255, 0.075);
     }
     .win-topbar-l { display: flex; align-items: center; gap: 12px; }
@@ -401,34 +390,26 @@
     .sb-dot { width: 6.5px; height: 6.5px; border-radius: 50%; background: var(--mint); flex-shrink: 0; }
 
     .app-main { padding: 24px 26px; display: flex; flex-direction: column; flex: 1; }
-    .tab-pane { display: none; flex-direction: column; gap: 13px; animation: fadeUp 0.26s cubic-bezier(.22,1,.36,1); }
+    .tab-pane { display: none; flex-direction: column; gap: 12px; animation: fadeUp 0.28s cubic-bezier(.22,1,.36,1); }
     .tab-pane.active { display: flex; }
-    @keyframes fadeUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: translateY(0); } }
 
     .pane-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
     .pane-head h3 { font-size: 19px; font-weight: 650; letter-spacing: -0.02em; }
     .pane-head p { font-size: 11.5px; color: var(--text-secondary); margin-top: 1px; }
 
-    .mini-card { background: rgba(255, 255, 255, 0.040); border: 1px solid rgba(255, 255, 255, 0.085); border-radius: 13px; padding: 14px; }
+    .mini-card { background: rgba(255, 255, 255, 0.040); border: 1px solid rgba(255, 255, 255, 0.085); border-radius: 13px; padding: 14px; transition: border-color 0.25s ease, opacity 0.3s ease; }
     .mini-card.glow-mint { border-color: rgba(61, 219, 184, 0.30); box-shadow: 0 8px 26px rgba(61, 219, 184, 0.08); }
     .mini-card.glow-amber { border-color: rgba(250, 189, 46, 0.28); }
 
-    /* Orbital Sweep Loader inside Quick Scan animation */
-    .orbital-ring {
-      width: 16px; height: 16px; border-radius: 50%; flex-shrink: 0;
-      border: 2px solid rgba(61, 219, 184, 0.20);
-      border-top-color: var(--mint);
-      animation: spin 0.8s linear infinite;
-    }
-    @keyframes spin { to { transform: rotate(360deg); } }
-
     .qs-row {
       display: flex; align-items: center; justify-content: space-between; gap: 10px;
-      padding: 11px 13px; border-radius: 11px;
+      padding: 10.5px 13px; border-radius: 11px;
       background: rgba(255, 255, 255, 0.036); border: 1px solid rgba(255, 255, 255, 0.075);
-      transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease, opacity 0.25s ease;
+      transition: transform 0.22s ease, border-color 0.22s ease, background 0.22s ease, opacity 0.25s ease;
     }
-    .qs-row.scanning-now { border-color: rgba(61, 219, 184, 0.55); background: rgba(61, 219, 184, 0.09); }
+    .qs-row.scanning-now { border-color: rgba(61, 219, 184, 0.60); background: rgba(61, 219, 184, 0.11); transform: scale(1.01); }
+    .qs-row.cleaned { border-color: rgba(61, 219, 184, 0.35); background: rgba(61, 219, 184, 0.05); }
     .qs-row.amber { border-color: rgba(250, 189, 46, 0.24); }
     .qs-row-l { display: flex; align-items: center; gap: 10px; }
     .qs-icon {
@@ -442,12 +423,10 @@
     .qs-val { font-size: 12px; font-weight: 650; color: var(--mint); font-variant-numeric: tabular-nums; white-space: nowrap; }
     .qs-val.amber { color: var(--amber); }
 
-    /* Memory Ring, Battery Pill & Active Apps with Proportional Memory Bars */
     .hw-pill {
-      display: inline-flex; align-items: center; gap: 8px;
+      display: inline-flex; align-items: center; gap: 7px;
       padding: 5px 11px; border-radius: 99px; font-size: 11px; font-weight: 600;
-      background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.09);
-      color: var(--text-secondary);
+      background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.09); color: var(--text-secondary);
     }
     .hw-pill strong { color: var(--mint); }
 
@@ -473,69 +452,63 @@
       padding: 7px 14px; border-radius: 9px; font-size: 12px; font-weight: 650;
       color: #051916; background: linear-gradient(135deg, #6ef0d4, var(--mint));
       box-shadow: 0 5px 18px rgba(61, 219, 184, 0.25);
-      transition: transform 0.16s ease, box-shadow 0.16s ease; white-space: nowrap;
+      transition: transform 0.16s ease, box-shadow 0.16s ease, background 0.2s ease; white-space: nowrap;
     }
-    .demo-btn:hover, .demo-btn.sim-hover { transform: translateY(-1.5px) scale(1.03); box-shadow: 0 8px 24px rgba(61, 219, 184, 0.42); }
+    .demo-btn.danger {
+      color: #fff; background: linear-gradient(135deg, #fa5c61, #d12e3d);
+      box-shadow: 0 5px 18px rgba(250, 92, 97, 0.28);
+    }
+    .demo-btn.amber {
+      color: #1c1202; background: linear-gradient(135deg, #ffd14d, #e08e14);
+      box-shadow: 0 5px 18px rgba(250, 189, 46, 0.26);
+    }
+    .demo-btn.sim-hover { transform: scale(1.05); box-shadow: 0 9px 26px rgba(61, 219, 184, 0.45); }
 
     .active-app-row {
-      display: flex; align-items: center; gap: 11px;
-      padding: 8px 11px; border-radius: 10px;
-      transition: background 0.18s ease, opacity 0.25s ease, transform 0.25s ease;
+      display: flex; align-items: center; gap: 11px; padding: 8px 11px; border-radius: 10px;
+      transition: background 0.18s ease, opacity 0.28s ease, transform 0.28s ease, max-height 0.28s ease, padding 0.28s ease;
+      max-height: 54px; overflow: hidden;
     }
-    .active-app-row:hover, .active-app-row.sim-hover { background: rgba(61, 219, 184, 0.085); }
-    .active-app-row.quitting { opacity: 0; transform: translateX(12px); pointer-events: none; }
-    .app-avatar {
-      width: 24px; height: 24px; border-radius: 6px; flex-shrink: 0;
-      display: grid; place-items: center; font-size: 11px; font-weight: 700; color: #fff;
-    }
+    .active-app-row.sim-hover { background: rgba(61, 219, 184, 0.09); }
+    .active-app-row.quitting { opacity: 0; transform: translateX(18px); max-height: 0; padding-top: 0; padding-bottom: 0; }
+    .app-avatar { width: 24px; height: 24px; border-radius: 6px; flex-shrink: 0; display: grid; place-items: center; font-size: 11px; font-weight: 700; color: #fff; }
     .app-mid { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
     .app-name-line { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 550; }
-    .app-peek-mem {
-      font-size: 10.5px; color: var(--text-secondary); font-variant-numeric: tabular-nums;
-      opacity: 0; transform: translateX(-4px); transition: opacity 0.18s ease, transform 0.18s ease;
-    }
-    .active-app-row:hover .app-peek-mem, .active-app-row.sim-hover .app-peek-mem { opacity: 1; transform: translateX(0); }
-
+    .app-peek-mem { font-size: 10.5px; color: var(--text-secondary); font-variant-numeric: tabular-nums; opacity: 0; transform: translateX(-4px); transition: opacity 0.18s ease, transform 0.18s ease; }
+    .active-app-row.sim-hover .app-peek-mem { opacity: 1; transform: translateX(0); }
     .app-mem-track { width: 100%; height: 4.5px; border-radius: 99px; background: rgba(255, 255, 255, 0.09); overflow: hidden; }
-    .app-mem-fill {
-      height: 100%; border-radius: 99px;
-      background: linear-gradient(90deg, var(--mint), var(--cyan));
-      transition: width 0.5s cubic-bezier(.22,1,.36,1);
-    }
-
+    .app-mem-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--mint), var(--cyan)); transition: width 0.55s cubic-bezier(.22,1,.36,1); }
     .app-trailing { position: relative; width: 64px; height: 24px; flex-shrink: 0; display: flex; align-items: center; justify-content: flex-end; }
     .app-mem-val { font-size: 11.5px; font-weight: 550; color: var(--text-secondary); font-variant-numeric: tabular-nums; transition: opacity 0.18s ease, transform 0.18s ease; }
-    .active-app-row:hover .app-mem-val, .active-app-row.sim-hover .app-mem-val { opacity: 0; transform: scale(0.88); }
+    .active-app-row.sim-hover .app-mem-val { opacity: 0; transform: scale(0.88); }
     .quit-pill {
       position: absolute; right: 0; font-size: 11px; font-weight: 650; color: var(--red);
       padding: 3.5px 11px; border-radius: 7px;
-      background: rgba(250, 92, 97, 0.15); border: 1px solid rgba(250, 92, 97, 0.34);
-      opacity: 0; transform: scale(0.88); pointer-events: none;
-      transition: opacity 0.18s ease, transform 0.18s ease, background 0.15s ease;
+      background: rgba(250, 92, 97, 0.16); border: 1px solid rgba(250, 92, 97, 0.38);
+      opacity: 0; transform: scale(0.88); transition: opacity 0.18s ease, transform 0.18s ease;
     }
-    .active-app-row:hover .quit-pill, .active-app-row.sim-hover .quit-pill { opacity: 1; transform: scale(1); pointer-events: auto; }
-    .quit-pill:hover { background: rgba(250, 92, 97, 0.28); border-color: rgba(250, 92, 97, 0.60); color: #ff8084; }
+    .active-app-row.sim-hover .quit-pill { opacity: 1; transform: scale(1); }
 
-    /* Interactive Checkboxes & Startup Switches */
     .check-row {
       display: flex; align-items: center; justify-content: space-between; gap: 10px;
-      padding: 9px 10px; border-radius: 9px; font-size: 12px; cursor: pointer;
-      transition: background 0.15s ease;
+      padding: 8.5px 10px; border-radius: 9px; font-size: 12px;
+      transition: background 0.16s ease, opacity 0.3s ease, transform 0.3s ease;
     }
-    .check-row:hover, .check-row.sim-hover { background: rgba(255, 255, 255, 0.06); }
+    .check-row.sim-hover { background: rgba(255, 255, 255, 0.065); }
+    .check-row.trashed { opacity: 0.25; transform: translateX(12px); text-decoration: line-through; }
     .check-row-l { display: flex; align-items: center; gap: 9px; min-width: 0; }
     .check-box {
       width: 16px; height: 16px; border-radius: 5px; flex-shrink: 0;
       display: grid; place-items: center; font-size: 10px; font-weight: 800;
       background: linear-gradient(135deg, #6ef0d4, var(--mint)); color: #051916;
-      border: 1px solid var(--mint); transition: all 0.16s ease;
+      border: 1px solid var(--mint); transition: all 0.18s ease;
     }
     .check-row.unchecked .check-box { background: transparent; color: transparent; border-color: rgba(255,255,255,0.30); }
     .check-row.unchecked .check-label { opacity: 0.55; }
 
     .sim-switch {
       width: 34px; height: 19px; border-radius: 99px; position: relative; flex-shrink: 0;
-      background: var(--mint); transition: background 0.22s ease; cursor: pointer;
+      background: var(--mint); transition: background 0.22s ease;
     }
     .sim-switch::after {
       content: ""; position: absolute; top: 2px; left: 17px; width: 15px; height: 15px; border-radius: 50%;
@@ -545,17 +518,55 @@
     .sim-switch.off { background: rgba(255, 255, 255, 0.16); }
     .sim-switch.off::after { left: 2px; }
 
-    /* Safety Section */
+    .startup-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 6px;
+      border-radius: 9px; transition: opacity 0.3s ease, transform 0.3s ease, background 0.2s ease;
+    }
+    .startup-row.removed { opacity: 0.25; transform: translateX(14px); }
+
+    /* Safe by Design Highlight with Animated Scroll-Triggered Security Shield */
     .safety-box {
-      border-radius: 26px; padding: 44px;
+      border-radius: 26px; padding: 48px 44px 44px;
       background: linear-gradient(135deg, rgba(61, 219, 184, 0.095), rgba(14, 21, 27, 0.88) 54%, rgba(51, 173, 235, 0.075));
       border: 1px solid rgba(61, 219, 184, 0.28);
       box-shadow: 0 24px 70px rgba(0, 0, 0, 0.35);
     }
+    .shield-stage {
+      position: relative; width: 108px; height: 108px; margin: 0 auto 22px;
+      display: grid; place-items: center;
+    }
+    .shield-ring {
+      position: absolute; inset: 0; border-radius: 50%;
+      border: 1.5px solid rgba(61, 219, 184, 0.32);
+      opacity: 0; transform: scale(0.75);
+    }
+    .safety-box.shield-active .shield-ring.r1 { animation: shieldRadar 2.8s cubic-bezier(.16,1,.3,1) infinite; }
+    .safety-box.shield-active .shield-ring.r2 { animation: shieldRadar 2.8s cubic-bezier(.16,1,.3,1) 1.1s infinite; }
+    @keyframes shieldRadar {
+      0% { transform: scale(0.76); opacity: 0.65; }
+      100% { transform: scale(1.48); opacity: 0; }
+    }
+    .shield-svg {
+      position: relative; z-index: 2; width: 76px; height: 76px;
+      filter: drop-shadow(0 10px 26px rgba(61, 219, 184, 0.34));
+      transform: scale(0.86); opacity: 0;
+      transition: transform 0.65s cubic-bezier(.22,1,.36,1), opacity 0.55s ease;
+    }
+    .safety-box.shield-active .shield-svg { transform: scale(1); opacity: 1; }
+    .shield-outline {
+      stroke-dasharray: 240; stroke-dashoffset: 240;
+      transition: stroke-dashoffset 1.05s cubic-bezier(.22,1,.36,1) 0.1s;
+    }
+    .safety-box.shield-active .shield-outline { stroke-dashoffset: 0; }
+    .shield-check-path {
+      stroke-dasharray: 56; stroke-dashoffset: 56;
+      transition: stroke-dashoffset 0.55s cubic-bezier(.22,1,.36,1) 0.72s;
+    }
+    .safety-box.shield-active .shield-check-path { stroke-dashoffset: 0; }
+
     .safety-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-top: 30px; }
     .safety-item {
-      display: flex; align-items: flex-start; gap: 14px;
-      padding: 20px; border-radius: 16px;
+      display: flex; align-items: flex-start; gap: 14px; padding: 20px; border-radius: 16px;
       background: rgba(9, 13, 17, 0.62); border: 1px solid rgba(255, 255, 255, 0.085);
       transition: transform 0.22s cubic-bezier(.22,1,.36,1), border-color 0.22s ease, box-shadow 0.22s ease;
     }
@@ -637,17 +648,16 @@
 
     @media (max-width: 920px) {
       .story-grid { grid-template-columns: 1fr; }
-      .story-stage { position: relative; top: 0; order: -1; }
-      .story-steps { padding: 0; }
+      .story-stage { order: -1; }
       .install-grid, .safety-grid { grid-template-columns: 1fr; }
     }
     @media (max-width: 660px) {
       .nav-links a:not(.nav-gh) { display: none; }
-      .safety-box { padding: 28px 18px; }
+      .safety-box { padding: 30px 18px; }
     }
     @media (prefers-reduced-motion: reduce) {
       .reveal { opacity: 1; transform: none; }
-      .pulse-dot, .scroll-cue span.arrow, .orbital-ring { animation: none; }
+      .pulse-dot, .scroll-cue span.arrow, .shield-ring { animation: none; }
     }
   </style>
 </head>
@@ -659,7 +669,7 @@
         <span>Brimless</span>
       </a>
       <div class="nav-links">
-        <a href="#tour">Tour</a>
+        <a href="#features">Features</a>
         <a href="#safety">Safety</a>
         <a href="#install">Install</a>
         <a href="#faq">FAQ</a>
@@ -671,7 +681,7 @@
     </nav>
   </div>
 
-  <!-- Hero with Live Ambient Canvas + Cursor Spotlight -->
+  <!-- Hero -->
   <div class="hero-shell" id="hero-shell">
     <canvas id="hero-canvas" aria-hidden="true"></canvas>
     <div class="hero-spotlight" id="hero-spotlight" aria-hidden="true"></div>
@@ -713,79 +723,66 @@
         <span>Zero Full Disk Access</span>
       </div>
 
-      <a href="#tour" class="scroll-cue">
-        <span>Scroll to watch Brimless in action</span>
+      <a href="#features" class="scroll-cue">
+        <span>Explore Features Showcase</span>
         <span class="arrow">&darr;</span>
       </a>
     </header>
   </div>
 
   <main class="container">
-    <!-- Auto-Choreographed Feature Tour -->
-    <section id="tour">
+    <!-- Features Showcase (Progressive Auto-Playing Loop) -->
+    <section id="features">
       <div class="sec-head reveal">
-        <span class="sec-kicker">A Quick Tour</span>
-        <h2>Watch Brimless work — step by step.</h2>
-        <p>Scroll down to see each feature run automatically, or click any step to replay it.</p>
+        <span class="sec-kicker">Features Showcase</span>
+        <h2>Everything Brimless does — in motion.</h2>
+        <p>Clean, lightweight tools designed for everyday MacBook owners.</p>
       </div>
 
-      <div class="story-grid">
-        <!-- Left: 6 Razor-Aligned Feature Cards -->
+      <div class="story-grid" id="showcase-grid">
+        <!-- Left: 6 Aligned Feature Bubbles with Live Progressive Green Bar -->
         <div class="story-steps">
           <button class="story-step glow-card active" data-step="quickscan" type="button">
-            <div class="story-step-top">
-              <div class="story-ico">&#10022;</div>
-              <h3>Quick Scan</h3>
-            </div>
-            <p>One click checks RAM, safe caches, app updates, and forgotten apps — you stay in control of everything cleaned.</p>
+            <div class="step-progress-track"><div class="step-progress-fill"></div></div>
+            <div class="story-step-top"><div class="story-ico">&#10022;</div><h3>Quick Scan &amp; Clean</h3></div>
+            <p>One click sweeps RAM, safe caches, app updates, and forgotten apps — then cleans everything you approve.</p>
           </button>
 
           <button class="story-step glow-card" data-step="memory" type="button">
-            <div class="story-step-top">
-              <div class="story-ico cyan">&#9635;</div>
-              <h3>Memory, Battery &amp; Menu Bar</h3>
-            </div>
+            <div class="step-progress-track"><div class="step-progress-fill"></div></div>
+            <div class="story-step-top"><div class="story-ico cyan">&#9635;</div><h3>Memory, Battery &amp; Menu Bar</h3></div>
             <p>Live RAM &amp; battery health in your menu bar, hover-to-quit heavy apps, and zero-password cache flush.</p>
           </button>
 
           <button class="story-step glow-card" data-step="apps" type="button">
-            <div class="story-step-top">
-              <div class="story-ico">&#9638;</div>
-              <h3>Clean App Uninstaller</h3>
-            </div>
+            <div class="step-progress-track"><div class="step-progress-fill"></div></div>
+            <div class="story-step-top"><div class="story-ico">&#9638;</div><h3>Clean App Uninstaller</h3></div>
             <p>Inspect an app alongside every hidden leftover in <code>~/Library</code>, then move it all safely to Trash.</p>
           </button>
 
           <button class="story-step glow-card" data-step="updater" type="button">
-            <div class="story-step-top">
-              <div class="story-ico amber">&#8595;</div>
-              <h3>Software Updater</h3>
-            </div>
-            <p>Spot newer versions across Mac App Store, Sparkle, Microsoft Office, and Homebrew with clean changelogs.</p>
+            <div class="step-progress-track"><div class="step-progress-fill"></div></div>
+            <div class="story-step-top"><div class="story-ico amber">&#8595;</div><h3>Software Updater</h3></div>
+            <p>Spot newer releases across Mac App Store, Sparkle, Microsoft Office, and Homebrew with summarized changelogs.</p>
           </button>
 
           <button class="story-step glow-card" data-step="junk" type="button">
-            <div class="story-step-top">
-              <div class="story-ico cyan">&#10023;</div>
-              <h3>Safe Junk &amp; Ghost Files</h3>
-            </div>
-            <p>Preview caches, logs, and orphaned leftovers from already-deleted apps before moving them to Trash.</p>
+            <div class="step-progress-track"><div class="step-progress-fill"></div></div>
+            <div class="story-step-top"><div class="story-ico cyan">&#10023;</div><h3>Safe Junk &amp; Ghost Files</h3></div>
+            <p>Preview caches, logs, and orphaned leftovers from already-deleted apps before moving them safely to Trash.</p>
           </button>
 
           <button class="story-step glow-card" data-step="startup" type="button">
-            <div class="story-step-top">
-              <div class="story-ico amber">&#9889;</div>
-              <h3>Startup Items</h3>
-            </div>
+            <div class="step-progress-track"><div class="step-progress-fill"></div></div>
+            <div class="story-step-top"><div class="story-ico amber">&#9889;</div><h3>Startup Items</h3></div>
             <p>Pause or trash third-party login helpers in <code>~/Library/LaunchAgents</code>, with orphaned agents flagged automatically.</p>
           </button>
         </div>
 
-        <!-- Right: Sticky Choreographed Feature Stage -->
-        <div class="story-stage" id="story-stage">
+        <!-- Right: Pure Non-Interactive Choreographed Showcase -->
+        <div class="story-stage" aria-hidden="true">
           <div class="stage-glow"></div>
 
-          <!-- Mini macOS Menu Bar -->
           <div class="mac-menubar">
             <div class="mac-menubar-left">
               <span>&#63743;</span>
@@ -794,113 +791,81 @@
               <span>View</span>
             </div>
             <div class="mac-menubar-right">
-              <button class="menubar-trigger" id="mb-toggle" type="button" aria-expanded="false">
+              <div class="menubar-trigger" id="mb-trigger">
                 <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2.6 6v6a2 2 0 0 0 2 2h6.8a2 2 0 0 0 2-2V6"/><line x1="4.8" y1="3.4" x2="11.2" y2="3.4"/><line x1="6.3" y1="1.3" x2="9.7" y2="1.3"/><rect x="4.8" y="8.8" width="6.4" height="2.6" rx="1.2" fill="currentColor" stroke="none"/></svg>
                 <span id="mb-trigger-val">68%</span>
-              </button>
+              </div>
               <span id="mb-clock">9:41 AM</span>
 
               <div class="mb-popover" id="mb-popover">
                 <div class="mb-head">
-                  <div class="mb-head-l">
-                    <img src="assets/logo.png" alt="" />
-                    <span>Brimless</span>
-                  </div>
-                  <div class="mb-ram-tag">
-                    <span class="sb-dot"></span>
-                    <span id="mb-pct-label">68% RAM</span>
-                  </div>
+                  <div class="mb-head-l"><img src="assets/logo.png" alt="" /><span>Brimless</span></div>
+                  <div class="mb-ram-tag"><span class="sb-dot"></span><span id="mb-pct-label">68% RAM</span></div>
                 </div>
                 <div class="mb-bar"><div class="mb-bar-fill" id="mb-bar-fill" style="width: 68%;"></div></div>
-                <div class="mb-stats">
-                  <span id="mb-used-label">10.88 GB used</span>
-                  <span id="mb-free-label">5.12 GB free</span>
-                </div>
-                <div class="mb-actions">
-                  <button class="mb-btn-flush" id="mb-flush-btn" type="button">&#8613; Flush Memory</button>
-                  <button class="mb-btn-scan" id="mb-scan-btn" type="button">Quick Scan</button>
-                </div>
-                <div class="mb-batt-strip">
-                  <span>Battery <strong>96%</strong> &middot; 118 cyc</span>
-                  <span><strong>Cool</strong></span>
-                </div>
+                <div class="mb-stats"><span id="mb-used-label">10.88 GB used</span><span id="mb-free-label">5.12 GB free</span></div>
+                <div class="mb-batt-strip"><span>Battery <strong>96%</strong> &middot; 118 cyc</span><span><strong>Cool</strong></span></div>
               </div>
             </div>
           </div>
 
-          <!-- Clean Focused Showcase Window -->
           <div class="app-window" id="app-window">
-            <!-- Virtual Choreographed macOS Pointer -->
             <svg class="tour-cursor" id="tour-cursor" viewBox="0 0 24 24" fill="none">
               <path d="M5 3L19 12.2L12.1 13.7L9.3 20.5L5 3Z" fill="#ffffff" stroke="#0b1419" stroke-width="1.6" stroke-linejoin="round"/>
             </svg>
             <div class="tour-ripple" id="tour-ripple"></div>
 
-            <!-- Floating Glass Action HUD -->
             <div class="demo-hud" id="demo-hud">
               <span class="hud-check">&#10003;</span>
-              <span id="demo-hud-text">Memory Flushed · Cleared 2.24 GB</span>
+              <span id="demo-hud-text">Quick Cleanup Complete</span>
             </div>
 
             <div class="win-topbar">
               <div class="win-topbar-l">
                 <div class="traffic-lights"><span class="tl r"></span><span class="tl y"></span><span class="tl g"></span></div>
-                <div class="win-title-pill">
-                  <img src="assets/logo.png" alt="" />
-                  <span id="win-active-title">Brimless — Quick Scan</span>
-                </div>
+                <div class="win-title-pill"><img src="assets/logo.png" alt="" /><span id="win-active-title">Brimless — Quick Scan</span></div>
               </div>
             </div>
 
             <div class="app-main">
-              <!-- Pane 1: Quick Scan -->
+              <!-- Pane 1: Quick Scan (Scans AND Cleans!) -->
               <div class="tab-pane active" data-pane="quickscan">
                 <div class="pane-head">
-                  <div>
-                    <h3>Quick Scan</h3>
-                    <p>Sweeps memory, safe caches, updates, and unused apps.</p>
-                  </div>
-                  <button class="demo-btn" id="demo-rescan" type="button">Run Quick Scan</button>
+                  <div><h3>Quick Scan</h3><p>Sweeps memory, safe caches, updates, and unused apps.</p></div>
+                  <div class="demo-btn" id="qs-action-btn">Run Quick Scan</div>
                 </div>
 
                 <div class="mini-card glow-mint" style="display:flex; align-items:center; justify-content:space-between; gap:12px;">
                   <div>
                     <div style="font-size:14px; font-weight:650;" id="qs-headline">Ready to Check Your Mac</div>
-                    <div style="font-size:11.5px; color:var(--text-secondary); margin-top:2px;" id="qs-detail">68% RAM (Normal) &middot; Battery 96% · Cool</div>
+                    <div style="font-size:11.5px; color:var(--text-secondary); margin-top:2px;" id="qs-detail">68% RAM (Normal) &middot; Battery 96% &middot; Cool</div>
                   </div>
                   <span style="font-size:10.5px; color:var(--mint); font-weight:650; white-space:nowrap;">Safe Mode</span>
                 </div>
 
                 <div class="qs-row" id="qs-r1">
-                  <div class="qs-row-l"><div class="qs-icon" id="qs-i1">&#9635;</div><div><div class="qs-title">Memory &middot; <span style="color:var(--mint)">Normal</span></div><div class="qs-sub">10.88 GB used &middot; 3.42 GB purgeable cache</div></div></div>
+                  <div class="qs-row-l"><div class="qs-icon">&#9635;</div><div><div class="qs-title">Memory &middot; <span style="color:var(--mint)">Normal</span></div><div class="qs-sub" id="qs-r1-sub">10.88 GB used &middot; 3.42 GB purgeable cache</div></div></div>
                   <div class="qs-val" id="qs-mem-val">68%</div>
                 </div>
                 <div class="qs-row amber" id="qs-r2">
-                  <div class="qs-row-l"><div class="qs-icon amber" id="qs-i2">&#10023;</div><div><div class="qs-title">System Junk &amp; Ghost Files</div><div class="qs-sub">Safe temporary caches — history &amp; logins untouched</div></div></div>
-                  <div class="qs-val amber">2.42 GB</div>
+                  <div class="qs-row-l"><div class="qs-icon amber">&#10023;</div><div><div class="qs-title">System Junk &amp; Ghost Files</div><div class="qs-sub">Safe temporary caches — history &amp; logins untouched</div></div></div>
+                  <div class="qs-val amber" id="qs-junk-val">2.42 GB</div>
                 </div>
                 <div class="qs-row amber" id="qs-r3">
-                  <div class="qs-row-l"><div class="qs-icon amber" id="qs-i3">&#8595;</div><div><div class="qs-title">Software Updates</div><div class="qs-sub">2 installed apps have newer versions ready</div></div></div>
+                  <div class="qs-row-l"><div class="qs-icon amber">&#8595;</div><div><div class="qs-title">Software Updates</div><div class="qs-sub">2 installed apps have newer versions ready</div></div></div>
                   <div class="qs-val amber">2 available</div>
                 </div>
                 <div class="qs-row" id="qs-r4">
-                  <div class="qs-row-l"><div class="qs-icon cyan" id="qs-i4">&#9638;</div><div><div class="qs-title">Rarely Used Apps</div><div class="qs-sub">3 apps not opened in 30+ days (opt-in)</div></div></div>
+                  <div class="qs-row-l"><div class="qs-icon cyan">&#9638;</div><div><div class="qs-title">Rarely Used Apps</div><div class="qs-sub">3 apps not opened in 30+ days (opt-in)</div></div></div>
                   <div class="qs-val" style="color:var(--cyan);">1.18 GB</div>
                 </div>
               </div>
 
-              <!-- Pane 2: Memory, Battery & Active Apps -->
+              <!-- Pane 2: Memory, Battery & Morph Quit + Flush -->
               <div class="tab-pane" data-pane="memory">
                 <div class="pane-head">
-                  <div>
-                    <h3>Memory</h3>
-                    <p>Live RAM, battery health &amp; zero-password cache flush.</p>
-                  </div>
-                  <div class="hw-pill">
-                    <span>Battery <strong>96%</strong> &middot; 118 cyc</span>
-                    <span>&middot;</span>
-                    <strong>Cool</strong>
-                  </div>
+                  <div><h3>Memory</h3><p>Live RAM, battery health &amp; zero-password cache flush.</p></div>
+                  <div class="hw-pill"><span>Battery <strong>96%</strong> &middot; 118 cyc</span><span>&middot;</span><strong>Cool</strong></div>
                 </div>
 
                 <div class="mini-card glow-mint">
@@ -909,13 +874,7 @@
                       <svg viewBox="0 0 114 114">
                         <circle cx="57" cy="57" r="46" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="10"/>
                         <circle id="ring-arc" cx="57" cy="57" r="46" fill="none" stroke="url(#mintGrad)" stroke-width="10" stroke-linecap="round" stroke-dasharray="289.03" stroke-dashoffset="92.5" style="transition: stroke-dashoffset 0.6s cubic-bezier(.22,1,.36,1);"/>
-                        <defs>
-                          <linearGradient id="mintGrad" x1="0" y1="0" x2="1" y2="1">
-                            <stop offset="0%" stop-color="#bafbed"/>
-                            <stop offset="55%" stop-color="#3ddbb8"/>
-                            <stop offset="100%" stop-color="#33adeb"/>
-                          </linearGradient>
-                        </defs>
+                        <defs><linearGradient id="mintGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#bafbed"/><stop offset="55%" stop-color="#3ddbb8"/><stop offset="100%" stop-color="#33adeb"/></linearGradient></defs>
                       </svg>
                       <div class="ring-center">
                         <div class="ring-pct" id="ring-pct">68%</div>
@@ -932,40 +891,37 @@
                     </div>
                   </div>
                   <div style="display:flex; justify-content:flex-end; margin-top:11px; padding-top:10px; border-top:1px solid rgba(255,255,255,0.07);">
-                    <button class="demo-btn" id="demo-flush" type="button">&#8613; Flush Memory</button>
+                    <div class="demo-btn" id="demo-flush">&#8613; Flush Memory</div>
                   </div>
                 </div>
 
                 <div class="mini-card" style="padding:8px 6px;">
                   <div style="display:flex; justify-content:space-between; font-size:10.5px; color:var(--text-tertiary); padding:2px 11px 5px; font-weight:600;">
-                    <span>Active Applications</span>
-                    <span>Memory Footprint</span>
+                    <span>Active Applications</span><span>Memory Footprint</span>
                   </div>
-                  <div id="active-apps-list">
-                    <div class="active-app-row" id="app-row-chrome" data-mb="2540">
-                      <div class="app-avatar" style="background:linear-gradient(135deg,#4285f4,#34a853);">C</div>
-                      <div class="app-mid">
-                        <div class="app-name-line"><span>Google Chrome</span><span class="app-peek-mem">&middot; 2.48 GB</span></div>
-                        <div class="app-mem-track"><div class="app-mem-fill" style="width:100%;"></div></div>
-                      </div>
-                      <div class="app-trailing"><span class="app-mem-val">2.48 GB</span><button class="quit-pill" type="button">Quit</button></div>
+                  <div class="active-app-row" id="app-row-chrome">
+                    <div class="app-avatar" style="background:linear-gradient(135deg,#4285f4,#34a853);">C</div>
+                    <div class="app-mid">
+                      <div class="app-name-line"><span>Google Chrome</span><span class="app-peek-mem">&middot; 2.48 GB</span></div>
+                      <div class="app-mem-track"><div class="app-mem-fill" style="width:100%;"></div></div>
                     </div>
-                    <div class="active-app-row" data-mb="1372">
-                      <div class="app-avatar" style="background:linear-gradient(135deg,#a259ff,#ff7262);">F</div>
-                      <div class="app-mid">
-                        <div class="app-name-line"><span>Figma</span><span class="app-peek-mem">&middot; 1.34 GB</span></div>
-                        <div class="app-mem-track"><div class="app-mem-fill" style="width:56%;"></div></div>
-                      </div>
-                      <div class="app-trailing"><span class="app-mem-val">1.34 GB</span><button class="quit-pill" type="button">Quit</button></div>
+                    <div class="app-trailing"><span class="app-mem-val">2.48 GB</span><span class="quit-pill" id="chrome-quit-pill">Quit</span></div>
+                  </div>
+                  <div class="active-app-row" id="app-row-figma">
+                    <div class="app-avatar" style="background:linear-gradient(135deg,#a259ff,#ff7262);">F</div>
+                    <div class="app-mid">
+                      <div class="app-name-line"><span>Figma</span><span class="app-peek-mem">&middot; 1.34 GB</span></div>
+                      <div class="app-mem-track"><div class="app-mem-fill" id="figma-bar" style="width:56%;"></div></div>
                     </div>
-                    <div class="active-app-row" data-mb="658">
-                      <div class="app-avatar" style="background:linear-gradient(135deg,#1db954,#14833b);">S</div>
-                      <div class="app-mid">
-                        <div class="app-name-line"><span>Spotify</span><span class="app-peek-mem">&middot; 642.5 MB</span></div>
-                        <div class="app-mem-track"><div class="app-mem-fill" style="width:28%;"></div></div>
-                      </div>
-                      <div class="app-trailing"><span class="app-mem-val">642.5 MB</span><button class="quit-pill" type="button">Quit</button></div>
+                    <div class="app-trailing"><span class="app-mem-val">1.34 GB</span><span class="quit-pill">Quit</span></div>
+                  </div>
+                  <div class="active-app-row" id="app-row-spotify">
+                    <div class="app-avatar" style="background:linear-gradient(135deg,#1db954,#14833b);">S</div>
+                    <div class="app-mid">
+                      <div class="app-name-line"><span>Spotify</span><span class="app-peek-mem">&middot; 642.5 MB</span></div>
+                      <div class="app-mem-track"><div class="app-mem-fill" id="spotify-bar" style="width:28%;"></div></div>
                     </div>
+                    <div class="app-trailing"><span class="app-mem-val">642.5 MB</span><span class="quit-pill">Quit</span></div>
                   </div>
                 </div>
               </div>
@@ -973,44 +929,26 @@
               <!-- Pane 3: Clean App Uninstaller -->
               <div class="tab-pane" data-pane="apps">
                 <div class="pane-head">
-                  <div>
-                    <h3>Applications</h3>
-                    <p>Inspect every leftover file before moving cleanly to Trash.</p>
-                  </div>
-                  <span style="font-size:12px; color:var(--mint); font-weight:650;" id="apps-total-size">612.4 MB selected</span>
+                  <div><h3>Applications</h3><p>Remove an app and every hidden leftover together.</p></div>
+                  <div class="demo-btn danger" id="apps-uninstall-btn">Uninstall</div>
                 </div>
 
                 <div class="mini-card" style="display:flex; flex-direction:column; gap:6px;">
                   <div style="display:flex; justify-content:space-between; align-items:center; padding:2px 6px 8px; border-bottom:1px solid rgba(255,255,255,0.07);">
                     <div><strong>Slack.app</strong> <span style="font-size:11px; color:var(--text-secondary);">com.tinyspeck.slackmacgap</span></div>
-                    <span style="font-size:11px; color:var(--text-tertiary);">Moves to Trash</span>
+                    <span style="font-size:11.5px; color:var(--mint); font-weight:600;" id="apps-total-size">612.4 MB selected</span>
                   </div>
-                  <div class="check-row" data-group="apps" data-mb="384.2">
-                    <div class="check-row-l"><span class="check-box">&#10003;</span><span class="check-label"><strong>Slack.app</strong> <em style="color:var(--mint); font-style:normal; font-size:10.5px;">Application</em></span></div>
-                    <span style="color:var(--text-secondary); font-variant-numeric:tabular-nums;">384.2 MB</span>
-                  </div>
-                  <div class="check-row" id="app-check-target" data-group="apps" data-mb="182.6">
-                    <div class="check-row-l"><span class="check-box">&#10003;</span><span class="check-label">~/Library/Application Support/Slack</span></div>
-                    <span style="color:var(--text-secondary); font-variant-numeric:tabular-nums;">182.6 MB</span>
-                  </div>
-                  <div class="check-row" data-group="apps" data-mb="44.1">
-                    <div class="check-row-l"><span class="check-box">&#10003;</span><span class="check-label">~/Library/Caches/com.tinyspeck.slackmacgap</span></div>
-                    <span style="color:var(--text-secondary); font-variant-numeric:tabular-nums;">44.1 MB</span>
-                  </div>
-                  <div class="check-row" data-group="apps" data-mb="1.5">
-                    <div class="check-row-l"><span class="check-box">&#10003;</span><span class="check-label">~/Library/Preferences/com.tinyspeck.slackmacgap.plist</span></div>
-                    <span style="color:var(--text-secondary); font-variant-numeric:tabular-nums;">1.5 MB</span>
-                  </div>
+                  <div class="check-row app-trash-row"><div class="check-row-l"><span class="check-box">&#10003;</span><span class="check-label"><strong>Slack.app</strong> <em style="color:var(--mint); font-style:normal; font-size:10.5px;">Application</em></span></div><span style="color:var(--text-secondary);">384.2 MB</span></div>
+                  <div class="check-row app-trash-row" id="app-check-target"><div class="check-row-l"><span class="check-box">&#10003;</span><span class="check-label">~/Library/Application Support/Slack</span></div><span style="color:var(--text-secondary);">182.6 MB</span></div>
+                  <div class="check-row app-trash-row"><div class="check-row-l"><span class="check-box">&#10003;</span><span class="check-label">~/Library/Caches/com.tinyspeck.slackmacgap</span></div><span style="color:var(--text-secondary);">44.1 MB</span></div>
+                  <div class="check-row app-trash-row"><div class="check-row-l"><span class="check-box">&#10003;</span><span class="check-label">~/Library/Preferences/com.tinyspeck.slackmacgap.plist</span></div><span style="color:var(--text-secondary);">1.5 MB</span></div>
                 </div>
               </div>
 
               <!-- Pane 4: Software Updater -->
               <div class="tab-pane" data-pane="updater">
                 <div class="pane-head">
-                  <div>
-                    <h3>Software Updater</h3>
-                    <p>Track App Store, Sparkle, Office &amp; Homebrew updates.</p>
-                  </div>
+                  <div><h3>Software Updater</h3><p>Track App Store, Sparkle, Office &amp; Homebrew updates.</p></div>
                 </div>
 
                 <div class="mini-card glow-amber" style="display:flex; flex-direction:column; gap:8px;">
@@ -1021,81 +959,67 @@
                   <div style="font-size:11.5px; color:var(--text-secondary);">&bull; Faster clipboard history search and lower background RAM</div>
                   <div id="extra-changelog" style="display:none; font-size:11.5px; color:var(--text-secondary);">&bull; Improved window snapping animations on macOS Sonoma+</div>
                   <div>
-                    <button id="toggle-log-btn" type="button" style="font-size:11px; font-weight:650; color:var(--amber); padding:4px 10px; border-radius:99px; background:rgba(250,189,46,0.12); border:1px solid rgba(250,189,46,0.28);">Show full changelog</button>
+                    <span id="toggle-log-btn" style="display:inline-block; font-size:11px; font-weight:650; color:var(--amber); padding:4px 10px; border-radius:99px; background:rgba(250,189,46,0.12); border:1px solid rgba(250,189,46,0.28);">Show full changelog</span>
                   </div>
                 </div>
 
-                <div class="mini-card glow-amber" style="display:flex; flex-direction:column; gap:7px;">
+                <div class="mini-card glow-amber" id="vlc-update-card" style="display:flex; flex-direction:column; gap:8px;">
                   <div style="display:flex; justify-content:space-between; align-items:center;">
-                    <div><strong>VLC</strong> <span style="font-size:10.5px; color:var(--amber); background:rgba(250,189,46,0.16); padding:2px 7px; border-radius:99px; margin-left:6px;">v3.0.20 &rarr; v3.0.21</span></div>
-                    <span style="font-size:11px; color:var(--amber); font-weight:650;">Update</span>
+                    <div><strong>VLC</strong> <span id="vlc-ver-pill" style="font-size:10.5px; color:var(--amber); background:rgba(250,189,46,0.16); padding:2px 7px; border-radius:99px; margin-left:6px;">v3.0.20 &rarr; v3.0.21</span></div>
+                    <div class="demo-btn amber" id="vlc-update-btn" style="padding:5px 12px; font-size:11px;">Update</div>
                   </div>
                   <div style="font-size:11.5px; color:var(--text-secondary);">&bull; Improved Apple Silicon hardware video decoding &amp; stability</div>
                 </div>
               </div>
 
-              <!-- Pane 5: Safe System Junk & Ghost Files -->
+              <!-- Pane 5: Safe Junk & Ghost Files -->
               <div class="tab-pane" data-pane="junk">
                 <div class="pane-head">
-                  <div>
-                    <h3>System Junk &amp; Ghost Files</h3>
-                    <p>Preview safe caches, logs &amp; orphaned app leftovers.</p>
-                  </div>
-                  <span style="font-size:12px; color:var(--mint); font-weight:650;" id="junk-total-size">1.98 GB selected</span>
+                  <div><h3>System Junk &amp; Ghost Files</h3><p>Preview safe caches, logs &amp; orphaned app leftovers.</p></div>
+                  <div class="demo-btn" id="junk-clean-btn">Clean Selected</div>
                 </div>
 
                 <div class="mini-card" style="display:flex; flex-direction:column; gap:6px;">
-                  <div class="check-row" data-group="junk" data-mb="1840">
-                    <div class="check-row-l"><span class="check-box">&#10003;</span><span class="check-label"><strong>App Caches</strong> <span style="color:var(--text-secondary); font-size:11px;">~/Library/Caches</span></span></div>
-                    <span style="color:var(--mint); font-weight:600; font-variant-numeric:tabular-nums;">1.84 GB</span>
+                  <div style="display:flex; justify-content:space-between; padding:0 6px 6px; border-bottom:1px solid rgba(255,255,255,0.07); font-size:11.5px;">
+                    <span style="color:var(--text-secondary);">Moves safely to Trash</span>
+                    <strong style="color:var(--mint);" id="junk-total-size">1.98 GB selected</strong>
                   </div>
-                  <div class="check-row" data-group="junk" data-mb="142">
-                    <div class="check-row-l"><span class="check-box">&#10003;</span><span class="check-label"><strong>Application Logs</strong> <span style="color:var(--text-secondary); font-size:11px;">~/Library/Logs</span></span></div>
-                    <span style="color:var(--mint); font-weight:600; font-variant-numeric:tabular-nums;">142 MB</span>
-                  </div>
-                  <div class="check-row unchecked" id="junk-ghost-row" data-group="junk" data-mb="312">
-                    <div class="check-row-l"><span class="check-box">&#10003;</span><span class="check-label"><strong>Orphaned App Leftovers</strong> <span style="color:var(--amber); font-size:11px;">Deleted apps</span></span></div>
-                    <span style="color:var(--amber); font-weight:600; font-variant-numeric:tabular-nums;">312 MB</span>
-                  </div>
-                  <div class="check-row unchecked" data-group="junk" data-mb="438">
-                    <div class="check-row-l"><span class="check-box">&#10003;</span><span class="check-label"><strong>Xcode Derived Data</strong> <span style="color:var(--text-secondary); font-size:11px;">Opt-in</span></span></div>
-                    <span style="color:var(--cyan); font-weight:600; font-variant-numeric:tabular-nums;">438 MB</span>
-                  </div>
+                  <div class="check-row junk-clean-row"><div class="check-row-l"><span class="check-box">&#10003;</span><span class="check-label"><strong>App Caches</strong> <span style="color:var(--text-secondary); font-size:11px;">~/Library/Caches</span></span></div><span style="color:var(--mint); font-weight:600;">1.84 GB</span></div>
+                  <div class="check-row junk-clean-row"><div class="check-row-l"><span class="check-box">&#10003;</span><span class="check-label"><strong>Application Logs</strong> <span style="color:var(--text-secondary); font-size:11px;">~/Library/Logs</span></span></div><span style="color:var(--mint); font-weight:600;">142 MB</span></div>
+                  <div class="check-row unchecked junk-clean-row" id="junk-ghost-row"><div class="check-row-l"><span class="check-box">&#10003;</span><span class="check-label"><strong>Orphaned App Leftovers</strong> <span style="color:var(--amber); font-size:11px;">Deleted apps</span></span></div><span style="color:var(--amber); font-weight:600;">312 MB</span></div>
+                  <div class="check-row unchecked"><div class="check-row-l"><span class="check-box">&#10003;</span><span class="check-label"><strong>Xcode Derived Data</strong> <span style="color:var(--text-secondary); font-size:11px;">Opt-in</span></span></div><span style="color:var(--cyan); font-weight:600;">438 MB</span></div>
                 </div>
               </div>
 
               <!-- Pane 6: Startup Items -->
               <div class="tab-pane" data-pane="startup">
                 <div class="pane-head">
-                  <div>
-                    <h3>Startup Items</h3>
-                    <p>Third-party background login helpers in ~/Library/LaunchAgents.</p>
-                  </div>
+                  <div><h3>Startup Items</h3><p>Third-party login helpers in ~/Library/LaunchAgents.</p></div>
                 </div>
 
                 <div class="mini-card" style="display:flex; flex-direction:column; gap:10px;">
-                  <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; padding:4px 4px;">
+                  <div class="startup-row" id="startup-orphan-row">
                     <div>
                       <div style="font-size:12.5px; font-weight:600;">Old App Updater <span style="font-size:10px; color:var(--amber); background:rgba(250,189,46,0.16); padding:1.5px 7px; border-radius:99px; margin-left:5px;">Orphaned</span></div>
-                      <div style="font-size:10.5px; color:var(--text-tertiary);">com.example.oldapp.updater.plist — app no longer installed</div>
+                      <div style="font-size:10.5px; color:var(--text-tertiary);">com.example.oldapp.updater.plist — app missing</div>
                     </div>
-                    <span style="font-size:11px; color:var(--amber); font-weight:600;">Move to Trash</span>
+                    <span id="startup-trash-btn" style="font-size:11px; color:var(--red); font-weight:650; padding:4px 10px; border-radius:7px; background:rgba(250,92,97,0.14); border:1px solid rgba(250,92,97,0.32);">Trash</span>
                   </div>
                   <div style="height:1px; background:rgba(255,255,255,0.07);"></div>
-                  <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; padding:4px 4px;">
+                  <div class="startup-row">
                     <div>
                       <div style="font-size:12.5px; font-weight:600;">Spotify Helper <span style="font-size:10px; color:var(--text-secondary); background:rgba(255,255,255,0.06); padding:1.5px 7px; border-radius:99px; margin-left:5px;">Runs at Login</span></div>
                       <div style="font-size:10.5px; color:var(--text-tertiary);">com.spotify.client.startuphelper</div>
                     </div>
-                    <button class="sim-switch" id="startup-switch-1" type="button" aria-label="Toggle Spotify Helper"></button>
+                    <div class="sim-switch" id="startup-switch-1"></div>
                   </div>
                   <div style="height:1px; background:rgba(255,255,255,0.07);"></div>
-                  <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; padding:4px 4px;">
+                  <div class="startup-row">
                     <div>
                       <div style="font-size:12.5px; font-weight:600;">Raycast Launcher</div>
                       <div style="font-size:10.5px; color:var(--text-tertiary);">com.raycast.macos.launcher</div>
                     </div>
-                    <button class="sim-switch" id="startup-switch-2" type="button" aria-label="Toggle Raycast Launcher"></button>
+                    <div class="sim-switch"></div>
                   </div>
                 </div>
               </div>
@@ -1105,9 +1029,30 @@
       </div>
     </section>
 
-    <!-- Safe by Design Highlight -->
+    <!-- Safe by Design Highlight with Animated Security Shield -->
     <section id="safety" class="reveal">
-      <div class="safety-box">
+      <div class="safety-box" id="safety-box">
+        <div class="shield-stage" aria-hidden="true">
+          <div class="shield-ring r1"></div>
+          <div class="shield-ring r2"></div>
+          <svg class="shield-svg" viewBox="0 0 80 88" fill="none">
+            <defs>
+              <linearGradient id="shieldFill" x1="12" y1="6" x2="68" y2="82" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#3ddbb8" stop-opacity="0.28"/>
+                <stop offset="100%" stop-color="#1c948a" stop-opacity="0.10"/>
+              </linearGradient>
+              <linearGradient id="shieldStroke" x1="12" y1="6" x2="68" y2="82" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#bafbed"/>
+                <stop offset="55%" stop-color="#3ddbb8"/>
+                <stop offset="100%" stop-color="#33adeb"/>
+              </linearGradient>
+            </defs>
+            <path d="M40 5L11 16.5V41.5C11 60.8 23.6 76.2 40 82.5C56.4 76.2 69 60.8 69 41.5V16.5L40 5Z" fill="url(#shieldFill)"/>
+            <path class="shield-outline" d="M40 5L11 16.5V41.5C11 60.8 23.6 76.2 40 82.5C56.4 76.2 69 60.8 69 41.5V16.5L40 5Z" stroke="url(#shieldStroke)" stroke-width="2.8" stroke-linejoin="round"/>
+            <path class="shield-check-path" d="M27.5 44.5L36.2 53.2L53.5 34.5" stroke="#bafbed" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+
         <div class="sec-head" style="margin-bottom:0;">
           <span class="sec-kicker">Safe by Design</span>
           <h2>Impossible to break your Mac.</h2>
@@ -1245,7 +1190,7 @@
   </main>
 
   <script>
-    // 1. Subtle Ambient Hero Constellation + Cursor Spotlight
+    // 1. Hero Ambient Constellation + Cursor Spotlight
     (function initHeroAmbient() {
       const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       const shell = document.getElementById('hero-shell');
@@ -1258,10 +1203,7 @@
         const rect = shell.getBoundingClientRect();
         mouse.x = e.clientX - rect.left;
         mouse.y = e.clientY - rect.top;
-        if (spotlight) {
-          spotlight.style.left = mouse.x + 'px';
-          spotlight.style.top = mouse.y + 'px';
-        }
+        if (spotlight) { spotlight.style.left = mouse.x + 'px'; spotlight.style.top = mouse.y + 'px'; }
       });
       shell.addEventListener('mouseleave', () => { mouse.x = -999; mouse.y = -999; });
       if (reduced) return;
@@ -1302,8 +1244,7 @@
             ctx.fillStyle = p.mint ? `rgba(61, 219, 184, ${0.18 + boost})` : `rgba(51, 173, 235, ${0.15 + boost})`;
             ctx.fill();
             if (dist < 150) {
-              ctx.beginPath();
-              ctx.moveTo(px, py); ctx.lineTo(mouse.x, mouse.y);
+              ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(mouse.x, mouse.y);
               ctx.strokeStyle = `rgba(61, 219, 184, ${(1 - dist / 150) * 0.14})`;
               ctx.lineWidth = 1; ctx.stroke();
             }
@@ -1323,13 +1264,22 @@
       });
     });
 
-    // 3. Scroll Reveal
+    // 3. Scroll Reveal + Safe by Design Animated Security Shield Trigger
     const revealObs = new IntersectionObserver((entries) => {
       entries.forEach(entry => {
         if (entry.isIntersecting) { entry.target.classList.add('visible'); revealObs.unobserve(entry.target); }
       });
     }, { threshold: 0.12 });
     document.querySelectorAll('.reveal').forEach(el => revealObs.observe(el));
+
+    const safetyBox = document.getElementById('safety-box');
+    if (safetyBox) {
+      new IntersectionObserver((entries) => {
+        if (entries[0]?.isIntersecting) {
+          safetyBox.classList.add('shield-active');
+        }
+      }, { threshold: 0.45 }).observe(safetyBox);
+    }
 
     // 4. Copy Homebrew Buttons
     document.querySelectorAll('.copy-btn').forEach(btn => {
@@ -1344,68 +1294,72 @@
       });
     });
 
-    // 5. Auto-Choreographed Tour Engine (Gliding Virtual Cursor + Real Animations!)
-    const stepBtns = document.querySelectorAll('.story-step[data-step]');
-    const panes = document.querySelectorAll('.tab-pane[data-pane]');
+    // 5. Progressive Auto-Playing Features Showcase (Starts ONLY when fully in viewport!)
+    const showcaseGrid = document.getElementById('showcase-grid');
+    const stepBtns = Array.from(document.querySelectorAll('.story-step[data-step]'));
+    const panes = Array.from(document.querySelectorAll('.tab-pane[data-pane]'));
     const winTitleEl = document.getElementById('win-active-title');
     const appWin = document.getElementById('app-window');
     const vCursor = document.getElementById('tour-cursor');
     const vRipple = document.getElementById('tour-ripple');
     const demoHud = document.getElementById('demo-hud');
     const demoHudText = document.getElementById('demo-hud-text');
+    const mbTrigger = document.getElementById('mb-trigger');
+    const mbPopover = document.getElementById('mb-popover');
 
-    const titleMap = {
-      quickscan: 'Brimless — Quick Scan',
-      memory: 'Brimless — Memory & Battery',
-      apps: 'Brimless — Clean App Uninstaller',
-      updater: 'Brimless — Software Updater',
-      junk: 'Brimless — Safe Junk & Ghost Files',
-      startup: 'Brimless — Startup Items'
-    };
+    const STEPS = [
+      { key: 'quickscan', title: 'Brimless — Quick Scan', duration: 6400 },
+      { key: 'memory',    title: 'Brimless — Memory & Battery', duration: 5800 },
+      { key: 'apps',      title: 'Brimless — Clean App Uninstaller', duration: 5000 },
+      { key: 'updater',   title: 'Brimless — Software Updater', duration: 5000 },
+      { key: 'junk',      title: 'Brimless — Safe Junk & Ghost Files', duration: 5200 },
+      { key: 'startup',   title: 'Brimless — Startup Items', duration: 5200 }
+    ];
 
-    let tourTimers = [];
-    let userControlling = false;
-    let activeFeatureName = 'quickscan';
-    let manualLockUntil = 0;
+    let activeIndex = 0;
+    let isShowcaseRunning = false;
+    let timers = [];
+    let progressRaf = null;
+    let stepStartedAt = 0;
 
-    function clearTourTimers() {
-      tourTimers.forEach(t => clearTimeout(t));
-      tourTimers = [];
+    function clearStepTimers() {
+      timers.forEach(t => clearTimeout(t));
+      timers = [];
+      if (progressRaf) { cancelAnimationFrame(progressRaf); progressRaf = null; }
       vCursor.classList.remove('visible', 'clicking');
       document.querySelectorAll('.sim-hover').forEach(el => el.classList.remove('sim-hover'));
       demoHud.classList.remove('show');
+      mbPopover.classList.remove('open');
+      mbTrigger.classList.remove('lit');
     }
 
-    function schedule(ms, fn) {
+    function after(ms, fn) {
       const id = setTimeout(fn, ms);
-      tourTimers.push(id);
+      timers.push(id);
       return id;
     }
 
-    function showHud(text, duration = 2200) {
+    function showHud(text, duration = 2000) {
       demoHudText.textContent = text;
       demoHud.classList.add('show');
-      schedule(duration, () => demoHud.classList.remove('show'));
+      after(duration, () => demoHud.classList.remove('show'));
     }
 
     function moveCursorTo(targetEl) {
-      if (!targetEl || !appWin || userControlling) return;
+      if (!targetEl || !appWin) return;
       const wRect = appWin.getBoundingClientRect();
       const tRect = targetEl.getBoundingClientRect();
       if (tRect.width === 0 || tRect.height === 0) return;
-      const x = tRect.left - wRect.left + tRect.width * 0.52;
-      const y = tRect.top - wRect.top + tRect.height * 0.52;
-      vCursor.style.left = x + 'px';
-      vCursor.style.top = y + 'px';
+      vCursor.style.left = (tRect.left - wRect.left + tRect.width * 0.52) + 'px';
+      vCursor.style.top = (tRect.top - wRect.top + tRect.height * 0.52) + 'px';
       vCursor.classList.add('visible');
     }
 
     function clickCursorAt(targetEl, callback) {
-      if (!targetEl || userControlling) return;
+      if (!targetEl) return;
       moveCursorTo(targetEl);
       targetEl.classList.add('sim-hover');
-      schedule(560, () => {
-        if (userControlling) return;
+      after(540, () => {
         vCursor.classList.add('clicking');
         const wRect = appWin.getBoundingClientRect();
         const tRect = targetEl.getBoundingClientRect();
@@ -1414,7 +1368,7 @@
         vRipple.classList.remove('pop');
         void vRipple.offsetWidth;
         vRipple.classList.add('pop');
-        schedule(150, () => {
+        after(150, () => {
           vCursor.classList.remove('clicking');
           targetEl.classList.remove('sim-hover');
           if (callback) callback();
@@ -1422,226 +1376,240 @@
       });
     }
 
-    // Pause automated virtual cursor if visitor moves mouse directly over the app window
-    appWin.addEventListener('mouseenter', () => {
-      userControlling = true;
-      vCursor.classList.remove('visible');
-      document.querySelectorAll('.sim-hover').forEach(el => el.classList.remove('sim-hover'));
-    });
-    appWin.addEventListener('mouseleave', () => { userControlling = false; });
-
-    // Feature actions (shared by both choreography and manual user clicks)
-    function runQuickScanAnimation() {
-      const btn = document.getElementById('demo-rescan');
-      const headline = document.getElementById('qs-headline');
-      btn.textContent = 'Scanning…';
-      headline.textContent = 'Scanning Your Mac…';
-      const rows = ['qs-r1', 'qs-r2', 'qs-r3', 'qs-r4'];
-      rows.forEach((rid, idx) => {
-        schedule(idx * 340, () => {
-          rows.forEach(r => document.getElementById(r)?.classList.remove('scanning-now'));
-          document.getElementById(rid)?.classList.add('scanning-now');
-        });
-      });
-      schedule(rows.length * 340 + 260, () => {
-        rows.forEach(r => document.getElementById(r)?.classList.remove('scanning-now'));
-        btn.textContent = 'Scan Again';
-        headline.textContent = 'Quick Scan Complete';
-        showHud('Scan Complete · 2.42 GB ready to clean', 2000);
-      });
-    }
-
-    let currentPct = 68;
     function updateRamUI(pct, cachedText) {
-      currentPct = Math.max(36, Math.min(92, pct));
-      const usedGb = (16 * currentPct / 100).toFixed(2);
+      const usedGb = (16 * pct / 100).toFixed(2);
       const freeGb = (16 - parseFloat(usedGb)).toFixed(2);
       const circ = 289.03;
-      document.getElementById('ring-arc').style.strokeDashoffset = (circ * (1 - currentPct / 100)).toFixed(1);
-      document.getElementById('ring-pct').textContent = currentPct + '%';
+      document.getElementById('ring-arc').style.strokeDashoffset = (circ * (1 - pct / 100)).toFixed(1);
+      document.getElementById('ring-pct').textContent = pct + '%';
       document.getElementById('ring-used').textContent = usedGb + ' GB used';
       if (cachedText) document.getElementById('tile-cached').textContent = cachedText;
-      document.getElementById('qs-mem-val').textContent = currentPct + '%';
-      document.getElementById('mb-trigger-val').textContent = currentPct + '%';
-      document.getElementById('mb-pct-label').textContent = currentPct + '% RAM';
-      document.getElementById('mb-bar-fill').style.width = currentPct + '%';
+      document.getElementById('qs-mem-val').textContent = pct + '%';
+      document.getElementById('mb-trigger-val').textContent = pct + '%';
+      document.getElementById('mb-pct-label').textContent = pct + '% RAM';
+      document.getElementById('mb-bar-fill').style.width = pct + '%';
       document.getElementById('mb-used-label').textContent = usedGb + ' GB used';
       document.getElementById('mb-free-label').textContent = freeGb + ' GB free';
     }
 
-    function recalcGroup(group) {
-      let sum = 0;
-      document.querySelectorAll(`.check-row[data-group="${group}"]`).forEach(r => {
-        if (!r.classList.contains('unchecked')) sum += parseFloat(r.dataset.mb || '0');
-      });
-      const label = sum >= 1000 ? (sum / 1000).toFixed(2) + ' GB selected' : sum.toFixed(1) + ' MB selected';
-      if (group === 'apps') document.getElementById('apps-total-size').textContent = label;
-      if (group === 'junk') document.getElementById('junk-total-size').textContent = label;
-    }
-
-    function playChoreography(name) {
-      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-      clearTourTimers();
-
-      if (name === 'quickscan') {
-        document.getElementById('demo-rescan').textContent = 'Run Quick Scan';
+    function resetPaneState(key) {
+      if (key === 'quickscan') {
+        const btn = document.getElementById('qs-action-btn');
+        btn.textContent = 'Run Quick Scan';
         document.getElementById('qs-headline').textContent = 'Ready to Check Your Mac';
-        schedule(350, () => clickCursorAt(document.getElementById('demo-rescan'), runQuickScanAnimation));
-      } else if (name === 'memory') {
+        document.getElementById('qs-detail').textContent = '68% RAM (Normal) · Battery 96% · Cool';
+        document.getElementById('qs-r1-sub').textContent = '10.88 GB used · 3.42 GB purgeable cache';
+        document.getElementById('qs-mem-val').textContent = '68%';
+        document.getElementById('qs-junk-val').textContent = '2.42 GB';
+        document.getElementById('qs-junk-val').classList.add('amber');
+        ['qs-r1', 'qs-r2', 'qs-r3', 'qs-r4'].forEach(id => {
+          document.getElementById(id).classList.remove('scanning-now', 'cleaned');
+        });
+      } else if (key === 'memory') {
         updateRamUI(68, '3.42 GB');
-        const chromeRow = document.getElementById('app-row-chrome');
-        const flushBtn = document.getElementById('demo-flush');
-        schedule(320, () => {
-          if (chromeRow && !userControlling) {
-            moveCursorTo(chromeRow);
-            chromeRow.classList.add('sim-hover');
-          }
-        });
-        schedule(1450, () => {
-          if (chromeRow) chromeRow.classList.remove('sim-hover');
-          clickCursorAt(flushBtn, () => {
-            updateRamUI(54, '1.18 GB');
-            showHud('Memory Flushed · Cleared 2.24 GB', 2200);
+        document.getElementById('app-row-chrome').classList.remove('quitting', 'sim-hover');
+        document.getElementById('figma-bar').style.width = '56%';
+        document.getElementById('spotify-bar').style.width = '28%';
+      } else if (key === 'apps') {
+        document.querySelectorAll('.app-trash-row').forEach(r => r.classList.remove('trashed', 'unchecked'));
+        document.getElementById('app-check-target').classList.add('unchecked');
+        document.getElementById('apps-total-size').textContent = '429.8 MB selected';
+      } else if (key === 'updater') {
+        document.getElementById('extra-changelog').style.display = 'none';
+        document.getElementById('toggle-log-btn').textContent = 'Show full changelog';
+        document.getElementById('vlc-ver-pill').textContent = 'v3.0.20 → v3.0.21';
+        document.getElementById('vlc-ver-pill').style.color = 'var(--amber)';
+        document.getElementById('vlc-ver-pill').style.background = 'rgba(250,189,46,0.16)';
+        document.getElementById('vlc-update-btn').textContent = 'Update';
+        document.getElementById('vlc-update-btn').className = 'demo-btn amber';
+      } else if (key === 'junk') {
+        document.querySelectorAll('.junk-clean-row').forEach(r => r.classList.remove('trashed'));
+        document.getElementById('junk-ghost-row').classList.add('unchecked');
+        document.getElementById('junk-total-size').textContent = '1.98 GB selected';
+      } else if (key === 'startup') {
+        document.getElementById('startup-orphan-row').classList.remove('removed');
+        document.getElementById('startup-switch-1').classList.remove('off');
+      }
+    }
+
+    function playStepAnimation(index) {
+      const step = STEPS[index];
+      resetPaneState(step.key);
+
+      if (step.key === 'quickscan') {
+        const btn = document.getElementById('qs-action-btn');
+        const headline = document.getElementById('qs-headline');
+        const rows = ['qs-r1', 'qs-r2', 'qs-r3', 'qs-r4'];
+
+        // Phase 1: Scan top-to-bottom
+        after(350, () => clickCursorAt(btn, () => {
+          btn.textContent = 'Scanning…';
+          headline.textContent = 'Scanning Your Mac…';
+          rows.forEach((rid, i) => {
+            after(i * 340, () => {
+              rows.forEach(r => document.getElementById(r).classList.remove('scanning-now'));
+              document.getElementById(rid).classList.add('scanning-now');
+            });
           });
+
+          // Phase 2: Ready -> Clean Now!
+          after(rows.length * 340 + 240, () => {
+            rows.forEach(r => document.getElementById(r).classList.remove('scanning-now'));
+            headline.textContent = 'Quick Scan Complete';
+            btn.textContent = 'Clean Now';
+
+            after(420, () => clickCursorAt(btn, () => {
+              btn.textContent = 'Cleaning…';
+              headline.textContent = 'Running Quick Cleanup…';
+              document.getElementById('qs-r1').classList.add('cleaned');
+              document.getElementById('qs-r2').classList.add('cleaned');
+              document.getElementById('qs-r1-sub').textContent = '8.64 GB used · caches refreshed';
+              document.getElementById('qs-mem-val').textContent = '54%';
+              document.getElementById('mb-trigger-val').textContent = '54%';
+              document.getElementById('qs-junk-val').textContent = 'Clean';
+              document.getElementById('qs-junk-val').classList.remove('amber');
+              headline.textContent = 'Your Mac Looks Fresh & Clean';
+              document.getElementById('qs-detail').textContent = '54% RAM (Normal) · Moved 2.42 GB to Trash';
+              btn.textContent = 'Done';
+              showHud('Quick Cleanup Complete · Reclaimed 2.42 GB', 2000);
+            }));
+          });
+        }));
+
+      } else if (step.key === 'memory') {
+        // Show Menu Bar Popover briefly -> Hover & Quit Chrome -> Flush Memory
+        after(250, () => { mbPopover.classList.add('open'); mbTrigger.classList.add('lit'); });
+        after(1550, () => {
+          mbPopover.classList.remove('open');
+          mbTrigger.classList.remove('lit');
+          const chromeRow = document.getElementById('app-row-chrome');
+          moveCursorTo(chromeRow);
+          chromeRow.classList.add('sim-hover');
+          after(720, () => clickCursorAt(document.getElementById('chrome-quit-pill'), () => {
+            chromeRow.classList.add('quitting');
+            updateRamUI(58, '3.10 GB');
+            document.getElementById('figma-bar').style.width = '100%';
+            document.getElementById('spotify-bar').style.width = '48%';
+            after(550, () => clickCursorAt(document.getElementById('demo-flush'), () => {
+              updateRamUI(49, '1.12 GB');
+              showHud('Memory Flushed · Cleared 1.98 GB', 1900);
+            }));
+          }));
         });
-      } else if (name === 'apps') {
+
+      } else if (step.key === 'apps') {
         const target = document.getElementById('app-check-target');
-        if (target) { target.classList.add('unchecked'); recalcGroup('apps'); }
-        schedule(400, () => clickCursorAt(target, () => {
+        const btn = document.getElementById('apps-uninstall-btn');
+        after(360, () => clickCursorAt(target, () => {
           target.classList.remove('unchecked');
-          recalcGroup('apps');
-          showHud('All 4 leftover items selected · Moves to Trash', 2000);
+          document.getElementById('apps-total-size').textContent = '612.4 MB selected';
+          after(680, () => clickCursorAt(btn, () => {
+            document.querySelectorAll('.app-trash-row').forEach(r => r.classList.add('trashed'));
+            showHud('Uninstalled Slack · Moved 612.4 MB to Trash', 2000);
+          }));
         }));
-      } else if (name === 'updater') {
-        const extra = document.getElementById('extra-changelog');
-        const btn = document.getElementById('toggle-log-btn');
-        extra.style.display = 'none';
-        btn.textContent = 'Show full changelog';
-        schedule(420, () => clickCursorAt(btn, () => {
-          extra.style.display = 'block';
-          btn.textContent = 'Hide full changelog';
+
+      } else if (step.key === 'updater') {
+        const logBtn = document.getElementById('toggle-log-btn');
+        const updBtn = document.getElementById('vlc-update-btn');
+        after(380, () => clickCursorAt(logBtn, () => {
+          document.getElementById('extra-changelog').style.display = 'block';
+          logBtn.textContent = 'Hide full changelog';
+          after(900, () => clickCursorAt(updBtn, () => {
+            updBtn.textContent = 'Updated ✓';
+            updBtn.className = 'demo-btn';
+            const pill = document.getElementById('vlc-ver-pill');
+            pill.textContent = 'v3.0.21 · Up to date';
+            pill.style.color = 'var(--mint)';
+            pill.style.background = 'rgba(61,219,184,0.16)';
+            showHud('Updated VLC · Now on v3.0.21', 1900);
+          }));
         }));
-      } else if (name === 'junk') {
+
+      } else if (step.key === 'junk') {
         const ghost = document.getElementById('junk-ghost-row');
-        if (ghost) { ghost.classList.add('unchecked'); recalcGroup('junk'); }
-        schedule(420, () => clickCursorAt(ghost, () => {
+        const cleanBtn = document.getElementById('junk-clean-btn');
+        after(360, () => clickCursorAt(ghost, () => {
           ghost.classList.remove('unchecked');
-          recalcGroup('junk');
-          showHud('Included 312 MB of Orphaned App Leftovers', 2000);
+          document.getElementById('junk-total-size').textContent = '2.29 GB selected';
+          after(720, () => clickCursorAt(cleanBtn, () => {
+            document.querySelectorAll('.junk-clean-row').forEach(r => r.classList.add('trashed'));
+            document.getElementById('junk-total-size').textContent = 'All clean';
+            showHud('System Junk Cleaned · Moved 2.29 GB to Trash', 2000);
+          }));
         }));
-      } else if (name === 'startup') {
+
+      } else if (step.key === 'startup') {
+        const trashBtn = document.getElementById('startup-trash-btn');
         const sw = document.getElementById('startup-switch-1');
-        if (sw) sw.classList.remove('off');
-        schedule(420, () => clickCursorAt(sw, () => {
-          sw.classList.add('off');
-          showHud('Paused Spotify Helper at login', 2000);
+        after(380, () => clickCursorAt(trashBtn, () => {
+          document.getElementById('startup-orphan-row').classList.add('removed');
+          after(850, () => clickCursorAt(sw, () => {
+            sw.classList.add('off');
+            showHud('Startup Cleaned · 1 orphaned agent trashed', 2000);
+          }));
         }));
       }
     }
 
-    function activateFeature(name, isManual = false) {
-      if (isManual) manualLockUntil = Date.now() + 1000;
-      const changed = activeFeatureName !== name;
-      activeFeatureName = name;
-      stepBtns.forEach(s => s.classList.toggle('active', s.dataset.step === name));
-      panes.forEach(p => p.classList.toggle('active', p.dataset.pane === name));
-      if (winTitleEl && titleMap[name]) winTitleEl.textContent = titleMap[name];
-      if (changed || isManual) {
-        playChoreography(name);
+    function activateStep(index) {
+      clearStepTimers();
+      activeIndex = index;
+      const step = STEPS[index];
+
+      stepBtns.forEach((btn, i) => {
+        btn.classList.toggle('active', i === index);
+        const fill = btn.querySelector('.step-progress-fill');
+        if (fill) fill.style.height = '0%';
+      });
+      panes.forEach(p => p.classList.toggle('active', p.dataset.pane === step.key));
+      winTitleEl.textContent = step.title;
+
+      if (!isShowcaseRunning) return;
+
+      playStepAnimation(index);
+
+      // Smooth progressive green bar filling 0% -> 100%, then auto-advancing (looping cleanly at end)
+      stepStartedAt = performance.now();
+      const activeFill = stepBtns[index].querySelector('.step-progress-fill');
+      function updateBar(now) {
+        if (!isShowcaseRunning) return;
+        const pct = Math.min(100, ((now - stepStartedAt) / step.duration) * 100);
+        if (activeFill) activeFill.style.height = pct.toFixed(2) + '%';
+        if (pct < 100) {
+          progressRaf = requestAnimationFrame(updateBar);
+        } else {
+          const nextIndex = (activeIndex + 1) % STEPS.length;
+          activateStep(nextIndex);
+        }
       }
+      progressRaf = requestAnimationFrame(updateBar);
     }
 
-    stepBtns.forEach(btn => btn.addEventListener('click', () => activateFeature(btn.dataset.step, true)));
-
-    // Trigger Quick Scan choreography the first time the Tour scrolls into view
-    let tourStartedOnce = false;
-    new IntersectionObserver((entries) => {
-      if (entries[0]?.isIntersecting && !tourStartedOnce) {
-        tourStartedOnce = true;
-        playChoreography('quickscan');
-      }
-    }, { threshold: 0.25 }).observe(document.getElementById('tour'));
-
-    // Auto-advance and play each feature's animation as visitor scrolls past it
-    const stepObs = new IntersectionObserver((entries) => {
-      if (Date.now() < manualLockUntil || window.innerWidth <= 920) return;
-      entries.forEach(entry => {
-        if (entry.isIntersecting) {
-          activateFeature(entry.target.dataset.step, false);
-        }
-      });
-    }, { rootMargin: '-34% 0px -46% 0px', threshold: 0.1 });
-    stepBtns.forEach(s => stepObs.observe(s));
-
-    // Manual clicks still work seamlessly too!
-    document.getElementById('demo-rescan').addEventListener('click', runQuickScanAnimation);
-    let manualFlushed = false;
-    document.getElementById('demo-flush').addEventListener('click', () => {
-      manualFlushed = !manualFlushed;
-      updateRamUI(manualFlushed ? 54 : 68, manualFlushed ? '1.18 GB' : '3.42 GB');
-      if (manualFlushed) showHud('Memory Flushed · Cleared 2.24 GB', 2000);
-    });
-    document.getElementById('mb-flush-btn').addEventListener('click', () => {
-      manualFlushed = !manualFlushed;
-      updateRamUI(manualFlushed ? 54 : 68, manualFlushed ? '1.18 GB' : '3.42 GB');
-    });
-
-    const mbToggle = document.getElementById('mb-toggle');
-    const mbPopover = document.getElementById('mb-popover');
-    mbToggle.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const open = mbPopover.classList.toggle('open');
-      mbToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-    });
-    document.addEventListener('click', (e) => {
-      if (!mbPopover.contains(e.target) && e.target !== mbToggle) {
-        mbPopover.classList.remove('open');
-        mbToggle.setAttribute('aria-expanded', 'false');
-      }
-    });
-    document.getElementById('mb-scan-btn').addEventListener('click', () => {
-      mbPopover.classList.remove('open');
-      activateFeature('quickscan', true);
-    });
-
-    document.querySelectorAll('.active-app-row .quit-pill').forEach(btn => {
+    // Clicking any left bubble jumps directly to that feature & restarts its progressive bar
+    stepBtns.forEach((btn, idx) => {
       btn.addEventListener('click', () => {
-        const row = btn.closest('.active-app-row');
-        if (!row) return;
-        const mb = parseFloat(row.dataset.mb || '400');
-        row.classList.add('quitting');
-        setTimeout(() => {
-          row.remove();
-          updateRamUI(currentPct - Math.max(4, Math.round((mb / (16 * 1024)) * 100)));
-          const rows = Array.from(document.querySelectorAll('#active-apps-list .active-app-row'));
-          const maxMb = rows.reduce((m, r) => Math.max(m, parseFloat(r.dataset.mb || '1')), 1);
-          rows.forEach(r => {
-            const fill = r.querySelector('.app-mem-fill');
-            if (fill) fill.style.width = Math.max(12, Math.round((parseFloat(r.dataset.mb) / maxMb) * 100)) + '%';
-          });
-        }, 230);
+        isShowcaseRunning = true;
+        activateStep(idx);
       });
     });
 
-    document.querySelectorAll('.check-row').forEach(row => {
-      row.addEventListener('click', () => {
-        row.classList.toggle('unchecked');
-        recalcGroup(row.dataset.group);
-      });
-    });
+    // Start the showcase ONLY when the Features Showcase section reaches full visibility in the viewport
+    new IntersectionObserver((entries) => {
+      const entry = entries[0];
+      if (!entry) return;
+      if (entry.isIntersecting && entry.intersectionRatio >= 0.62) {
+        if (!isShowcaseRunning) {
+          isShowcaseRunning = true;
+          activateStep(activeIndex);
+        }
+      } else if (!entry.isIntersecting && isShowcaseRunning) {
+        isShowcaseRunning = false;
+        clearStepTimers();
+      }
+    }, { threshold: [0, 0.62] }).observe(showcaseGrid);
 
-    document.getElementById('toggle-log-btn').addEventListener('click', (e) => {
-      const extra = document.getElementById('extra-changelog');
-      const showing = extra.style.display === 'block';
-      extra.style.display = showing ? 'none' : 'block';
-      e.currentTarget.textContent = showing ? 'Show full changelog' : 'Hide full changelog';
-    });
-
-    document.querySelectorAll('.sim-switch').forEach(sw => {
-      sw.addEventListener('click', () => sw.classList.toggle('off'));
-    });
-
-    // Animated FAQ Accordion
+    // FAQ Accordion
     document.querySelectorAll('.faq-item .faq-q').forEach(btn => {
       btn.addEventListener('click', () => {
         const item = btn.closest('.faq-item');

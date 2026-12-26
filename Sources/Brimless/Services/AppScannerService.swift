@@ -388,7 +388,8 @@ final class AppScannerService {
 
         var trashedCount = 0
         var reclaimedBytes: UInt64 = 0
-        var finderQueue: [(item: AssociatedFileItem, bytes: UInt64)] = []
+        var mainBundleEntry: (item: AssociatedFileItem, bytes: UInt64)?
+        var leftoverRecycleQueue: [(item: AssociatedFileItem, bytes: UInt64)] = []
 
         // Pre-measure any item whose size wasn't loaded yet so reclaimed size is always accurate (never "Zero bytes").
         let measuredItems: [(item: AssociatedFileItem, bytes: UInt64)] = await Task.detached(priority: .userInitiated) {
@@ -399,10 +400,11 @@ final class AppScannerService {
         }.value
 
         // 1. Move user ~/Library leftovers silently via FileManager.trashItem first.
-        //    Route .app bundles (and any leftover needing Finder) through native Finder Trash.
+        //    Keep the main .app bundle STRICTLY separate from any TCC-protected ~/Library leftovers
+        //    so Finder's recycle batch never fails with "you don't have permission to access some of the items".
         for entry in measuredItems {
             if entry.item.isMainBundle {
-                finderQueue.append(entry)
+                mainBundleEntry = entry
                 continue
             }
             do {
@@ -411,85 +413,73 @@ final class AppScannerService {
                 trashedCount += 1
                 reclaimedBytes += entry.bytes
             } catch {
-                finderQueue.append(entry)
+                leftoverRecycleQueue.append(entry)
             }
         }
 
-        // 2. First try NSWorkspace.shared.recycle (instant & silent when allowed).
-        var finderAppleEventQueue: [(item: AssociatedFileItem, bytes: UInt64)] = []
-        if !finderQueue.isEmpty {
-            let (recycled, cancelled) = await recycleViaFinder(finderQueue.map { $0.item.url })
-            if cancelled {
-                return TrashOperationResult(
-                    trashedCount: trashedCount,
-                    reclaimedBytes: reclaimedBytes,
-                    failedPaths: [],
-                    cancelled: true
-                )
-            }
-
-            for entry in finderQueue {
-                let wasRecycled = recycled.contains(entry.item.url) || !fm.fileExists(atPath: entry.item.url.path)
-                if wasRecycled {
-                    trashedCount += 1
-                    reclaimedBytes += entry.bytes
-                } else {
-                    finderAppleEventQueue.append(entry)
-                }
-            }
-        }
-
-        // 3. Ask Finder directly (`tell application "Finder" to delete`) — this uses macOS Finder's
-        //    native Touch ID authentication for root-owned / App Store apps instead of the scary
-        //    "unverified script" password dialog!
-        var adminFallback: [(item: AssociatedFileItem, bytes: UInt64)] = []
-        if !finderAppleEventQueue.isEmpty {
-            let finderResult = await deleteViaFinderApp(finderAppleEventQueue.map { $0.item.url })
-            if finderResult.cancelled {
-                return TrashOperationResult(
-                    trashedCount: trashedCount,
-                    reclaimedBytes: reclaimedBytes,
-                    failedPaths: [],
-                    cancelled: true
-                )
-            }
-
-            for entry in finderAppleEventQueue {
-                if !fm.fileExists(atPath: entry.item.url.path) {
-                    trashedCount += 1
-                    reclaimedBytes += entry.bytes
-                } else {
-                    adminFallback.append(entry)
-                }
-            }
-        }
-
-        // 4. Last-resort fallback only if Finder Automation was denied and item still exists.
+        // 2. Trash the main .app bundle cleanly on its own (direct FileManager first for user-writable apps,
+        //    then native NSWorkspace.recycle with Touch ID if needed — never batched with locked leftovers).
         var failedPaths: [String] = []
-        if !adminFallback.isEmpty {
+        if let mainEntry = mainBundleEntry {
+            var mainTrashed = false
             do {
-                try await PrivilegedRunner.movePathsToTrashWithAdminPrivileges(
-                    adminFallback.map { $0.item.url },
-                    prompt: "Brimless needs administrator permission to move \(appName) and its protected files to Trash."
-                )
-                for entry in adminFallback {
-                    if !fm.fileExists(atPath: entry.item.url.path) {
+                var outURL: NSURL?
+                try fm.trashItem(at: mainEntry.item.url, resultingItemURL: &outURL)
+                mainTrashed = true
+            } catch {
+                // App requires Finder Touch ID authentication (e.g. App Store or admin-owned /Applications bundle)
+            }
+
+            if mainTrashed || !fm.fileExists(atPath: mainEntry.item.url.path) {
+                trashedCount += 1
+                reclaimedBytes += mainEntry.bytes
+            } else {
+                let (recycled, cancelled) = await recycleViaFinder([mainEntry.item.url])
+                if cancelled {
+                    return TrashOperationResult(
+                        trashedCount: trashedCount,
+                        reclaimedBytes: reclaimedBytes,
+                        failedPaths: [],
+                        cancelled: true
+                    )
+                }
+                if recycled.contains(mainEntry.item.url) || !fm.fileExists(atPath: mainEntry.item.url.path) {
+                    trashedCount += 1
+                    reclaimedBytes += mainEntry.bytes
+                } else {
+                    // Try Finder AppleEvent once for Touch ID prompt (never fall back to the scary osascript admin script!)
+                    let finderRes = await deleteViaFinderApp([mainEntry.item.url])
+                    if finderRes.cancelled {
+                        return TrashOperationResult(
+                            trashedCount: trashedCount,
+                            reclaimedBytes: reclaimedBytes,
+                            failedPaths: [],
+                            cancelled: true
+                        )
+                    }
+                    if !fm.fileExists(atPath: mainEntry.item.url.path) {
                         trashedCount += 1
-                        reclaimedBytes += entry.bytes
+                        reclaimedBytes += mainEntry.bytes
                     } else {
-                        failedPaths.append(entry.item.displayPath)
+                        failedPaths.append(mainEntry.item.displayPath)
+                        errorMessage = "macOS protected \(appName) from being moved automatically. Click the folder icon to drag it to Trash in Finder."
                     }
                 }
-            } catch PrivilegedError.cancelled {
-                return TrashOperationResult(
-                    trashedCount: trashedCount,
-                    reclaimedBytes: reclaimedBytes,
-                    failedPaths: [],
-                    cancelled: true
-                )
-            } catch {
-                errorMessage = error.localizedDescription
-                failedPaths.append(contentsOf: adminFallback.map { $0.item.displayPath })
+            }
+        }
+
+        // 3. Best-effort individual cleanup for any remaining non-container ~/Library leftovers.
+        //    Skip TCC-protected Containers/Group Containers silently instead of triggering Finder permission errors
+        //    or scary administrator script dialogs.
+        for entry in leftoverRecycleQueue {
+            if entry.item.category == .containers {
+                continue
+            }
+            let (recycled, cancelled) = await recycleViaFinder([entry.item.url])
+            if cancelled { break }
+            if recycled.contains(entry.item.url) || !fm.fileExists(atPath: entry.item.url.path) {
+                trashedCount += 1
+                reclaimedBytes += entry.bytes
             }
         }
 

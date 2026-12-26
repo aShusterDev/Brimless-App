@@ -14,7 +14,7 @@
     <img src="https://img.shields.io/badge/macOS-14%20Sonoma%2B-1e232a?style=flat-square&logo=apple&logoColor=white" alt="macOS 14 Sonoma+" />
     <img src="https://img.shields.io/badge/Universal-Apple%20Silicon%20%26%20Intel-1e232a?style=flat-square" alt="Apple Silicon & Intel" />
     <img src="https://img.shields.io/badge/Built%20with-Native%20SwiftUI-1e232a?style=flat-square&logo=swift&logoColor=F05138" alt="Native SwiftUI" />
-    <img src="https://img.shields.io/badge/License-MIT-1e232a?style=flat-square" alt="MIT License" />
+    <img src="https://img.shields.io/badge/License-BSD%203--Clause-1e232a?style=flat-square" alt="BSD 3-Clause License" />
   </p>
 </div>
 
@@ -94,5 +94,5 @@ brew install --cask aShusterDev/tap/brimless
 ---
 
 <div align="center">
-  <sub>MIT License · Free &amp; Open Source · Built natively with Swift &amp; SwiftUI for macOS</sub>
+  <sub>BSD 3-Clause License · Free &amp; Open Source · Built natively with Swift &amp; SwiftUI for macOS</sub>
 </div>

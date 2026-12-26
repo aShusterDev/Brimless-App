@@ -98,11 +98,11 @@
     }
     .brand:hover { transform: translateY(-1px); }
     .brand img {
-      width: 30px; height: 30px; border-radius: 7px;
-      box-shadow: 0 4px 16px rgba(61, 219, 184, 0.26);
-      transition: transform 0.35s cubic-bezier(.22,1,.36,1), box-shadow 0.25s ease;
+      width: 34px; height: 34px; display: block;
+      filter: drop-shadow(0 4px 12px rgba(61, 219, 184, 0.25));
+      transition: transform 0.35s cubic-bezier(.22,1,.36,1), filter 0.25s ease;
     }
-    .brand:hover img { transform: scale(1.08) rotate(-4deg); box-shadow: 0 6px 24px rgba(61, 219, 184, 0.45); }
+    .brand:hover img { transform: scale(1.08) rotate(-4deg); filter: drop-shadow(0 6px 18px rgba(61, 219, 184, 0.45)); }
 
     .nav-links { display: flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--text-secondary); font-weight: 500; }
     .nav-links a {
@@ -267,54 +267,55 @@
     /* Scrollio-inspired Feature-by-Feature Sticky Interactive Showcase */
     .story-grid {
       display: grid;
-      grid-template-columns: 0.82fr 1.18fr;
-      gap: 34px;
+      grid-template-columns: minmax(0, 0.86fr) minmax(0, 1.14fr);
+      gap: 32px;
       align-items: start;
     }
     .story-steps {
       display: flex;
       flex-direction: column;
-      gap: 14px;
-      padding: 8px 0 40px;
+      gap: 12px;
+      padding: 4px 0 36px;
+      width: 100%;
     }
     .story-step {
       position: relative;
+      display: block;
+      width: 100%;
       text-align: left;
-      padding: 20px 20px 20px 22px;
+      padding: 18px 20px 18px 22px;
       border-radius: 16px;
       background: rgba(255, 255, 255, 0.025);
       border: 1px solid rgba(255, 255, 255, 0.07);
-      opacity: 0.62;
-      transition: opacity 0.28s ease, transform 0.26s cubic-bezier(.22,1,.36,1), background 0.24s ease, border-color 0.24s ease, box-shadow 0.24s ease;
+      opacity: 0.64;
+      transition: opacity 0.26s ease, background 0.24s ease, border-color 0.24s ease, box-shadow 0.24s ease;
     }
     .story-step::after {
       content: "";
-      position: absolute; left: 0; top: 18px; bottom: 18px; width: 3px; border-radius: 99px;
+      position: absolute; left: 0; top: 16px; bottom: 16px; width: 3.5px; border-radius: 99px;
       background: linear-gradient(180deg, var(--ice), var(--mint));
       opacity: 0; transform: scaleY(0.35);
-      transition: opacity 0.25s ease, transform 0.28s cubic-bezier(.22,1,.36,1);
+      transition: opacity 0.24s ease, transform 0.28s cubic-bezier(.22,1,.36,1);
     }
     .story-step:hover {
       opacity: 0.94;
-      transform: translateX(4px);
-      background: rgba(255, 255, 255, 0.05);
-      border-color: rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.052);
+      border-color: rgba(255, 255, 255, 0.15);
     }
     .story-step.active {
       opacity: 1;
-      transform: translateX(6px);
-      background: linear-gradient(135deg, rgba(61, 219, 184, 0.10), rgba(255, 255, 255, 0.035));
-      border-color: rgba(61, 219, 184, 0.36);
-      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(61, 219, 184, 0.08);
+      background: linear-gradient(135deg, rgba(61, 219, 184, 0.105), rgba(255, 255, 255, 0.038));
+      border-color: rgba(61, 219, 184, 0.38);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.34), 0 0 0 1px rgba(61, 219, 184, 0.08);
     }
     .story-step.active::after { opacity: 1; transform: scaleY(1); }
     .story-step-top {
-      display: flex; align-items: center; gap: 11px; margin-bottom: 7px;
+      display: flex; align-items: center; gap: 11px; margin-bottom: 6px;
     }
     .story-ico {
       width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; font-size: 14px;
       background: rgba(61, 219, 184, 0.12); color: var(--mint);
-      border: 1px solid rgba(61, 219, 184, 0.22);
+      border: 1px solid rgba(61, 219, 184, 0.22); flex-shrink: 0;
       transition: transform 0.22s ease;
     }
     .story-step:hover .story-ico, .story-step.active .story-ico { transform: scale(1.08); }
@@ -322,8 +323,12 @@
     .story-ico.amber { background: rgba(250, 189, 46, 0.13); color: var(--amber); border-color: rgba(250, 189, 46, 0.26); }
     .story-step h3 { font-size: 16px; font-weight: 650; letter-spacing: -0.015em; }
     .story-step p { font-size: 13.5px; color: var(--text-secondary); line-height: 1.5; }
+    .story-step p code {
+      font-family: var(--mono); font-size: 12px; color: var(--ice);
+      background: rgba(61, 219, 184, 0.10); padding: 1px 5px; border-radius: 5px;
+    }
     .story-step .try-tag {
-      display: inline-flex; align-items: center; gap: 5px; margin-top: 9px;
+      display: inline-flex; align-items: center; gap: 5px; margin-top: 8px;
       font-size: 11.5px; font-weight: 600; color: var(--mint);
       opacity: 0; transform: translateY(3px);
       transition: opacity 0.22s ease, transform 0.22s ease;
@@ -407,66 +412,47 @@
     .mb-badge strong { color: var(--mint); font-variant-numeric: tabular-nums; }
     .mb-badge strong.amber { color: var(--amber); }
 
-    /* Interactive App Window */
+    /* Clean Focused Interactive Showcase Window (no cramped double-sidebar) */
     .app-window {
       position: relative; z-index: 2;
-      display: grid; grid-template-columns: 184px 1fr;
-      min-height: 492px;
-      border-radius: 18px; overflow: hidden;
+      display: flex; flex-direction: column;
+      min-height: 470px;
+      border-radius: 20px; overflow: hidden;
       background:
-        radial-gradient(circle at 86% 8%, rgba(61, 219, 184, 0.12), transparent 46%),
-        radial-gradient(circle at 12% 94%, rgba(51, 173, 235, 0.08), transparent 42%),
-        rgba(15, 21, 26, 0.92);
+        radial-gradient(circle at 88% 8%, rgba(61, 219, 184, 0.13), transparent 46%),
+        radial-gradient(circle at 10% 94%, rgba(51, 173, 235, 0.09), transparent 44%),
+        rgba(14, 20, 25, 0.92);
       border: 1px solid rgba(255, 255, 255, 0.13);
       box-shadow: 0 30px 84px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.10);
       text-align: left;
       transition: border-color 0.25s ease;
     }
-    .app-window:hover { border-color: rgba(61, 219, 184, 0.26); }
+    .app-window:hover { border-color: rgba(61, 219, 184, 0.28); }
 
-    .app-sidebar {
-      background: rgba(9, 14, 18, 0.66);
-      border-right: 1px solid rgba(255, 255, 255, 0.08);
-      padding: 14px 10px 12px;
-      display: flex; flex-direction: column;
+    .win-topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 13px 18px;
+      background: rgba(9, 13, 17, 0.64);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.075);
     }
-    .traffic-lights { display: flex; gap: 6.5px; padding: 0 4px 14px; }
+    .win-topbar-l { display: flex; align-items: center; gap: 12px; }
+    .traffic-lights { display: flex; gap: 6.5px; }
     .tl { width: 10.5px; height: 10.5px; border-radius: 50%; }
     .tl.r { background: #ff5f57; } .tl.y { background: #febc2e; } .tl.g { background: #28c840; }
-    .sb-brand { display: flex; align-items: center; gap: 8px; padding: 0 5px 16px; }
-    .sb-brand img { width: 25px; height: 25px; border-radius: 6px; }
-    .sb-brand-name { font-size: 14px; font-weight: 650; }
-
-    .sb-nav { display: flex; flex-direction: column; gap: 3px; }
-    .sb-item {
-      display: flex; align-items: center; justify-content: space-between;
-      width: 100%; padding: 8px 9px; border-radius: 9px;
-      font-size: 12px; font-weight: 500; color: var(--text-secondary);
-      border: 1px solid transparent;
-      transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease, transform 0.15s ease;
+    .win-title-pill {
+      display: inline-flex; align-items: center; gap: 7px;
+      font-size: 12px; font-weight: 600; color: var(--text-secondary);
     }
-    .sb-item:hover { background: rgba(255, 255, 255, 0.055); color: var(--text); transform: translateX(2px); }
-    .sb-item.active {
-      color: var(--text); font-weight: 600;
-      background: linear-gradient(135deg, rgba(61, 219, 184, 0.20), rgba(28, 148, 138, 0.11));
-      border-color: rgba(61, 219, 184, 0.34);
+    .win-title-pill img { width: 18px; height: 18px; display: block; }
+    .win-live-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 11px; font-weight: 600; color: var(--mint);
+      padding: 3px 10px; border-radius: 99px;
+      background: rgba(61, 219, 184, 0.11); border: 1px solid rgba(61, 219, 184, 0.24);
     }
-    .sb-item-l { display: flex; align-items: center; gap: 7px; white-space: nowrap; }
     .sb-dot { width: 6.5px; height: 6.5px; border-radius: 50%; background: var(--mint); flex-shrink: 0; }
-    .sb-pill { font-size: 10px; font-weight: 650; font-variant-numeric: tabular-nums; color: var(--text-tertiary); }
-    .sb-item.active .sb-pill { color: var(--mint); }
-    .sb-pill-amber {
-      background: rgba(250, 189, 46, 0.20); color: var(--amber);
-      padding: 1px 5.5px; border-radius: 99px; font-size: 10px; font-weight: 700;
-    }
 
-    .sb-footer {
-      margin-top: auto; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, 0.07);
-      font-size: 10px; color: var(--text-tertiary); padding-left: 5px;
-    }
-    .sb-footer strong { display: flex; align-items: center; gap: 5px; color: var(--text-secondary); font-size: 10.5px; margin-bottom: 2px; }
-
-    .app-main { padding: 20px 22px; display: flex; flex-direction: column; }
+    .app-main { padding: 24px 26px; display: flex; flex-direction: column; flex: 1; }
     .tab-pane { display: none; flex-direction: column; gap: 13px; animation: fadeUp 0.24s cubic-bezier(.22,1,.36,1); }
     .tab-pane.active { display: flex; }
     @keyframes fadeUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
@@ -796,7 +782,7 @@
       </div>
 
       <div class="hero-meta">
-        <span>100% Free &amp; MIT Open Source</span>
+        <span>100% Free &amp; BSD 3-Clause Open Source</span>
         <span>&middot;</span>
         <span>Zero Telemetry</span>
         <span>&middot;</span>
@@ -916,44 +902,21 @@
             </div>
           </div>
 
-          <!-- Interactive Brimless App Window -->
+          <!-- Interactive Brimless Feature Showcase Window -->
           <div class="app-window">
-            <aside class="app-sidebar">
-              <div class="traffic-lights"><span class="tl r"></span><span class="tl y"></span><span class="tl g"></span></div>
-              <div class="sb-brand">
-                <img src="assets/logo.png" alt="" />
-                <div class="sb-brand-name">Brimless</div>
+            <div class="win-topbar">
+              <div class="win-topbar-l">
+                <div class="traffic-lights"><span class="tl r"></span><span class="tl y"></span><span class="tl g"></span></div>
+                <div class="win-title-pill">
+                  <img src="assets/logo.png" alt="" />
+                  <span id="win-active-title">Brimless — Quick Scan</span>
+                </div>
               </div>
-
-              <div class="sb-nav" role="tablist">
-                <button class="sb-item active" data-tab="quickscan" type="button">
-                  <span class="sb-item-l"><span>&#10022;</span> Quick Scan</span>
-                  <span class="sb-dot"></span>
-                </button>
-                <button class="sb-item" data-tab="memory" type="button">
-                  <span class="sb-item-l"><span>&#9635;</span> Memory</span>
-                  <span class="sb-pill" id="sb-mem-pct">68%</span>
-                </button>
-                <button class="sb-item" data-tab="apps" type="button">
-                  <span class="sb-item-l"><span>&#9638;</span> Applications</span>
-                  <span class="sb-pill">42</span>
-                </button>
-                <button class="sb-item" data-tab="updater" type="button">
-                  <span class="sb-item-l"><span>&#8595;</span> Updates</span>
-                  <span class="sb-pill-amber">2</span>
-                </button>
-                <button class="sb-item" data-tab="junk" type="button">
-                  <span class="sb-item-l"><span>&#10023;</span> System Junk</span>
-                  <span class="sb-pill" id="sb-junk-val">2.4G</span>
-                </button>
+              <div class="win-live-pill">
+                <span class="sb-dot"></span>
+                <span>Interactive Demo</span>
               </div>
-
-              <div class="sb-footer">
-                <strong><span class="sb-dot"></span> Apple M3</strong>
-                <div>16.00 GB Unified Memory</div>
-                <div>macOS Sonoma+</div>
-              </div>
-            </aside>
+            </div>
 
             <div class="app-main">
               <!-- Pane 1: Quick Scan -->
@@ -1260,51 +1223,21 @@
       </div>
     </section>
 
-    <!-- FAQ Section -->
+    <!-- FAQ Section (Concise 3-Question Essentials) -->
     <section id="faq" class="reveal">
       <div class="sec-head">
         <span class="sec-kicker">FAQ</span>
-        <h2>Common questions, honest answers.</h2>
+        <h2>Quick answers.</h2>
       </div>
 
       <div class="faq-list">
         <div class="faq-item glow-card">
           <button class="faq-q" type="button" aria-expanded="false">
-            <span>Is Brimless really 100% free? What's the catch?</span>
+            <span>Is Brimless really free with no subscriptions?</span>
             <span class="faq-plus">+</span>
           </button>
           <div class="faq-a-wrap"><div class="faq-a-inner"><div class="faq-a">
-            No catch at all. Brimless is completely free and MIT open source — zero subscriptions, zero locked features, zero ads, and zero telemetry. All source code is public on GitHub.
-          </div></div></div>
-        </div>
-
-        <div class="faq-item glow-card">
-          <button class="faq-q" type="button" aria-expanded="false">
-            <span>Why doesn't Brimless require Full Disk Access?</span>
-            <span class="faq-plus">+</span>
-          </button>
-          <div class="faq-a-wrap"><div class="faq-a-inner"><div class="faq-a">
-            Brimless intentionally limits itself to standard user-level folders (like third-party caches in <code>~/Library/Caches</code>, app support folders, and logs). That means it never needs access to your Mail, Messages, Photos, Safari history, or private system databases.
-          </div></div></div>
-        </div>
-
-        <div class="faq-item glow-card">
-          <button class="faq-q" type="button" aria-expanded="false">
-            <span>Can Brimless delete system files, photos, or saved logins?</span>
-            <span class="faq-plus">+</span>
-          </button>
-          <div class="faq-a-wrap"><div class="faq-a-inner"><div class="faq-a">
-            No. A fail-closed safety guard hard-blocks <code>/System</code>, <code>/Library</code>, Apple built-in apps (<code>com.apple.*</code>), Keychains, browser profiles, and personal folders. On top of that, every single file Brimless cleans is moved to <strong>Trash</strong> rather than permanently deleted.
-          </div></div></div>
-        </div>
-
-        <div class="faq-item glow-card">
-          <button class="faq-q" type="button" aria-expanded="false">
-            <span>Which Macs and macOS versions are supported?</span>
-            <span class="faq-plus">+</span>
-          </button>
-          <div class="faq-a-wrap"><div class="faq-a-inner"><div class="faq-a">
-            Brimless ships as a native <strong>Universal Binary</strong> supporting both <strong>Apple Silicon (M1, M2, M3, M4)</strong> and <strong>Intel</strong> Macs running <strong>macOS 14 Sonoma or later</strong>.
+            Yes — 100% free and BSD 3-Clause open source. Zero paywalls, zero ads, and zero telemetry. Every line of code is public on GitHub.
           </div></div></div>
         </div>
 
@@ -1314,17 +1247,17 @@
             <span class="faq-plus">+</span>
           </button>
           <div class="faq-a-wrap"><div class="faq-a-inner"><div class="faq-a">
-            No. Brimless reclaims inactive and purgeable caches gently in user space without ever asking for an administrator password, and immediately unmaps its temporary buffers so zero extra RAM lingers afterward.
+            No. Brimless reclaims inactive and purgeable caches gently in user space without asking for an administrator password, and immediately unmaps its temporary buffers afterward.
           </div></div></div>
         </div>
 
         <div class="faq-item glow-card">
           <button class="faq-q" type="button" aria-expanded="false">
-            <span>Why does macOS show a warning the first time I open Brimless?</span>
+            <span>Why does macOS show a security warning on first launch?</span>
             <span class="faq-plus">+</span>
           </button>
           <div class="faq-a-wrap"><div class="faq-a-inner"><div class="faq-a">
-            As an independent free open-source app, Brimless isn't yet notarized with a paid Apple Developer ID. On first launch, open <strong>System Settings &rarr; Privacy &amp; Security</strong> and click <strong>Open Anyway</strong> (or inspect &amp; build the source code yourself directly from GitHub).
+            As a free indie open-source project, Brimless isn't yet notarized with a paid Apple Developer ID. On first launch, open <strong>System Settings &rarr; Privacy &amp; Security</strong> and click <strong>Open Anyway</strong> (or inspect &amp; build the source code yourself from GitHub).
           </div></div></div>
         </div>
       </div>
@@ -1343,7 +1276,7 @@
     </section>
 
     <footer>
-      <div>Brimless &middot; MIT License &middot; Native Swift &amp; SwiftUI for macOS</div>
+      <div>Brimless &middot; BSD 3-Clause License &middot; Native Swift &amp; SwiftUI for macOS</div>
       <div class="foot-links">
         <a href="https://github.com/aShusterDev/Brimless-App" target="_blank" rel="noopener">GitHub</a>
         <a href="https://github.com/aShusterDev/Brimless-App/releases/latest" target="_blank" rel="noopener">Releases</a>
@@ -1476,19 +1409,25 @@
 
     // 5. Synchronized Feature-by-Feature Scroll + Click Showcase
     const stepBtns = document.querySelectorAll('.story-step[data-step]');
-    const tabBtns = document.querySelectorAll('.sb-item[data-tab]');
     const panes = document.querySelectorAll('.tab-pane[data-pane]');
+    const winTitleEl = document.getElementById('win-active-title');
+    const titleMap = {
+      quickscan: 'Brimless — Quick Scan',
+      memory: 'Brimless — Memory & Menu Bar',
+      apps: 'Brimless — Clean App Uninstaller',
+      updater: 'Brimless — Software Updater',
+      junk: 'Brimless — Safe System Junk'
+    };
     let manualLockUntil = 0;
 
     function activateFeature(name, isManual = false) {
       if (isManual) manualLockUntil = Date.now() + 900;
       stepBtns.forEach(s => s.classList.toggle('active', s.dataset.step === name));
-      tabBtns.forEach(b => b.classList.toggle('active', b.dataset.tab === name));
       panes.forEach(p => p.classList.toggle('active', p.dataset.pane === name));
+      if (winTitleEl && titleMap[name]) winTitleEl.textContent = titleMap[name];
     }
 
     stepBtns.forEach(btn => btn.addEventListener('click', () => activateFeature(btn.dataset.step, true)));
-    tabBtns.forEach(btn => btn.addEventListener('click', () => activateFeature(btn.dataset.tab, true)));
 
     // Auto-advance the sticky window as you scroll past each feature card on desktop
     const stepObs = new IntersectionObserver((entries) => {
@@ -1531,7 +1470,6 @@
       document.getElementById('ring-pct').textContent = currentPct + '%';
       document.getElementById('ring-used').textContent = usedGb + ' GB used';
       if (cachedText) document.getElementById('tile-cached').textContent = cachedText;
-      document.getElementById('sb-mem-pct').textContent = currentPct + '%';
       document.getElementById('qs-mem-val').textContent = currentPct + '%';
       document.getElementById('mb-trigger-val').textContent = currentPct + '%';
       document.getElementById('mb-pct-label').textContent = currentPct + '% RAM';
@@ -1592,7 +1530,6 @@
       if (group === 'apps') document.getElementById('apps-total-size').textContent = label;
       if (group === 'junk') {
         document.getElementById('junk-total-size').textContent = label;
-        document.getElementById('sb-junk-val').textContent = sum >= 1000 ? (sum / 1000).toFixed(1) + 'G' : Math.round(sum) + 'M';
       }
     }
     document.querySelectorAll('.check-row').forEach(row => {

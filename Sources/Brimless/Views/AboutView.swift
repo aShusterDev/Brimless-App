@@ -125,7 +125,7 @@ struct AboutView: View {
                 .keyboardShortcut(.cancelAction)
             }
 
-            Text("MIT License · Open Source")
+            Text("BSD 3-Clause License · Open Source")
                 .font(.system(size: 10.5))
                 .foregroundStyle(.quaternary)
         }

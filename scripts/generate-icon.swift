@@ -11,8 +11,10 @@ guard CommandLine.arguments.count >= 2 else {
 
 let outputICNS = URL(fileURLWithPath: CommandLine.arguments[1])
 var outputPNG: URL?
-if CommandLine.arguments.count >= 4, CommandLine.arguments[2] == "--png" {
-    outputPNG = URL(fileURLWithPath: CommandLine.arguments[3])
+let forceNoSnow = CommandLine.arguments.contains("--no-snow")
+let fullBleed = CommandLine.arguments.contains("--full-bleed")
+if let idx = CommandLine.arguments.firstIndex(of: "--png"), idx + 1 < CommandLine.arguments.count {
+    outputPNG = URL(fileURLWithPath: CommandLine.arguments[idx + 1])
 }
 
 func renderPNGData(pixelSize: Int) throws -> Data {
@@ -35,23 +37,25 @@ func renderPNGData(pixelSize: Int) throws -> Data {
     ctx.setShouldAntialias(true)
     ctx.interpolationQuality = .high
 
-    // macOS squircle padding (~9.5% inset per Apple HIG)
-    let inset = s * 0.095
+    // macOS squircle padding (~9.5% inset per Apple HIG), or full-bleed for crisp web/UI icons
+    let inset = fullBleed ? (s * 0.01) : (s * 0.095)
     let rect = CGRect(x: inset, y: inset, width: s - inset * 2, height: s - inset * 2)
     let radius = rect.width * 0.225
     let bgPath = CGPath(roundedRect: rect, cornerWidth: radius, cornerHeight: radius, transform: nil)
 
-    // Outer soft drop shadow
-    ctx.saveGState()
-    ctx.setShadow(
-        offset: CGSize(width: 0, height: -s * 0.018),
-        blur: s * 0.04,
-        color: CGColor(colorSpace: colorSpace, components: [0, 0, 0, 0.36])!
-    )
-    ctx.addPath(bgPath)
-    ctx.setFillColor(CGColor(colorSpace: colorSpace, components: [0.07, 0.08, 0.10, 1])!)
-    ctx.fillPath()
-    ctx.restoreGState()
+    // Outer soft drop shadow (omitted in full-bleed mode so CSS controls shadows cleanly)
+    if !fullBleed {
+        ctx.saveGState()
+        ctx.setShadow(
+            offset: CGSize(width: 0, height: -s * 0.018),
+            blur: s * 0.04,
+            color: CGColor(colorSpace: colorSpace, components: [0, 0, 0, 0.36])!
+        )
+        ctx.addPath(bgPath)
+        ctx.setFillColor(CGColor(colorSpace: colorSpace, components: [0.07, 0.08, 0.10, 1])!)
+        ctx.fillPath()
+        ctx.restoreGState()
+    }
 
     // Clip to squircle interior
     ctx.saveGState()
@@ -365,7 +369,7 @@ func renderPNGData(pixelSize: Int) throws -> Data {
     holidayCutoffComps.year = 2027
     holidayCutoffComps.month = 1
     holidayCutoffComps.day = 16
-    let isHolidayIcon = (Calendar(identifier: .gregorian).date(from: holidayCutoffComps).map { Date() < $0 }) ?? false
+    let isHolidayIcon = !forceNoSnow && ((Calendar(identifier: .gregorian).date(from: holidayCutoffComps).map { Date() < $0 }) ?? false)
 
     if isHolidayIcon {
         // Delicate frosted winter shimmer at the top of the squircle

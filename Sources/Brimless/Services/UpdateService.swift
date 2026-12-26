@@ -97,7 +97,6 @@ final class UpdateService {
     private(set) var status: UpdateStatus = .idle
     private(set) var availableUpdate: AppReleaseInfo?
     private(set) var justUpdatedVersion: String?
-    var isShowingSheet: Bool = false
 
     var automaticUpdatesEnabled: Bool {
         didSet {
@@ -123,11 +122,7 @@ final class UpdateService {
     }
 
     var currentVersion: String {
-        (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String) ?? "1.2.3"
-    }
-
-    var currentBuild: String {
-        (Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String) ?? "1"
+        (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String) ?? "1.9.6"
     }
 
     func checkOnLaunchSilently() {

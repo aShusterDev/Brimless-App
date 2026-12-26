@@ -8,6 +8,8 @@ private struct FlushUpdateWindowConfigurator: NSViewRepresentable {
     let layoutKey: String
 
     final class Coordinator {
+        var configuredWindowID: ObjectIdentifier?
+        var lastLayoutKey: String?
         var hasSizedOnce = false
     }
 
@@ -15,22 +17,31 @@ private struct FlushUpdateWindowConfigurator: NSViewRepresentable {
 
     func makeNSView(context: Context) -> NSView {
         let view = NSView()
+        context.coordinator.lastLayoutKey = layoutKey
         DispatchQueue.main.async {
-            configure(view.window)
+            configureIfNeeded(view.window, coordinator: context.coordinator)
             resizeToFit(view.window, coordinator: context.coordinator)
         }
         return view
     }
 
     func updateNSView(_ nsView: NSView, context: Context) {
+        let needsConfig = nsView.window.map { ObjectIdentifier($0) != context.coordinator.configuredWindowID } ?? false
+        let needsResize = context.coordinator.lastLayoutKey != layoutKey
+        guard needsConfig || needsResize else { return }
+        context.coordinator.lastLayoutKey = layoutKey
         DispatchQueue.main.async {
-            configure(nsView.window)
+            configureIfNeeded(nsView.window, coordinator: context.coordinator)
             resizeToFit(nsView.window, coordinator: context.coordinator)
         }
     }
 
-    private func configure(_ window: NSWindow?) {
+    private func configureIfNeeded(_ window: NSWindow?, coordinator: Coordinator) {
         guard let window else { return }
+        let id = ObjectIdentifier(window)
+        guard coordinator.configuredWindowID != id else { return }
+        coordinator.configuredWindowID = id
+
         window.titleVisibility = .hidden
         window.titlebarAppearsTransparent = true
         window.titlebarSeparatorStyle = .none

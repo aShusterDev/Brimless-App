@@ -100,10 +100,12 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
 
     func popoverWillShow(_ notification: Notification) {
         statusItem.button?.highlight(true)
+        memoryService.setPopoverVisible(true)
     }
 
     func popoverDidClose(_ notification: Notification) {
         statusItem.button?.highlight(false)
+        memoryService.setPopoverVisible(false)
     }
 
     private func markSizeDirtyAndUpdateIfNeeded() {
@@ -200,8 +202,16 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
         return NSAttributedString(string: text, attributes: attrs)
     }
 
-    /// Composite icon + vivid colored status dot into a single crisp Retina image for `.dot` mode.
+    private static var cachedDotImages: [String: NSImage] = [:]
+
+    /// Composite icon + vivid colored status dot cached by state so status ticks allocate 0 bytes.
     private static func makeIconWithDotImage(iconTint: NSColor?, pressure: MemoryPressureLevel) -> NSImage {
+        let isDarkMenuBar = NSApp.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+        let cacheKey = "\(pressure.rawValue)-\(iconTint != nil)-\(isDarkMenuBar)"
+        if let existing = cachedDotImages[cacheKey] {
+            return existing
+        }
+
         let iconImg = BrimlessMenuBarIcon.image(for: iconTint)
         let dotColor: NSColor = {
             switch pressure {
@@ -210,25 +220,25 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
             case .critical: return .systemRed
             }
         }()
-        let isDarkMenuBar = NSApp.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
         let drawIconColor = iconTint ?? (isDarkMenuBar ? .white : .black)
 
         let size = NSSize(width: 28, height: 16)
         let combined = NSImage(size: size, flipped: false) { _ in
-            // Draw tinted icon on the left
-            if let tinted = iconImg.copy() as? NSImage {
-                tinted.lockFocus()
-                drawIconColor.set()
-                NSRect(origin: .zero, size: tinted.size).fill(using: .sourceAtop)
-                tinted.unlockFocus()
-                tinted.draw(in: NSRect(x: 0, y: 0, width: 16, height: 16))
-            }
+            // Draw tinted icon on the left using a clean graphics state (no deprecated lockFocus)
+            NSGraphicsContext.saveGraphicsState()
+            let iconRect = NSRect(x: 0, y: 0, width: 16, height: 16)
+            iconImg.draw(in: iconRect)
+            drawIconColor.setFill()
+            iconRect.fill(using: .sourceAtop)
+            NSGraphicsContext.restoreGraphicsState()
+
             // Draw vivid pressure dot on the right
             dotColor.setFill()
             NSBezierPath(ovalIn: NSRect(x: 20, y: 4.5, width: 7, height: 7)).fill()
             return true
         }
         combined.isTemplate = false
+        cachedDotImages[cacheKey] = combined
         return combined
     }
 }

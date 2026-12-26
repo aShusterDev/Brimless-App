@@ -6,15 +6,17 @@ import SwiftUI
 /// (where `@State` otherwise prefers the Xcode-only `SwiftUIMacros` plugin).
 typealias ViewState<Value> = SwiftUI.State<Value>
 
-/// Fast in-memory icon cache so scrolling through Applications never performs
-/// disk reads or LaunchServices icon lookups on the main thread.
+/// Memory-lean in-memory icon cache: downsamples every macOS app icon once into a single
+/// crisp Retina 96×96px bitmap (~36 KB) instead of retaining NSWorkspace's multi-rep
+/// 1024×1024 bitmaps (~5.5 MB each), capping total cache RAM strictly under 6 MB.
 @MainActor
 final class AppIconCache {
     static let shared = AppIconCache()
     private let cache = NSCache<NSString, NSImage>()
 
     private init() {
-        cache.countLimit = 400
+        cache.countLimit = 120
+        cache.totalCostLimit = 6 * 1024 * 1024 // 6 MB hard ceiling
     }
 
     func icon(forPath path: String) -> NSImage? {
@@ -23,10 +25,45 @@ final class AppIconCache {
             return cached
         }
         guard FileManager.default.fileExists(atPath: path) else { return nil }
-        let icon = NSWorkspace.shared.icon(forFile: path)
-        icon.size = NSSize(width: 64, height: 64)
-        cache.setObject(icon, forKey: key)
-        return icon
+        let rawIcon = NSWorkspace.shared.icon(forFile: path)
+        let small = Self.downsample(rawIcon, pointSize: 48)
+        let costBytes = 96 * 96 * 4
+        cache.setObject(small, forKey: key, cost: costBytes)
+        return small
+    }
+
+    private static func downsample(_ source: NSImage, pointSize: CGFloat) -> NSImage {
+        let px = Int(pointSize * 2) // Retina 2x
+        guard let rep = NSBitmapImageRep(
+            bitmapDataPlanes: nil,
+            pixelsWide: px,
+            pixelsHigh: px,
+            bitsPerSample: 8,
+            samplesPerPixel: 4,
+            hasAlpha: true,
+            isPlanar: false,
+            colorSpaceName: .deviceRGB,
+            bytesPerRow: 0,
+            bitsPerPixel: 0
+        ) else {
+            source.size = NSSize(width: pointSize, height: pointSize)
+            return source
+        }
+        rep.size = NSSize(width: pointSize, height: pointSize)
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
+        NSGraphicsContext.current?.imageInterpolation = .high
+        source.draw(
+            in: NSRect(x: 0, y: 0, width: pointSize, height: pointSize),
+            from: .zero,
+            operation: .copy,
+            fraction: 1.0
+        )
+        NSGraphicsContext.restoreGraphicsState()
+
+        let result = NSImage(size: NSSize(width: pointSize, height: pointSize))
+        result.addRepresentation(rep)
+        return result
     }
 }
 
@@ -126,13 +163,13 @@ struct SubtleCard<Content: View>: View {
             .background(
                 ZStack {
                     RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .fill(.ultraThinMaterial)
+                        .fill(Color(nsColor: .controlBackgroundColor).opacity(0.46))
                     RoundedRectangle(cornerRadius: 16, style: .continuous)
                         .fill(
                             LinearGradient(
                                 colors: [
-                                    accentGlow ? glowTint.opacity(0.085) : Color.white.opacity(0.045),
-                                    Color.clear,
+                                    accentGlow ? glowTint.opacity(0.095) : Color.white.opacity(0.055),
+                                    Color.white.opacity(0.015),
                                     accentGlow ? glowTint.opacity(0.065) : Color.clear
                                 ],
                                 startPoint: .topLeading,
@@ -141,8 +178,8 @@ struct SubtleCard<Content: View>: View {
                         )
                 }
                 .shadow(
-                    color: accentGlow ? glowTint.opacity(0.18) : Color.black.opacity(0.10),
-                    radius: accentGlow ? 20 : 10,
+                    color: accentGlow ? glowTint.opacity(0.16) : Color.black.opacity(0.09),
+                    radius: accentGlow ? 16 : 8,
                     y: 4
                 )
             )

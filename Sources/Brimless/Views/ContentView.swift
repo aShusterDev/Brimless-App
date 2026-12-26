@@ -203,7 +203,6 @@ struct ContentView: View {
     let actionHUD: ActionHUDService
 
     @Environment(\.openWindow) private var openWindow
-    @Environment(HolidayController.self) private var holiday
 
     @ViewState private var selection: SidebarDestination = .quickScan
     @ViewState private var hoveredNav: SidebarDestination?

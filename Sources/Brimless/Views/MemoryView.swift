@@ -30,7 +30,7 @@ struct MemoryView: View {
 
                 ScrollView {
                     VStack(alignment: .leading, spacing: 20) {
-                        header(isCompact: isCompact)
+                        titleStack
 
                         if let result = memoryService.lastFlush {
                             StatusBanner(
@@ -62,10 +62,6 @@ struct MemoryView: View {
                 }
             }
         }
-    }
-
-    private func header(isCompact: Bool) -> some View {
-        titleStack
     }
 
     private var titleStack: some View {
@@ -127,9 +123,9 @@ struct MemoryView: View {
                 )
                 .frame(width: 158, height: 158)
 
-            // Inner glass disc
+            // Inner glass disc (lightweight translucent fill — avoids nested backdrop blur pass)
             Circle()
-                .fill(.ultraThinMaterial)
+                .fill(Color(nsColor: .controlBackgroundColor).opacity(0.45))
                 .frame(width: 120, height: 120)
                 .overlay(
                     Circle()

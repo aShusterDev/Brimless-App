@@ -1,4 +1,5 @@
 import AppKit
+import QuartzCore
 import SwiftUI
 
 /// Hardware-accelerated native macOS frosted glass vibrancy (composited by WindowServer at ~0% CPU).
@@ -23,23 +24,37 @@ struct VisualEffectBackdrop: NSViewRepresentable {
 }
 
 /// Configures the main window for true behind-window glass translucency and fluid macOS resizing.
+/// Runs once per NSWindow to avoid triggering AppKit chrome invalidation on SwiftUI redraws.
 struct MainWindowGlassConfigurator: NSViewRepresentable {
+    final class Coordinator {
+        var configuredWindowID: ObjectIdentifier?
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
     func makeNSView(context: Context) -> NSView {
         let view = NSView()
         DispatchQueue.main.async {
-            configure(view.window)
+            configureIfNeeded(view.window, coordinator: context.coordinator)
         }
         return view
     }
 
     func updateNSView(_ nsView: NSView, context: Context) {
-        DispatchQueue.main.async {
-            configure(nsView.window)
+        if let window = nsView.window,
+           context.coordinator.configuredWindowID != ObjectIdentifier(window) {
+            DispatchQueue.main.async {
+                configureIfNeeded(window, coordinator: context.coordinator)
+            }
         }
     }
 
-    private func configure(_ window: NSWindow?) {
+    private func configureIfNeeded(_ window: NSWindow?, coordinator: Coordinator) {
         guard let window else { return }
+        let id = ObjectIdentifier(window)
+        guard coordinator.configuredWindowID != id else { return }
+        coordinator.configuredWindowID = id
+
         window.isOpaque = false
         window.backgroundColor = .clear
         window.titlebarAppearsTransparent = true
@@ -389,14 +404,49 @@ struct BrimActivityLoader: View {
 }
 
 /// Renders the exact Brimless app icon (from AppIcon.icns) cleanly inside the app UI,
-/// with an automatic festive red Santa hat through January 15, 2027.
+/// using a single downsampled Retina bitmap so we never decode the full 1024px .icns repeatedly.
 struct BrimlessLogoView: View {
     let size: CGFloat
     var showHolidayHat: Bool = false
 
+    private static let cachedLogoImage: NSImage = {
+        let targetPt: CGFloat = 80
+        let px = Int(targetPt * 2) // 160x160 Retina — crisp up to 80pt at ~100 KB instead of 4+ MB
+        guard let source = NSApp.applicationIconImage,
+              let rep = NSBitmapImageRep(
+                  bitmapDataPlanes: nil,
+                  pixelsWide: px,
+                  pixelsHigh: px,
+                  bitsPerSample: 8,
+                  samplesPerPixel: 4,
+                  hasAlpha: true,
+                  isPlanar: false,
+                  colorSpaceName: .deviceRGB,
+                  bytesPerRow: 0,
+                  bitsPerPixel: 0
+              ) else {
+            return NSApp.applicationIconImage
+        }
+        rep.size = NSSize(width: targetPt, height: targetPt)
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
+        NSGraphicsContext.current?.imageInterpolation = .high
+        source.draw(
+            in: NSRect(x: 0, y: 0, width: targetPt, height: targetPt),
+            from: .zero,
+            operation: .copy,
+            fraction: 1.0
+        )
+        NSGraphicsContext.restoreGraphicsState()
+
+        let img = NSImage(size: NSSize(width: targetPt, height: targetPt))
+        img.addRepresentation(rep)
+        return img
+    }()
+
     var body: some View {
         ZStack(alignment: .topTrailing) {
-            Image(nsImage: NSApp.applicationIconImage)
+            Image(nsImage: Self.cachedLogoImage)
                 .resizable()
                 .interpolation(.high)
                 .aspectRatio(contentMode: .fit)
@@ -487,82 +537,194 @@ struct SantaHatView: View {
     }
 }
 
-/// Ultra-lightweight GPU Canvas falling snow overlay active automatically through January 15, 2027.
-/// Gentle 30fps snowfall with 15 subtle particles mixing 6-point snowflakes and soft round snow.
-struct HolidaySnowOverlay: View {
-    private struct Flake {
-        let xSeed: Double
-        let ySeed: Double
-        let radius: Double
-        let speed: Double
-        let driftAmp: Double
-        let driftFreq: Double
-        let opacity: Double
-        let isStarFlake: Bool
-        let spinSpeed: Double
+/// Zero-CPU hardware-accelerated CoreAnimation snowfall overlay (CAEmitterLayer).
+/// Runs 100% on the WindowServer GPU with two tiny 32x32 cached sprites (< 10 KB total RAM)
+/// and automatically pauses whenever its window is occluded, minimized, or hidden.
+struct HolidaySnowOverlay: NSViewRepresentable {
+    func makeNSView(context: Context) -> SnowEmitterNSView {
+        SnowEmitterNSView()
     }
 
-    private static let flakes: [Flake] = (0..<15).map { i in
-        let fi = Double(i)
-        let xSeed = (fi * 0.413 + 0.09).truncatingRemainder(dividingBy: 1.0)
-        let ySeed = (fi * 0.618 + 0.05).truncatingRemainder(dividingBy: 1.0)
-        let isStar = (i % 5 == 0 || i % 5 == 2) // 6 delicate snowflakes + 9 round snow dots
-        let radius = isStar ? (3.0 + Double(i % 3) * 0.85) : (1.15 + Double(i % 3) * 0.55)
-        let speed = 0.015 + Double(i % 5) * 0.0055
-        let driftAmp = 7.0 + Double(i % 4) * 5.0
-        let driftFreq = 0.38 + Double(i % 3) * 0.22
-        let opacity = isStar ? (0.24 + Double(i % 3) * 0.09) : (0.16 + Double(i % 4) * 0.08)
-        let spinSpeed = (i % 2 == 0 ? 1.0 : -1.0) * (0.22 + Double(i % 3) * 0.12)
-        return Flake(
-            xSeed: xSeed,
-            ySeed: ySeed,
-            radius: radius,
-            speed: speed,
-            driftAmp: driftAmp,
-            driftFreq: driftFreq,
-            opacity: opacity,
-            isStarFlake: isStar,
-            spinSpeed: spinSpeed
-        )
+    func updateNSView(_ nsView: SnowEmitterNSView, context: Context) {}
+}
+
+final class SnowEmitterNSView: NSView {
+    private let emitter = CAEmitterLayer()
+
+    private static let dotSprite: CGImage? = makeDotSprite()
+    private static let starSprite: CGImage? = makeStarSprite()
+
+    override init(frame frameRect: NSRect) {
+        super.init(frame: frameRect)
+        wantsLayer = true
+        layer?.masksToBounds = true
+        setupEmitter()
     }
 
-    var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { timeline in
-            let t = timeline.date.timeIntervalSinceReferenceDate
-            Canvas { ctx, size in
-                guard size.width > 0, size.height > 0 else { return }
-                for flake in Self.flakes {
-                    let yProgress = (flake.ySeed + t * flake.speed).truncatingRemainder(dividingBy: 1.0)
-                    let y = yProgress * (size.height + 24) - 12
-                    let sway = sin(t * flake.driftFreq + flake.xSeed * 12.0) * flake.driftAmp
-                    let x = flake.xSeed * size.width + sway
-                    let r = flake.radius
-                    let color = Color.white.opacity(flake.opacity)
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
 
-                    if flake.isStarFlake {
-                        let baseAngle = t * flake.spinSpeed + flake.xSeed * 6.28
-                        var star = Path()
-                        for k in 0..<3 {
-                            let angle = baseAngle + Double(k) * (.pi / 3.0)
-                            let dx = cos(angle) * r
-                            let dy = sin(angle) * r
-                            star.move(to: CGPoint(x: x - dx, y: y - dy))
-                            star.addLine(to: CGPoint(x: x + dx, y: y + dy))
-                        }
-                        ctx.stroke(
-                            star,
-                            with: .color(color),
-                            style: StrokeStyle(lineWidth: 0.9, lineCap: .round)
-                        )
-                    } else {
-                        let rect = CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2)
-                        ctx.fill(Circle().path(in: rect), with: .color(color))
-                    }
-                }
-            }
+    deinit {
+        NotificationCenter.default.removeObserver(self)
+    }
+
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        nil // Strictly pass-through for mouse events
+    }
+
+    private func setupEmitter() {
+        emitter.emitterShape = .line
+        emitter.renderMode = .unordered
+        emitter.masksToBounds = true
+
+        let roundFlake = CAEmitterCell()
+        roundFlake.contents = Self.dotSprite
+        roundFlake.birthRate = 0.65
+        roundFlake.lifetime = 26
+        roundFlake.velocity = 16
+        roundFlake.velocityRange = 8
+        roundFlake.emissionLongitude = -.pi / 2
+        roundFlake.emissionRange = .pi / 12
+        roundFlake.scale = 0.22
+        roundFlake.scaleRange = 0.14
+        roundFlake.alphaRange = 0.18
+        roundFlake.color = NSColor(white: 1.0, alpha: 0.30).cgColor
+
+        let starFlake = CAEmitterCell()
+        starFlake.contents = Self.starSprite
+        starFlake.birthRate = 0.32
+        starFlake.lifetime = 28
+        starFlake.velocity = 14
+        starFlake.velocityRange = 6
+        starFlake.emissionLongitude = -.pi / 2
+        starFlake.emissionRange = .pi / 14
+        starFlake.spin = 0.25
+        starFlake.spinRange = 0.45
+        starFlake.scale = 0.38
+        starFlake.scaleRange = 0.16
+        starFlake.alphaRange = 0.16
+        starFlake.color = NSColor(white: 1.0, alpha: 0.36).cgColor
+
+        emitter.emitterCells = [roundFlake, starFlake]
+        // Pre-populate snow across the window immediately instead of waiting for flakes to drift down
+        emitter.beginTime = CACurrentMediaTime() - 22
+        layer?.addSublayer(emitter)
+    }
+
+    override func layout() {
+        super.layout()
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        emitter.frame = bounds
+        emitter.emitterPosition = CGPoint(x: bounds.midX, y: bounds.maxY + 8)
+        emitter.emitterSize = CGSize(width: max(1, bounds.width), height: 1)
+        CATransaction.commit()
+    }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        NotificationCenter.default.removeObserver(self)
+
+        guard let window else {
+            setPaused(true)
+            return
         }
-        .clipped()
-        .allowsHitTesting(false)
+
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(handleVisibilityChange),
+            name: NSWindow.didChangeOcclusionStateNotification,
+            object: window
+        )
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(handleAppHidden),
+            name: NSApplication.didHideNotification,
+            object: nil
+        )
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(handleVisibilityChange),
+            name: NSApplication.didUnhideNotification,
+            object: nil
+        )
+        syncVisibilityState()
+    }
+
+    @objc private func handleVisibilityChange() {
+        syncVisibilityState()
+    }
+
+    @objc private func handleAppHidden() {
+        setPaused(true)
+    }
+
+    private func syncVisibilityState() {
+        guard let window else {
+            setPaused(true)
+            return
+        }
+        let isVisible = window.occlusionState.contains(.visible) && !NSApp.isHidden && !window.isMiniaturized
+        setPaused(!isVisible)
+    }
+
+    private func setPaused(_ paused: Bool) {
+        let targetSpeed: Float = paused ? 0 : 1
+        guard emitter.speed != targetSpeed else { return }
+        emitter.speed = targetSpeed
+    }
+
+    private static func makeDotSprite() -> CGImage? {
+        let size = 24
+        let cs = CGColorSpaceCreateDeviceRGB()
+        guard let ctx = CGContext(
+            data: nil,
+            width: size,
+            height: size,
+            bitsPerComponent: 8,
+            bytesPerRow: 0,
+            space: cs,
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ) else { return nil }
+        let center = CGPoint(x: CGFloat(size) / 2, y: CGFloat(size) / 2)
+        let colors = [
+            CGColor(colorSpace: cs, components: [1, 1, 1, 1])!,
+            CGColor(colorSpace: cs, components: [1, 1, 1, 0.7])!,
+            CGColor(colorSpace: cs, components: [1, 1, 1, 0])!
+        ] as CFArray
+        if let grad = CGGradient(colorsSpace: cs, colors: colors, locations: [0, 0.55, 1]) {
+            ctx.drawRadialGradient(grad, startCenter: center, startRadius: 0, endCenter: center, endRadius: CGFloat(size) * 0.45, options: [])
+        }
+        return ctx.makeImage()
+    }
+
+    private static func makeStarSprite() -> CGImage? {
+        let size = 28
+        let cs = CGColorSpaceCreateDeviceRGB()
+        guard let ctx = CGContext(
+            data: nil,
+            width: size,
+            height: size,
+            bitsPerComponent: 8,
+            bytesPerRow: 0,
+            space: cs,
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ) else { return nil }
+        let c = CGFloat(size) / 2
+        let r = CGFloat(size) * 0.38
+        ctx.setStrokeColor(CGColor(colorSpace: cs, components: [1, 1, 1, 1])!)
+        ctx.setLineWidth(2.0)
+        ctx.setLineCap(.round)
+        for k in 0..<3 {
+            let angle = CGFloat(k) * (.pi / 3.0)
+            let dx = cos(angle) * r
+            let dy = sin(angle) * r
+            ctx.move(to: CGPoint(x: c - dx, y: c - dy))
+            ctx.addLine(to: CGPoint(x: c + dx, y: c + dy))
+        }
+        ctx.strokePath()
+        return ctx.makeImage()
     }
 }
 

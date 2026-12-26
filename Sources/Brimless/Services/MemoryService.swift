@@ -17,7 +17,6 @@ struct MemorySnapshot: Sendable, Equatable {
     let cachedFilesBytes: UInt64
     let swapUsedBytes: UInt64
     let pressure: MemoryPressureLevel
-    let timestamp: Date
 
     var usedBytes: UInt64 {
         min(totalBytes, appBytes + wiredBytes + compressedBytes)
@@ -36,6 +35,22 @@ struct MemorySnapshot: Sendable, Equatable {
         Int((usageFraction * 100.0).rounded())
     }
 
+    /// True if the change from `other` is visible to the user (avoids churning SwiftUI views on tiny KB jitter).
+    func differsVisibly(from other: MemorySnapshot) -> Bool {
+        if pressure != other.pressure || usagePercent != other.usagePercent {
+            return true
+        }
+        let threshold: UInt64 = 4 * 1024 * 1024 // 4 MB
+        func changed(_ a: UInt64, _ b: UInt64) -> Bool {
+            (a > b ? a - b : b - a) >= threshold
+        }
+        return changed(appBytes, other.appBytes)
+            || changed(wiredBytes, other.wiredBytes)
+            || changed(compressedBytes, other.compressedBytes)
+            || changed(cachedFilesBytes, other.cachedFilesBytes)
+            || changed(swapUsedBytes, other.swapUsedBytes)
+    }
+
     static let empty = MemorySnapshot(
         totalBytes: ProcessInfo.processInfo.physicalMemory,
         appBytes: 0,
@@ -43,8 +58,7 @@ struct MemorySnapshot: Sendable, Equatable {
         compressedBytes: 0,
         cachedFilesBytes: 0,
         swapUsedBytes: 0,
-        pressure: .normal,
-        timestamp: Date()
+        pressure: .normal
     )
 }
 
@@ -90,18 +104,41 @@ final class MemoryService {
     private(set) var errorMessage: String?
 
     private var timerTask: Task<Void, Never>?
+    @ObservationIgnored private var isPopoverVisible: Bool = false
 
     init() {
-        refresh()
+        refresh(includeTopApps: true)
         startMonitoring()
+    }
+
+    /// Adaptive visibility hint from MenuBarController so we only query per-process RAM when a UI showing it is open.
+    func setPopoverVisible(_ visible: Bool) {
+        isPopoverVisible = visible
+        if visible {
+            refresh(includeTopApps: true)
+        }
+    }
+
+    private var hasVisibleForegroundUI: Bool {
+        if isPopoverVisible { return true }
+        guard !NSApp.isHidden else { return false }
+        return NSApp.windows.contains { win in
+            win.canBecomeMain
+                && win.isVisible
+                && !win.isMiniaturized
+                && win.occlusionState.contains(.visible)
+        }
     }
 
     func startMonitoring() {
         timerTask?.cancel()
         timerTask = Task { [weak self] in
             while !Task.isCancelled {
-                self?.refresh()
-                try? await Task.sleep(for: .seconds(2))
+                guard let self else { break }
+                let foreground = self.hasVisibleForegroundUI
+                self.refresh(includeTopApps: foreground)
+                let interval: Duration = foreground ? .milliseconds(2500) : .seconds(4)
+                try? await Task.sleep(for: interval)
             }
         }
     }
@@ -111,9 +148,17 @@ final class MemoryService {
         timerTask = nil
     }
 
-    func refresh() {
-        snapshot = Self.readSystemMemory()
-        topApps = Self.readTopRunningApps()
+    func refresh(includeTopApps: Bool = true) {
+        let next = Self.readSystemMemory()
+        if snapshot == .empty || next.differsVisibly(from: snapshot) {
+            snapshot = next
+        }
+        if includeTopApps {
+            let nextApps = Self.readTopRunningApps()
+            if nextApps != topApps {
+                topApps = nextApps
+            }
+        }
     }
 
     @discardableResult
@@ -174,8 +219,17 @@ final class MemoryService {
             if readPressureLevel() != .normal {
                 break
             }
-            guard let ptr = malloc(chunkBytes) else { break }
-            // Touch one byte per VM page so macOS backs the pages & drops purgeable caches
+            // Use mmap/munmap instead of malloc/free so the macOS kernel immediately returns
+            // 100% of temporary reclaim pages out of Brimless's own RSS (zero libmalloc retention).
+            guard let ptr = mmap(
+                nil,
+                chunkBytes,
+                PROT_READ | PROT_WRITE,
+                MAP_PRIVATE | MAP_ANON,
+                -1,
+                0
+            ), ptr != MAP_FAILED else { break }
+
             let bytePtr = ptr.assumingMemoryBound(to: UInt8.self)
             var offset = 0
             while offset < chunkBytes {
@@ -185,10 +239,10 @@ final class MemoryService {
             buffers.append(ptr)
         }
 
-        // Brief hold so VM statistics settle, then release every single byte cleanly
+        // Brief hold so VM statistics settle, then immediately unmap every single page cleanly
         usleep(180_000)
         for ptr in buffers {
-            free(ptr)
+            munmap(ptr, chunkBytes)
         }
     }
 
@@ -230,8 +284,7 @@ final class MemoryService {
                 compressedBytes: 0,
                 cachedFilesBytes: 0,
                 swapUsedBytes: readSwapUsed(),
-                pressure: readPressureLevel(),
-                timestamp: Date()
+                pressure: readPressureLevel()
             )
         }
 
@@ -262,8 +315,7 @@ final class MemoryService {
             compressedBytes: compressedBytes,
             cachedFilesBytes: cachedPages * pageBytes,
             swapUsedBytes: readSwapUsed(),
-            pressure: effectivePressure,
-            timestamp: Date()
+            pressure: effectivePressure
         )
     }
 

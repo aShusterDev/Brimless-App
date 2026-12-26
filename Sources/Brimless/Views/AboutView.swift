@@ -4,22 +4,35 @@ import SwiftUI
 /// Configures About Brimless to sit completely flush (no close/minimize/zoom traffic lights,
 /// transparent glass backing, draggable anywhere by background).
 private struct FlushAboutWindowConfigurator: NSViewRepresentable {
+    final class Coordinator {
+        var configuredWindowID: ObjectIdentifier?
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
     func makeNSView(context: Context) -> NSView {
         let view = NSView()
         DispatchQueue.main.async {
-            configure(view.window)
+            configureIfNeeded(view.window, coordinator: context.coordinator)
         }
         return view
     }
 
     func updateNSView(_ nsView: NSView, context: Context) {
-        DispatchQueue.main.async {
-            configure(nsView.window)
+        if let window = nsView.window,
+           context.coordinator.configuredWindowID != ObjectIdentifier(window) {
+            DispatchQueue.main.async {
+                configureIfNeeded(window, coordinator: context.coordinator)
+            }
         }
     }
 
-    private func configure(_ window: NSWindow?) {
+    private func configureIfNeeded(_ window: NSWindow?, coordinator: Coordinator) {
         guard let window else { return }
+        let id = ObjectIdentifier(window)
+        guard coordinator.configuredWindowID != id else { return }
+        coordinator.configuredWindowID = id
+
         window.titleVisibility = .hidden
         window.titlebarAppearsTransparent = true
         window.titlebarSeparatorStyle = .none

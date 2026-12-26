@@ -44,13 +44,6 @@ struct InstalledApp: Identifiable, Sendable, Equatable {
     var sizeBytes: UInt64
     var isSizeLoaded: Bool
     var lastUsedDate: Date?
-
-    var isRunning: Bool {
-        if let bundleIdentifier {
-            return NSWorkspace.shared.runningApplications.contains { $0.bundleIdentifier == bundleIdentifier }
-        }
-        return NSWorkspace.shared.runningApplications.contains { $0.bundleURL?.standardizedFileURL == url.standardizedFileURL }
-    }
 }
 
 enum AppSortOrder: String, CaseIterable, Identifiable {
@@ -259,7 +252,7 @@ final class AppScannerService {
         lastSummary = nil
 
         // Quit the app gracefully first if it is currently running.
-        if app.isRunning {
+        if isAppRunning(app) {
             let running = NSWorkspace.shared.runningApplications.filter {
                 if let bid = app.bundleIdentifier, let rbid = $0.bundleIdentifier {
                     return bid == rbid
@@ -329,7 +322,7 @@ final class AppScannerService {
         isUninstalling = true
         errorMessage = nil
 
-        if targetApp.isRunning {
+        if isAppRunning(targetApp) {
             let running = NSWorkspace.shared.runningApplications.filter {
                 if let bid = targetApp.bundleIdentifier, let rbid = $0.bundleIdentifier {
                     return bid == rbid

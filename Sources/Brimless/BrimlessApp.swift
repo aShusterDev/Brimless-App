@@ -3,6 +3,8 @@ import SwiftUI
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
+        // Keep HTTP cache ultra-lean (1 MB RAM, 0 disk) so GitHub/Sparkle/Homebrew API lookups never bloat memory
+        URLCache.shared = URLCache(memoryCapacity: 1 * 1024 * 1024, diskCapacity: 0)
         NSApp.setActivationPolicy(.regular)
         NSApp.activate(ignoringOtherApps: true)
     }

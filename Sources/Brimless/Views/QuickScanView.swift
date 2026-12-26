@@ -12,7 +12,6 @@ struct QuickScanView: View {
     let onNavigate: (SidebarDestination, InstalledApp?) -> Void
 
     @ViewState private var showCleanupConfirmation = false
-    @ViewState private var scanPulse = false
     @ViewState private var showAllJunkPreview = false
 
     private var snap: MemorySnapshot { memoryService.snapshot }

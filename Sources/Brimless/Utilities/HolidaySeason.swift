@@ -2,8 +2,7 @@ import Foundation
 import Observation
 
 enum HolidaySeason {
-    /// Active through January 15, 2027 (automatically turns off completely on January 16, 2027).
-    static var isHolidayActive: Bool {
+    private static let cutoffDate: Date? = {
         var comps = DateComponents()
         comps.year = 2027
         comps.month = 1
@@ -11,9 +10,12 @@ enum HolidaySeason {
         comps.hour = 0
         comps.minute = 0
         comps.second = 0
-        guard let cutoff = Calendar(identifier: .gregorian).date(from: comps) else {
-            return false
-        }
+        return Calendar(identifier: .gregorian).date(from: comps)
+    }()
+
+    /// Active through January 15, 2027 (automatically turns off completely on January 16, 2027).
+    static var isHolidayActive: Bool {
+        guard let cutoff = cutoffDate else { return false }
         return Date() < cutoff
     }
 }

@@ -1,6 +1,48 @@
 import AppKit
 import SwiftUI
 
+/// Keeps the macOS MenuBarExtra (.window) NSPanel height and shadow tightly fitted
+/// whenever the user toggles Menu Bar sections on or off in Settings (prevents stale ghost frames).
+private struct MenuBarPopoverResizer: NSViewRepresentable {
+    let layoutKey: String
+
+    func makeNSView(context: Context) -> NSView {
+        let view = NSView()
+        DispatchQueue.main.async {
+            fitWindow(view.window)
+        }
+        return view
+    }
+
+    func updateNSView(_ nsView: NSView, context: Context) {
+        DispatchQueue.main.async {
+            fitWindow(nsView.window)
+        }
+    }
+
+    private func fitWindow(_ window: NSWindow?) {
+        guard let window, let contentView = window.contentView else { return }
+        contentView.layoutSubtreeIfNeeded()
+        let fitting = contentView.fittingSize
+        guard fitting.width > 100, fitting.height > 80 else { return }
+
+        let targetWidth = max(288, ceil(fitting.width))
+        let targetHeight = ceil(fitting.height)
+        let targetSize = NSSize(width: targetWidth, height: targetHeight)
+        window.minSize = targetSize
+        window.maxSize = targetSize
+
+        let current = window.frame
+        if abs(current.height - targetHeight) > 0.5 || abs(current.width - targetWidth) > 0.5 {
+            // Keep the top edge pinned to the macOS menu bar while shrinking or growing downward
+            let newOriginY = current.maxY - targetHeight
+            let targetFrame = NSRect(x: current.origin.x, y: newOriginY, width: targetWidth, height: targetHeight)
+            window.setFrame(targetFrame, display: true, animate: false)
+            window.invalidateShadow()
+        }
+    }
+}
+
 struct MenuBarContentView: View {
     let settings: AppSettingsService
     let memoryService: MemoryService
@@ -17,6 +59,10 @@ struct MenuBarContentView: View {
         case .warning: return Color.orange
         case .critical: return Color.red
         }
+    }
+
+    private var popoverLayoutKey: String {
+        "\(settings.showQuickScanButton)-\(settings.showHealthBadges)-\(settings.showTopApps)-\(min(3, memoryService.topApps.count))-\(memoryService.lastFlush != nil)-\(updateService.availableUpdate?.version ?? "")"
     }
 
     var body: some View {
@@ -271,6 +317,8 @@ struct MenuBarContentView: View {
         }
         .padding(14)
         .frame(width: 288)
+        .fixedSize(horizontal: false, vertical: true)
+        .background(MenuBarPopoverResizer(layoutKey: popoverLayoutKey))
     }
 
     private func openMain(destination: SidebarDestination?, autoStartScan: Bool = false) {

@@ -163,16 +163,10 @@ struct SoftwareUpdaterView: View {
     }
 
     private var header: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(alignment: .firstTextBaseline) {
-                headerTitle
-                Spacer(minLength: 12)
-                checkNowButton
-            }
-            VStack(alignment: .leading, spacing: 10) {
-                headerTitle
-                checkNowButton
-            }
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            headerTitle
+            Spacer(minLength: 12)
+            checkNowButton
         }
     }
 
@@ -181,9 +175,10 @@ struct SoftwareUpdaterView: View {
             Text("Software Updater")
                 .font(.system(size: 25, weight: .semibold))
                 .tracking(-0.45)
-            Text("See which installed apps have new versions, review summarized changelogs, or uninstall unused apps.")
+            Text("Check installed apps for new versions, changelogs, and quick cleanup.")
                 .font(.system(size: 13))
                 .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -201,6 +196,7 @@ struct SoftwareUpdaterView: View {
             .foregroundStyle(BrimTheme.accentText)
             .padding(.horizontal, 12)
             .padding(.vertical, 6.5)
+            .fixedSize()
         }
         .buttonStyle(BrimTintedPillButtonStyle(tint: BrimTheme.mint, cornerRadius: 8))
         .disabled(updater.isChecking)

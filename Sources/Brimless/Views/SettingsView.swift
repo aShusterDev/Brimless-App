@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 struct SettingsView: View {
@@ -143,8 +144,12 @@ struct SettingsView: View {
 
             // Highlighted live Brimless status item
             HStack(spacing: 5) {
-                BrimlessMenuBarIcon()
-                    .foregroundStyle(labelTint)
+                BrimlessMenuBarIcon(
+                    alertNSColor: shouldAlertColor
+                        ? (snap.pressure == .critical ? NSColor.systemRed : NSColor.systemOrange)
+                        : nil
+                )
+                .foregroundStyle(labelTint)
 
                 switch settings.displayStyle {
                 case .percent:
@@ -153,14 +158,12 @@ struct SettingsView: View {
                         .foregroundStyle(labelTint)
                         .monospacedDigit()
                 case .free:
-                    Text(ByteFormat.compactShort(snap.availableBytes))
+                    Text(ByteFormat.memoryString(snap.availableBytes))
                         .font(.system(size: 11.5, weight: .semibold))
                         .foregroundStyle(labelTint)
                         .monospacedDigit()
                 case .dot:
-                    Circle()
-                        .fill(pressureColor)
-                        .frame(width: 6.5, height: 6.5)
+                    MenuBarStatusDot(pressure: snap.pressure)
                 case .iconOnly:
                     EmptyView()
                 }

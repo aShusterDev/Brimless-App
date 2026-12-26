@@ -107,6 +107,8 @@ enum BrimTheme {
     static let smoothSpring = Animation.spring(response: 0.34, dampingFraction: 0.85)
     static let snappySpring = Animation.spring(response: 0.24, dampingFraction: 0.82)
     static let gentleSpring = Animation.spring(response: 0.52, dampingFraction: 0.86)
+    /// Unhurried, silk-smooth spring specifically for collapsing and expanding the sidebar.
+    static let sidebarSpring = Animation.spring(response: 0.52, dampingFraction: 0.90)
 }
 
 /// Tactile, butter-smooth button style with subtle press compression and hover lift.
@@ -408,39 +410,118 @@ struct HolidaySnowOverlay: View {
     }
 }
 
-/// Crisp minimalist open-brim vector template icon for the macOS menu bar.
+/// Crisp minimalist open-brim vector icon rendered as a native Retina NSImage so it displays
+/// cleanly inside macOS MenuBarExtra AND SwiftUI Settings previews.
 struct BrimlessMenuBarIcon: View {
-    var body: some View {
-        Canvas { ctx, size in
-            let w = size.width
-            let h = size.height
+    var alertNSColor: NSColor? = nil
+
+    private static let templateImage: NSImage = makeIconImage(tintColor: nil)
+    private static let orangeImage: NSImage = makeIconImage(tintColor: NSColor.systemOrange)
+    private static let redImage: NSImage = makeIconImage(tintColor: NSColor.systemRed)
+
+    private static func makeIconImage(tintColor: NSColor?) -> NSImage {
+        let size = NSSize(width: 16, height: 16)
+        let img = NSImage(size: size, flipped: false) { bounds in
+            let w = bounds.width
+            let h = bounds.height
             let strokeW: CGFloat = 1.45
 
-            var vessel = Path()
-            let left = w * 0.18
-            let right = w * 0.82
-            let top = h * 0.36
-            let bottom = h * 0.86
+            let drawColor = tintColor ?? NSColor.black
+            drawColor.setStroke()
+            drawColor.setFill()
+
+            let left = w * 0.16
+            let right = w * 0.84
+            let bottom = h * 0.14
+            let top = h * 0.62
             let r = w * 0.16
 
-            vessel.move(to: CGPoint(x: left, y: top))
-            vessel.addLine(to: CGPoint(x: left, y: bottom - r))
-            vessel.addQuadCurve(to: CGPoint(x: left + r, y: bottom), control: CGPoint(x: left, y: bottom))
-            vessel.addLine(to: CGPoint(x: right - r, y: bottom))
-            vessel.addQuadCurve(to: CGPoint(x: right, y: bottom - r), control: CGPoint(x: right, y: bottom))
-            vessel.addLine(to: CGPoint(x: right, y: top))
+            let vessel = NSBezierPath()
+            vessel.lineWidth = strokeW
+            vessel.lineCapStyle = .round
+            vessel.lineJoinStyle = .round
+            vessel.move(to: NSPoint(x: left, y: top))
+            vessel.line(to: NSPoint(x: left, y: bottom + r))
+            vessel.curve(
+                to: NSPoint(x: left + r, y: bottom),
+                controlPoint1: NSPoint(x: left, y: bottom),
+                controlPoint2: NSPoint(x: left, y: bottom)
+            )
+            vessel.line(to: NSPoint(x: right - r, y: bottom))
+            vessel.curve(
+                to: NSPoint(x: right, y: bottom + r),
+                controlPoint1: NSPoint(x: right, y: bottom),
+                controlPoint2: NSPoint(x: right, y: bottom)
+            )
+            vessel.line(to: NSPoint(x: right, y: top))
+            vessel.stroke()
 
-            ctx.stroke(vessel, with: .foreground, style: StrokeStyle(lineWidth: strokeW, lineCap: .round, lineJoin: .round))
+            // Two rising bars evaporating above the open brim (y=0 is bottom when flipped: false)
+            NSBezierPath(
+                roundedRect: NSRect(x: w * 0.29, y: h * 0.68, width: w * 0.42, height: 1.55),
+                xRadius: 0.78,
+                yRadius: 0.78
+            ).fill()
+            NSBezierPath(
+                roundedRect: NSRect(x: w * 0.38, y: h * 0.83, width: w * 0.24, height: 1.45),
+                xRadius: 0.72,
+                yRadius: 0.72
+            ).fill()
 
-            let bar1 = RoundedRectangle(cornerRadius: 1).path(in: CGRect(x: w * 0.30, y: h * 0.25, width: w * 0.40, height: 1.5))
-            let bar2 = RoundedRectangle(cornerRadius: 1).path(in: CGRect(x: w * 0.38, y: h * 0.10, width: w * 0.24, height: 1.4))
-            ctx.fill(bar1, with: .foreground)
-            ctx.fill(bar2, with: .foreground)
+            // Calm bottom liquid fill inside vessel
+            NSBezierPath(
+                roundedRect: NSRect(x: w * 0.29, y: h * 0.26, width: w * 0.42, height: h * 0.19),
+                xRadius: 1.4,
+                yRadius: 1.4
+            ).fill()
 
-            let fill = RoundedRectangle(cornerRadius: 1.5).path(in: CGRect(x: w * 0.30, y: h * 0.58, width: w * 0.40, height: h * 0.16))
-            ctx.fill(fill, with: .foreground)
+            return true
         }
-        .frame(width: 15, height: 15)
+        img.isTemplate = (tintColor == nil)
+        return img
+    }
+
+    private var resolvedImage: NSImage {
+        if alertNSColor == NSColor.systemRed { return Self.redImage }
+        if alertNSColor == NSColor.systemOrange { return Self.orangeImage }
+        return Self.templateImage
+    }
+
+    var body: some View {
+        Image(nsImage: resolvedImage)
+            .renderingMode(alertNSColor == nil ? .template : .original)
+    }
+}
+
+/// Non-template colored status dot for macOS MenuBarExtra so mint/orange/red stays vividly colored.
+struct MenuBarStatusDot: View {
+    let pressure: MemoryPressureLevel
+
+    private static let mintDot: NSImage = makeDot(NSColor(calibratedRed: 0.24, green: 0.86, blue: 0.72, alpha: 1))
+    private static let orangeDot: NSImage = makeDot(NSColor.systemOrange)
+    private static let redDot: NSImage = makeDot(NSColor.systemRed)
+
+    private static func makeDot(_ color: NSColor) -> NSImage {
+        let size = NSSize(width: 8, height: 8)
+        let img = NSImage(size: size, flipped: false) { bounds in
+            color.setFill()
+            NSBezierPath(ovalIn: bounds.insetBy(dx: 0.6, dy: 0.6)).fill()
+            return true
+        }
+        img.isTemplate = false
+        return img
+    }
+
+    var body: some View {
+        let img: NSImage = {
+            switch pressure {
+            case .normal: return Self.mintDot
+            case .warning: return Self.orangeDot
+            case .critical: return Self.redDot
+            }
+        }()
+        Image(nsImage: img)
+            .renderingMode(.original)
     }
 }
 
@@ -495,10 +576,10 @@ struct BrimAmbientCanvas<Content: View>: View {
     }
 }
 
-/// Tactile animated snowflake toggle button (matching the Software Updater trash button style).
-/// Visible only during the holiday window (through January 15, 2027).
-struct AnimatedSnowToggleButton: View {
-    let isOn: Bool
+/// Tactile animated Settings icon button placed next to hardware info in the sidebar footer
+/// (and in the collapsed sidebar icon rail). Rotates smoothly on hover and glows mint when active.
+struct AnimatedSettingsIconButton: View {
+    let isActive: Bool
     var compactWidth: CGFloat = 30
     let action: () -> Void
 
@@ -507,40 +588,45 @@ struct AnimatedSnowToggleButton: View {
 
     var body: some View {
         Button(action: action) {
-            Image(systemName: isOn ? "snowflake" : "snowflake.slash")
-                .font(.system(size: 12, weight: .semibold))
+            Image(systemName: isActive || isHovered ? "gearshape.fill" : "gearshape")
+                .font(.system(size: 12.5, weight: .semibold))
                 .foregroundStyle(
-                    isOn
-                        ? (isHovered ? BrimTheme.ice : BrimTheme.cyan)
-                        : (isHovered ? Color.primary.opacity(0.8) : Color.secondary.opacity(0.6))
+                    isActive
+                        ? BrimTheme.ice
+                        : (isHovered ? Color.primary : Color.secondary.opacity(0.75))
                 )
-                .rotationEffect(.degrees(isHovered ? (isOn ? 25 : -10) : 0))
+                .rotationEffect(.degrees(isHovered ? 45 : (isActive ? 20 : 0)))
                 .scaleEffect(isPressed ? 0.90 : (isHovered ? 1.07 : 1.0))
                 .frame(width: compactWidth, height: 30)
                 .background(
                     RoundedRectangle(cornerRadius: 8.5, style: .continuous)
                         .fill(
-                            isOn
-                                ? BrimTheme.cyan.opacity(isHovered ? 0.22 : 0.14)
-                                : Color.primary.opacity(isHovered ? 0.09 : 0.05)
+                            isActive
+                                ? BrimTheme.mint.opacity(isHovered ? 0.28 : 0.20)
+                                : Color.primary.opacity(isHovered ? 0.11 : 0.055)
+                        )
+                        .shadow(
+                            color: isActive ? BrimTheme.mint.opacity(0.24) : Color.clear,
+                            radius: isActive ? 7 : 0,
+                            y: 2
                         )
                 )
                 .overlay(
                     RoundedRectangle(cornerRadius: 8.5, style: .continuous)
                         .strokeBorder(
-                            isOn
-                                ? BrimTheme.ice.opacity(isHovered ? 0.42 : 0.25)
-                                : Color.white.opacity(0.09),
+                            isActive
+                                ? BrimTheme.mint.opacity(isHovered ? 0.55 : 0.38)
+                                : Color.white.opacity(isHovered ? 0.22 : 0.10),
                             lineWidth: 1
                         )
                 )
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .help(isOn ? "Turn off holiday snow" : "Turn on holiday snow")
+        .help("Settings (⌘,)")
         .animation(BrimTheme.snappySpring, value: isHovered)
         .animation(BrimTheme.snappySpring, value: isPressed)
-        .animation(BrimTheme.snappySpring, value: isOn)
+        .animation(BrimTheme.snappySpring, value: isActive)
         .onHover { isHovered = $0 }
         .simultaneousGesture(
             DragGesture(minimumDistance: 0)

@@ -35,7 +35,7 @@ private struct FlushAboutWindowConfigurator: NSViewRepresentable {
 }
 
 struct AboutView: View {
-    @Bindable var updateService: UpdateService
+    let updateService: UpdateService
     @Environment(\.openWindow) private var openWindow
     @Environment(\.dismiss) private var dismiss
 
@@ -85,32 +85,6 @@ struct AboutView: View {
             }
             .font(.system(size: 11))
             .foregroundStyle(.tertiary)
-
-            HStack(spacing: 12) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Automatic Updates")
-                        .font(.system(size: 12, weight: .semibold))
-                    Text("Check every 15 minutes while Brimless is open")
-                        .font(.system(size: 10.5))
-                        .foregroundStyle(.secondary)
-                }
-                Spacer()
-                Toggle("", isOn: $updateService.automaticUpdatesEnabled)
-                    .labelsHidden()
-                    .toggleStyle(.switch)
-                    .controlSize(.small)
-                    .tint(BrimTheme.mint)
-            }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 9)
-            .background(
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .fill(Color.primary.opacity(0.045))
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .strokeBorder(Color.primary.opacity(0.075), lineWidth: 1)
-            )
 
             HairlineDivider()
 

@@ -254,7 +254,7 @@ struct ContentView: View {
             .onChange(of: geo.size.width) { _, newWidth in
                 let narrow = newWidth < minWidthForExpandedSidebar
                 if narrow != isWindowTooNarrow {
-                    withAnimation(BrimTheme.smoothSpring) {
+                    withAnimation(BrimTheme.sidebarSpring) {
                         isWindowTooNarrow = narrow
                         if narrow {
                             // Stay in minimized mode when widened again until the user toggles it open
@@ -274,7 +274,7 @@ struct ContentView: View {
         .frame(minWidth: 500, minHeight: 440)
         .onReceive(NotificationCenter.default.publisher(for: .toggleBrimlessSidebar)) { _ in
             guard !isWindowTooNarrow else { return }
-            withAnimation(BrimTheme.smoothSpring) {
+            withAnimation(BrimTheme.sidebarSpring) {
                 userCollapsedSidebar.toggle()
             }
         }
@@ -415,24 +415,9 @@ struct ContentView: View {
                 ) {
                     NSWorkspace.shared.open(UpdateService.buyMeACoffeeURL)
                 }
-
-                AnimatedSidebarActionPill(
-                    title: "Settings",
-                    icon: "gearshape.fill",
-                    trailingIcon: "chevron.right",
-                    accent: .neutral,
-                    isCollapsed: isCollapsed,
-                    showDot: false,
-                    isSelected: selection == .settings,
-                    helpText: "Settings (⌘,)"
-                ) {
-                    withAnimation(BrimTheme.smoothSpring) {
-                        selection = .settings
-                    }
-                }
             }
             .padding(.horizontal, isCollapsed ? 8 : 12)
-            .padding(.bottom, 10)
+            .padding(.bottom, 12)
 
             if !isCollapsed {
                 HairlineDivider()
@@ -462,9 +447,9 @@ struct ContentView: View {
 
                     Spacer(minLength: 4)
 
-                    if holiday.isHolidayActive {
-                        AnimatedSnowToggleButton(isOn: holiday.isSnowEnabled) {
-                            holiday.toggleSnow()
+                    AnimatedSettingsIconButton(isActive: selection == .settings) {
+                        withAnimation(BrimTheme.smoothSpring) {
+                            selection = .settings
                         }
                     }
                 }
@@ -472,14 +457,12 @@ struct ContentView: View {
                 .padding(.bottom, 15)
                 .transition(.opacity)
             } else {
-                if holiday.isHolidayActive {
-                    AnimatedSnowToggleButton(isOn: holiday.isSnowEnabled, compactWidth: 44) {
-                        holiday.toggleSnow()
+                AnimatedSettingsIconButton(isActive: selection == .settings, compactWidth: 44) {
+                    withAnimation(BrimTheme.smoothSpring) {
+                        selection = .settings
                     }
-                    .padding(.bottom, 12)
-                } else {
-                    Spacer().frame(height: 6)
                 }
+                .padding(.bottom, 12)
             }
         }
         .background(
@@ -498,28 +481,23 @@ struct ContentView: View {
         )
         .animation(BrimTheme.smoothSpring, value: updateService.availableUpdate)
         .animation(BrimTheme.smoothSpring, value: updateService.justUpdatedVersion)
-        .animation(BrimTheme.smoothSpring, value: isCollapsed)
+        .animation(BrimTheme.sidebarSpring, value: isCollapsed)
     }
 
     private var sidebarToggleButton: some View {
         Button {
             guard !isWindowTooNarrow else { return }
-            withAnimation(BrimTheme.smoothSpring) {
+            withAnimation(BrimTheme.sidebarSpring) {
                 userCollapsedSidebar.toggle()
             }
         } label: {
             Image(systemName: isCollapsed ? "sidebar.squares.right" : "sidebar.left")
                 .font(.system(size: 12.5, weight: .medium))
-                .foregroundStyle(isWindowTooNarrow ? Color.secondary.opacity(0.35) : .secondary)
                 .frame(width: 26, height: 26)
-                .background(
-                    RoundedRectangle(cornerRadius: 7, style: .continuous)
-                        .fill(Color.primary.opacity(isWindowTooNarrow ? 0.03 : 0.06))
-                )
-                .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(BrimSubtleButtonStyle(cornerRadius: 7, hoverFillOpacity: 0.12, restingFillOpacity: 0.06, showHoverBorder: true))
         .disabled(isWindowTooNarrow)
+        .opacity(isWindowTooNarrow ? 0.38 : 1.0)
         .help(
             isWindowTooNarrow
                 ? "Widen window to expand sidebar"

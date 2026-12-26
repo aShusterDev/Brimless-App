@@ -127,22 +127,23 @@ struct BrimlessApp: App {
             }
         }()
         let tintAlert = appSettings.pressureColorAlert && snap.pressure != .normal
+        let alertNSColor: NSColor? = tintAlert
+            ? (snap.pressure == .critical ? NSColor.systemRed : NSColor.systemOrange)
+            : nil
 
         HStack(spacing: 4) {
-            BrimlessMenuBarIcon()
+            BrimlessMenuBarIcon(alertNSColor: alertNSColor)
             switch appSettings.displayStyle {
             case .percent:
                 Text("\(snap.usagePercent)%")
                     .monospacedDigit()
                     .foregroundStyle(tintAlert ? pressureColor : .primary)
             case .free:
-                Text(ByteFormat.compactShort(snap.availableBytes))
+                Text(ByteFormat.memoryString(snap.availableBytes))
                     .monospacedDigit()
                     .foregroundStyle(tintAlert ? pressureColor : .primary)
             case .dot:
-                Image(systemName: "circle.fill")
-                    .font(.system(size: 6))
-                    .foregroundStyle(pressureColor)
+                MenuBarStatusDot(pressure: snap.pressure)
             case .iconOnly:
                 EmptyView()
             }

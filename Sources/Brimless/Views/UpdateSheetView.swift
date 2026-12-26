@@ -105,8 +105,6 @@ struct UpdateSheetView: View {
 
             statusBody
 
-            automaticUpdatesRow
-
             HairlineDivider()
 
             footerButtons
@@ -124,34 +122,6 @@ struct UpdateSheetView: View {
             .ignoresSafeArea()
         }
         .animation(BrimTheme.smoothSpring, value: updateService.status)
-    }
-
-    private var automaticUpdatesRow: some View {
-        HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Automatic Updates")
-                    .font(.system(size: 12.5, weight: .semibold))
-                Text("Check for new Brimless releases every 15 minutes")
-                    .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
-            }
-            Spacer()
-            Toggle("", isOn: $updateService.automaticUpdatesEnabled)
-                .labelsHidden()
-                .toggleStyle(.switch)
-                .controlSize(.small)
-                .tint(BrimTheme.mint)
-        }
-        .padding(.horizontal, 13)
-        .padding(.vertical, 10)
-        .background(
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .fill(Color.primary.opacity(0.04))
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .strokeBorder(Color.primary.opacity(0.07), lineWidth: 1)
-        )
     }
 
     @ViewBuilder

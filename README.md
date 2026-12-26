@@ -35,8 +35,8 @@ Most Mac cleaners are expensive, bloated, or full of upsells. **Brimless** is an
       Sweep memory pressure, safe temporary caches, available app updates, and rarely used applications in a single click — with color-coded expandable breakdowns so you stay in control of everything cleaned.
     </td>
     <td width="50%" valign="middle">
-      <strong>Memory Monitor &amp; Flush</strong><br /><br />
-      Live memory telemetry matching Activity Monitor (App, Wired, Compressed, Cached Files, Swap, and Pressure), an in-ring pressure indicator, top memory apps with seamless hover-to-quit, customizable menu bar widget, and zero-password cache flushing.
+      <strong>Memory, Battery &amp; Menu Bar</strong><br /><br />
+      Live memory telemetry matching Activity Monitor, hover-to-quit active apps, zero-password cache flush, optional high-RAM notifications, and a customizable menu bar widget with battery health &amp; thermal status.
     </td>
   </tr>
   <tr>
@@ -51,12 +51,12 @@ Most Mac cleaners are expensive, bloated, or full of upsells. **Brimless** is an
   </tr>
   <tr>
     <td width="50%" valign="middle">
-      <strong>Safe System Junk Cleanup</strong><br /><br />
-      Preview and move third-party app caches, diagnostic logs, and Xcode Derived Data safely to Trash with full item-by-item visibility.
+      <strong>Safe System Junk &amp; Ghost Files</strong><br /><br />
+      Preview and move third-party app caches, logs, orphaned leftovers from deleted apps, and Xcode Derived Data safely to Trash — plus optional Trash inspection.
     </td>
     <td width="50%" valign="middle">
-      <strong>Built-in Automatic Updates</strong><br /><br />
-      Stay current effortlessly with automatic 15-minute update checks and one-click in-app updates right from <strong>Settings</strong> or the Menu Bar.
+      <strong>Startup Items &amp; Auto-Updates</strong><br /><br />
+      Pause or remove third-party login agents in <code>~/Library/LaunchAgents</code> (highlighting orphaned helpers), and stay current with built-in one-click automatic updates.
     </td>
   </tr>
 </table>

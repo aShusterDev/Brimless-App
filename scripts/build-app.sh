@@ -4,7 +4,7 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 APP_NAME="Brimless"
 BUNDLE_ID="com.brimless.mac"
-VERSION="${VERSION:-1.9.6}"
+VERSION="${VERSION:-1.9.7}"
 BUILD_NUMBER="${BUILD_NUMBER:-1}"
 UNIVERSAL=false
 SKIP_DMG=false
@@ -88,7 +88,7 @@ cat > "$CONTENTS_DIR/Info.plist" <<EOF
     <key>NSSupportsAutomaticGraphicsSwitching</key>
     <true/>
     <key>NSHumanReadableCopyright</key>
-    <string>MIT License</string>
+    <string>BSD 3-Clause License</string>
 </dict>
 </plist>
 EOF

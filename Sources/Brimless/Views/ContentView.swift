@@ -7,10 +7,11 @@ enum SidebarDestination: String, CaseIterable, Identifiable {
     case applications = "Applications"
     case softwareUpdater = "Software Updater"
     case junk = "System Junk"
+    case startup = "Startup Items"
     case settings = "Settings"
 
     static var mainNavItems: [SidebarDestination] {
-        [.quickScan, .memory, .applications, .softwareUpdater, .junk]
+        [.quickScan, .memory, .applications, .softwareUpdater, .junk, .startup]
     }
 
     var id: String { rawValue }
@@ -22,6 +23,7 @@ enum SidebarDestination: String, CaseIterable, Identifiable {
         case .applications: return "square.grid.2x2"
         case .softwareUpdater: return "arrow.down.app"
         case .junk: return "sparkles"
+        case .startup: return "bolt.circle"
         case .settings: return "gearshape.fill"
         }
     }
@@ -196,6 +198,8 @@ struct ContentView: View {
     let appSettings: AppSettingsService
     let quickScanService: QuickScanService
     let memoryService: MemoryService
+    let systemHealth: SystemHealthService
+    let startupService: StartupItemsService
     let appScanner: AppScannerService
     let softwareUpdater: SoftwareUpdaterService
     let junkCleaner: JunkCleanerService
@@ -620,6 +624,14 @@ struct ContentView: View {
                     background: BrimTheme.mint.opacity(isSelected ? 0.30 : 0.18)
                 )
             }
+        case .startup:
+            if startupService.orphanedCount > 0 {
+                Circle()
+                    .fill(BrimTheme.amber)
+                    .frame(width: 7, height: 7)
+                    .padding(.top, 3)
+                    .padding(.trailing, 4)
+            }
         case .settings:
             EmptyView()
         }
@@ -681,6 +693,21 @@ struct ContentView: View {
                     .foregroundStyle(isSelected ? BrimTheme.accentText : .secondary)
                     .monospacedDigit()
             }
+        case .startup:
+            if startupService.orphanedCount > 0 {
+                Text("\(startupService.orphanedCount)")
+                    .font(.system(size: 10.5, weight: .bold))
+                    .foregroundStyle(BrimTheme.amberText)
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 1.5)
+                    .background(Capsule().fill(BrimTheme.amber.opacity(0.22)))
+                    .monospacedDigit()
+            } else if !startupService.items.isEmpty {
+                Text("\(startupService.items.count)")
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(isSelected ? BrimTheme.accentText : .secondary)
+                    .monospacedDigit()
+            }
         case .settings:
             EmptyView()
         }
@@ -694,6 +721,7 @@ struct ContentView: View {
                 appSettings: appSettings,
                 quickScan: quickScanService,
                 memoryService: memoryService,
+                systemHealth: systemHealth,
                 appScanner: appScanner,
                 softwareUpdater: softwareUpdater,
                 junkCleaner: junkCleaner,
@@ -707,18 +735,21 @@ struct ContentView: View {
                 }
             }
         case .memory:
-            MemoryView(memoryService: memoryService, actionHUD: actionHUD)
+            MemoryView(memoryService: memoryService, systemHealth: systemHealth, actionHUD: actionHUD)
         case .applications:
             ApplicationsView(scanner: appScanner, actionHUD: actionHUD)
         case .softwareUpdater:
             SoftwareUpdaterView(updater: softwareUpdater, appScanner: appScanner, actionHUD: actionHUD)
         case .junk:
             JunkCleanerView(cleaner: junkCleaner, actionHUD: actionHUD)
+        case .startup:
+            StartupView(startupService: startupService, actionHUD: actionHUD)
         case .settings:
             SettingsView(
                 settings: appSettings,
                 updateService: updateService,
-                memoryService: memoryService
+                memoryService: memoryService,
+                systemHealth: systemHealth
             )
         }
     }

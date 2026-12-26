@@ -5,6 +5,7 @@ struct QuickScanView: View {
     let appSettings: AppSettingsService
     let quickScan: QuickScanService
     let memoryService: MemoryService
+    let systemHealth: SystemHealthService
     let appScanner: AppScannerService
     let softwareUpdater: SoftwareUpdaterService
     let junkCleaner: JunkCleanerService
@@ -397,6 +398,12 @@ struct QuickScanView: View {
         }
         if !unusedApps.isEmpty {
             bits.append("\(unusedApps.count) rarely used app\(unusedApps.count == 1 ? "" : "s")")
+        }
+        let hw = systemHealth.snapshot
+        if hw.hasBattery, let health = hw.healthPercent {
+            bits.append("Battery \(health)% · \(hw.thermal.rawValue)")
+        } else {
+            bits.append("Thermal: \(hw.thermal.rawValue)")
         }
         return bits.joined(separator: " · ")
     }

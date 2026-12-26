@@ -2,10 +2,12 @@ import SwiftUI
 
 struct MemoryView: View {
     let memoryService: MemoryService
+    let systemHealth: SystemHealthService
     let actionHUD: ActionHUDService
     @ViewState private var flushPulse = false
 
     private var snap: MemorySnapshot { memoryService.snapshot }
+    private var hw: BatteryThermalSnapshot { systemHealth.snapshot }
 
     private var statusColor: Color {
         switch snap.pressure {
@@ -65,14 +67,74 @@ struct MemoryView: View {
     }
 
     private var titleStack: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text("Memory")
-                .font(.system(size: 25, weight: .semibold))
-                .tracking(-0.45)
-            Text("Live physical memory usage and one-click cache flush.")
-                .font(.system(size: 13))
-                .foregroundStyle(.secondary)
+        HStack(alignment: .center, spacing: 12) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Memory")
+                    .font(.system(size: 25, weight: .semibold))
+                    .tracking(-0.45)
+                Text("Live physical memory usage and one-click cache flush.")
+                    .font(.system(size: 13))
+                    .foregroundStyle(.secondary)
+            }
+
+            Spacer(minLength: 10)
+
+            hardwareHealthPill
         }
+    }
+
+    private var hardwareHealthPill: some View {
+        HStack(spacing: 10) {
+            if hw.hasBattery {
+                HStack(spacing: 5) {
+                    Image(systemName: hw.isCharging ? "battery.100.bolt" : "battery.100")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(hw.isBatteryDegraded ? BrimTheme.amberText : BrimTheme.accentText)
+                    if let health = hw.healthPercent {
+                        Text("\(health)% Health")
+                            .font(.system(size: 11.5, weight: .semibold))
+                            .foregroundStyle(.primary.opacity(0.9))
+                            .monospacedDigit()
+                    }
+                    if let cycles = hw.cycleCount {
+                        Text("· \(cycles) cycles")
+                            .font(.system(size: 11))
+                            .foregroundStyle(.secondary)
+                            .monospacedDigit()
+                    }
+                    if let watts = hw.adapterWatts, hw.isPluggedIn {
+                        Text("· \(watts)W")
+                            .font(.system(size: 11))
+                            .foregroundStyle(.tertiary)
+                            .monospacedDigit()
+                    }
+                }
+
+                Rectangle()
+                    .fill(Color.primary.opacity(0.12))
+                    .frame(width: 1, height: 13)
+            }
+
+            HStack(spacing: 4.5) {
+                Image(systemName: hw.thermal.isElevated ? "flame.fill" : "thermometer.medium")
+                    .font(.system(size: 10.5, weight: .semibold))
+                    .foregroundStyle(hw.thermal.isElevated ? Color.orange : BrimTheme.accentText)
+                Text(hw.thermal.rawValue)
+                    .font(.system(size: 11.5, weight: .semibold))
+                    .foregroundStyle(hw.thermal.isElevated ? Color.orange : BrimTheme.accentText)
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 7)
+        .background(
+            Capsule(style: .continuous)
+                .fill(Color.primary.opacity(0.05))
+        )
+        .overlay(
+            Capsule(style: .continuous)
+                .strokeBorder(Color.white.opacity(0.09), lineWidth: 1)
+        )
+        .help(hw.hasBattery ? "Battery maximum capacity, cycle count, and system thermal state" : "System thermal state")
     }
 
     private func overviewCard(isCompact: Bool) -> some View {

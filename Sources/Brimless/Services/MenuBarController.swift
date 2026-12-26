@@ -17,6 +17,7 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
 
     private let settings: AppSettingsService
     private let memoryService: MemoryService
+    private let systemHealth: SystemHealthService
     private let softwareUpdater: SoftwareUpdaterService
     private let junkCleaner: JunkCleanerService
     private let updateService: UpdateService
@@ -25,6 +26,7 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
     init(
         settings: AppSettingsService,
         memoryService: MemoryService,
+        systemHealth: SystemHealthService,
         softwareUpdater: SoftwareUpdaterService,
         junkCleaner: JunkCleanerService,
         updateService: UpdateService,
@@ -32,6 +34,7 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
     ) {
         self.settings = settings
         self.memoryService = memoryService
+        self.systemHealth = systemHealth
         self.softwareUpdater = softwareUpdater
         self.junkCleaner = junkCleaner
         self.updateService = updateService
@@ -56,6 +59,7 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
         let contentView = MenuBarContentView(
             settings: settings,
             memoryService: memoryService,
+            systemHealth: systemHealth,
             softwareUpdater: softwareUpdater,
             junkCleaner: junkCleaner,
             updateService: updateService,
@@ -101,6 +105,7 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
     func popoverWillShow(_ notification: Notification) {
         statusItem.button?.highlight(true)
         memoryService.setPopoverVisible(true)
+        systemHealth.refresh()
     }
 
     func popoverDidClose(_ notification: Notification) {
@@ -148,6 +153,7 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
             _ = self.settings.showQuickScanButton
             _ = self.settings.showTopApps
             _ = self.settings.showHealthBadges
+            _ = self.settings.showBatteryHealth
             _ = self.updateService.availableUpdate
         } onChange: { [weak self] in
             Task { @MainActor [weak self] in

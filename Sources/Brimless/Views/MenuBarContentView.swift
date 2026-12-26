@@ -4,6 +4,7 @@ import SwiftUI
 struct MenuBarContentView: View {
     let settings: AppSettingsService
     let memoryService: MemoryService
+    let systemHealth: SystemHealthService
     let softwareUpdater: SoftwareUpdaterService
     let junkCleaner: JunkCleanerService
     let updateService: UpdateService
@@ -11,6 +12,7 @@ struct MenuBarContentView: View {
     let onRequestResize: () -> Void
 
     private var snap: MemorySnapshot { memoryService.snapshot }
+    private var hw: BatteryThermalSnapshot { systemHealth.snapshot }
 
     private var pressureColor: Color {
         switch snap.pressure {
@@ -21,7 +23,7 @@ struct MenuBarContentView: View {
     }
 
     private var popoverLayoutKey: String {
-        "\(settings.showQuickScanButton)-\(settings.showHealthBadges)-\(settings.showTopApps)-\(min(3, memoryService.topApps.count))-\(memoryService.lastFlush != nil)-\(updateService.availableUpdate?.version ?? "")"
+        "\(settings.showQuickScanButton)-\(settings.showHealthBadges)-\(settings.showBatteryHealth)-\(hw.hasBattery)-\(settings.showTopApps)-\(min(3, memoryService.topApps.count))-\(memoryService.lastFlush != nil)-\(updateService.availableUpdate?.version ?? "")"
     }
 
     var body: some View {
@@ -184,6 +186,65 @@ struct MenuBarContentView: View {
                     }
                     .buttonStyle(BrimSubtleButtonStyle(cornerRadius: 8, hoverFillOpacity: 0.10, restingFillOpacity: 0.05, showHoverBorder: true))
                 }
+            }
+
+            // Optional Battery & Thermal Health Micro-Strip (zero permissions via IOKit)
+            if settings.showBatteryHealth {
+                HStack(spacing: 8) {
+                    if hw.hasBattery {
+                        HStack(spacing: 5) {
+                            Image(systemName: hw.isCharging ? "battery.100.bolt" : "battery.100")
+                                .font(.system(size: 10.5, weight: .semibold))
+                                .foregroundStyle(hw.isBatteryDegraded ? BrimTheme.amberText : BrimTheme.accentText)
+                            if let health = hw.healthPercent {
+                                Text("Battery \(health)%")
+                                    .font(.system(size: 11, weight: .medium))
+                                    .foregroundStyle(.secondary)
+                                    .monospacedDigit()
+                                    .lineLimit(1)
+                            }
+                            if let cycles = hw.cycleCount {
+                                Text("· \(cycles) cyc")
+                                    .font(.system(size: 10.5))
+                                    .foregroundStyle(.tertiary)
+                                    .monospacedDigit()
+                                    .lineLimit(1)
+                            }
+                        }
+                    } else {
+                        HStack(spacing: 5) {
+                            Image(systemName: "cpu")
+                                .font(.system(size: 10.5, weight: .semibold))
+                                .foregroundStyle(BrimTheme.accentText)
+                            Text("System Thermal")
+                                .font(.system(size: 11, weight: .medium))
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                        }
+                    }
+
+                    Spacer(minLength: 4)
+
+                    HStack(spacing: 4) {
+                        Image(systemName: hw.thermal.isElevated ? "flame.fill" : "thermometer.medium")
+                            .font(.system(size: 10, weight: .semibold))
+                            .foregroundStyle(hw.thermal.isElevated ? Color.orange : BrimTheme.accentText)
+                        Text(hw.thermal.rawValue)
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundStyle(hw.thermal.isElevated ? Color.orange : BrimTheme.accentText)
+                            .lineLimit(1)
+                    }
+                }
+                .padding(.horizontal, 10)
+                .padding(.vertical, 6.5)
+                .background(
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .fill(Color.primary.opacity(0.045))
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .strokeBorder(Color.primary.opacity(0.07), lineWidth: 1)
+                )
             }
 
             // Optional Top 3 Active Memory Apps with Morph Quit

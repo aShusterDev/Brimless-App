@@ -105,6 +105,7 @@ final class MemoryService {
 
     private var timerTask: Task<Void, Never>?
     @ObservationIgnored private var isPopoverVisible: Bool = false
+    @ObservationIgnored var onSnapshotUpdated: ((MemorySnapshot) -> Void)?
 
     init() {
         refresh(includeTopApps: true)
@@ -153,6 +154,7 @@ final class MemoryService {
         if snapshot == .empty || next.differsVisibly(from: snapshot) {
             snapshot = next
         }
+        onSnapshotUpdated?(next)
         if includeTopApps {
             let nextApps = Self.readTopRunningApps()
             if nextApps != topApps {

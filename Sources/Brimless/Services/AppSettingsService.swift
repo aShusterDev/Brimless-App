@@ -37,6 +37,8 @@ final class AppSettingsService {
     private static let showQuickScanButtonKey = "brimless.menubar.showQuickScanButton"
     private static let showTopAppsKey = "brimless.menubar.showTopApps"
     private static let showHealthBadgesKey = "brimless.menubar.showHealthBadges"
+    private static let showBatteryHealthKey = "brimless.menubar.showBatteryHealth"
+    private static let highRamAlertEnabledKey = "brimless.alerts.highRamEnabled"
     private static let unusedAppDaysKey = "brimless.quickscan.unusedAppDays"
 
     var displayStyle: MenuBarDisplayStyle {
@@ -69,6 +71,18 @@ final class AppSettingsService {
         }
     }
 
+    var showBatteryHealth: Bool {
+        didSet {
+            UserDefaults.standard.set(showBatteryHealth, forKey: Self.showBatteryHealthKey)
+        }
+    }
+
+    var highRamAlertEnabled: Bool {
+        didSet {
+            UserDefaults.standard.set(highRamAlertEnabled, forKey: Self.highRamAlertEnabledKey)
+        }
+    }
+
     var unusedAppDays: Int {
         didSet {
             UserDefaults.standard.set(unusedAppDays, forKey: Self.unusedAppDaysKey)
@@ -96,6 +110,10 @@ final class AppSettingsService {
             ? true : defaults.bool(forKey: Self.showTopAppsKey)
         self.showHealthBadges = defaults.object(forKey: Self.showHealthBadgesKey) == nil
             ? true : defaults.bool(forKey: Self.showHealthBadgesKey)
+        self.showBatteryHealth = defaults.object(forKey: Self.showBatteryHealthKey) == nil
+            ? true : defaults.bool(forKey: Self.showBatteryHealthKey)
+        self.highRamAlertEnabled = defaults.object(forKey: Self.highRamAlertEnabledKey) == nil
+            ? false : defaults.bool(forKey: Self.highRamAlertEnabledKey)
 
         let savedDays = defaults.integer(forKey: Self.unusedAppDaysKey)
         self.unusedAppDays = [30, 60, 90].contains(savedDays) ? savedDays : 30

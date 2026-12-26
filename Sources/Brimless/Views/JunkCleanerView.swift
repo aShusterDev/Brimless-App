@@ -7,6 +7,7 @@ struct JunkCleanerView: View {
     @ViewState private var expandedGroups: Set<JunkCategoryKind> = [.userCaches]
     @ViewState private var expandedAllItemGroups: Set<JunkCategoryKind> = []
     @ViewState private var showCleanConfirmation = false
+    @ViewState private var showEmptyTrashConfirmation = false
 
     var body: some View {
         BrimAmbientCanvas(includeBackdrop: false) {
@@ -55,6 +56,10 @@ struct JunkCleanerView: View {
                                 ForEach(cleaner.groups) { group in
                                     categoryCard(group)
                                 }
+
+                                if cleaner.canReadTrash && cleaner.trashItemCount > 0 {
+                                    trashCard
+                                }
                             }
                         }
                     }
@@ -98,6 +103,33 @@ struct JunkCleanerView: View {
             Button("Cancel", role: .cancel) {}
         } message: {
             Text("All selected third-party caches and logs are moved safely to Trash. No system files are ever touched.")
+        }
+        .confirmationDialog(
+            "Empty Trash (\(ByteFormat.string(cleaner.trashBytes)))?",
+            isPresented: $showEmptyTrashConfirmation,
+            titleVisibility: .visible
+        ) {
+            Button("Permanently Empty Trash", role: .destructive) {
+                Task {
+                    actionHUD.begin(
+                        title: "Emptying Trash…",
+                        subtitle: "Reclaiming disk space from your Trash",
+                        icon: "trash",
+                        task: .uninstall
+                    )
+                    if let res = await cleaner.emptyTrash() {
+                        actionHUD.succeed(
+                            title: "Trash Emptied",
+                            detail: "Reclaimed \(ByteFormat.string(res.reclaimedBytes)) (\(res.removedCount) item\(res.removedCount == 1 ? "" : "s"))"
+                        )
+                    } else {
+                        actionHUD.dismissImmediately()
+                    }
+                }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Items currently inside your Trash (\(cleaner.trashItemCount) item\(cleaner.trashItemCount == 1 ? "" : "s")) will be permanently removed. This cannot be undone.")
         }
     }
 
@@ -294,6 +326,51 @@ struct JunkCleanerView: View {
                     .transition(.opacity)
                 }
             }
+        }
+    }
+
+    private var trashCard: some View {
+        SubtleCard(padding: 0, accentGlow: false) {
+            HStack(spacing: 12) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .fill(Color.orange.opacity(0.14))
+                        .frame(width: 30, height: 30)
+                    Image(systemName: "trash")
+                        .font(.system(size: 13.5, weight: .semibold))
+                        .foregroundStyle(BrimTheme.amberText)
+                }
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Trash")
+                        .font(.system(size: 13.5, weight: .semibold))
+                    Text("\(cleaner.trashItemCount) item\(cleaner.trashItemCount == 1 ? "" : "s") currently waiting in ~/.Trash")
+                        .font(.system(size: 11.5))
+                        .foregroundStyle(.secondary)
+                }
+
+                Spacer()
+
+                Text(ByteFormat.string(cleaner.trashBytes))
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(BrimTheme.amberText)
+                    .monospacedDigit()
+
+                Button {
+                    showEmptyTrashConfirmation = true
+                } label: {
+                    Text(cleaner.isEmptyingTrash ? "Emptying…" : "Empty Trash")
+                        .font(.system(size: 11.5, weight: .semibold))
+                        .foregroundStyle(BrimTheme.amberText)
+                        .padding(.horizontal, 11)
+                        .padding(.vertical, 5.5)
+                        .fixedSize()
+                }
+                .buttonStyle(BrimTintedPillButtonStyle(tint: BrimTheme.amber, cornerRadius: 8))
+                .disabled(cleaner.isEmptyingTrash)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 14)
         }
     }
 

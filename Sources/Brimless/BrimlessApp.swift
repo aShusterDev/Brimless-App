@@ -32,6 +32,8 @@ struct BrimlessApp: App {
     @ViewState private var appSettings = AppSettingsService()
     @ViewState private var quickScanService = QuickScanService()
     @ViewState private var memoryService = MemoryService()
+    @ViewState private var systemHealth = SystemHealthService()
+    @ViewState private var startupService = StartupItemsService()
     @ViewState private var appScanner = AppScannerService()
     @ViewState private var softwareUpdater = SoftwareUpdaterService()
     @ViewState private var junkCleaner = JunkCleanerService()
@@ -46,6 +48,8 @@ struct BrimlessApp: App {
                 appSettings: appSettings,
                 quickScanService: quickScanService,
                 memoryService: memoryService,
+                systemHealth: systemHealth,
+                startupService: startupService,
                 appScanner: appScanner,
                 softwareUpdater: softwareUpdater,
                 junkCleaner: junkCleaner,
@@ -56,10 +60,20 @@ struct BrimlessApp: App {
             .ignoresSafeArea(.container, edges: .top)
             .onAppear {
                 updateService.checkOnLaunchSilently()
+                systemHealth.configureHighRAMAction {
+                    Task { await memoryService.flushMemory() }
+                }
+                let healthRef = systemHealth
+                let settingsRef = appSettings
+                memoryService.onSnapshotUpdated = { [weak healthRef, weak settingsRef] snap in
+                    guard let healthRef, let settingsRef else { return }
+                    healthRef.evaluateMemoryPressure(snap, alertsEnabled: settingsRef.highRamAlertEnabled)
+                }
                 if menuBarController == nil {
                     menuBarController = MenuBarController(
                         settings: appSettings,
                         memoryService: memoryService,
+                        systemHealth: systemHealth,
                         softwareUpdater: softwareUpdater,
                         junkCleaner: junkCleaner,
                         updateService: updateService

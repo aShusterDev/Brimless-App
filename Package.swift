@@ -15,7 +15,9 @@ let package = Package(
             path: "Sources/Brimless",
             linkerSettings: [
                 .linkedFramework("AppKit"),
-                .linkedFramework("SwiftUI")
+                .linkedFramework("IOKit"),
+                .linkedFramework("SwiftUI"),
+                .linkedFramework("UserNotifications")
             ]
         )
     ]

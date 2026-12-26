@@ -5,6 +5,7 @@ struct SettingsView: View {
     @Bindable var settings: AppSettingsService
     @Bindable var updateService: UpdateService
     let memoryService: MemoryService
+    let systemHealth: SystemHealthService
 
     @Environment(HolidayController.self) private var holiday
     @Environment(\.openWindow) private var openWindow
@@ -122,6 +123,14 @@ struct SettingsView: View {
                         title: "Junk & Update Badges",
                         subtitle: "Show quick-jump pills for System Junk size and available app updates",
                         isOn: $settings.showHealthBadges
+                    )
+
+                    HairlineDivider()
+
+                    toggleRow(
+                        title: "Battery & Thermal Health",
+                        subtitle: "Show battery max capacity, cycles, and thermal state in the menu bar",
+                        isOn: $settings.showBatteryHealth
                     )
                 }
             }
@@ -287,6 +296,29 @@ struct SettingsView: View {
                 HairlineDivider()
 
                 automaticUpdatesSettingRow
+
+                HairlineDivider()
+
+                VStack(alignment: .leading, spacing: 6) {
+                    toggleRow(
+                        title: "High RAM Pressure Alert",
+                        subtitle: "Send a quiet notification with 1-click Flush if RAM stays above 90% for 60s",
+                        isOn: Binding(
+                            get: { settings.highRamAlertEnabled },
+                            set: { enabled in
+                                settings.highRamAlertEnabled = enabled
+                                if enabled {
+                                    Task { await systemHealth.requestNotificationPermissionIfNeeded() }
+                                }
+                            }
+                        )
+                    )
+                    if settings.highRamAlertEnabled && systemHealth.notificationPermissionDenied {
+                        Text("Allow notifications for Brimless in System Settings → Notifications to receive alerts.")
+                            .font(.system(size: 11))
+                            .foregroundStyle(.orange)
+                    }
+                }
 
                 HairlineDivider()
 

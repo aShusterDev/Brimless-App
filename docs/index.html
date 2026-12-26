@@ -4,13 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Brimless — Free, Lightweight Mac Cleaner, Memory Monitor &amp; App Updater</title>
-  <meta name="description" content="A calm, minimalist native SwiftUI macOS utility for Quick Scan, live memory &amp; menu bar monitoring, clean app uninstalls, safe cache cleanup, and software updates. 100% free, open source, and never requires Full Disk Access." />
-  <meta name="theme-color" content="#090d11" />
+  <meta name="description" content="A calm, minimalist native SwiftUI macOS utility for Quick Scan, live memory &amp; battery monitoring, clean app uninstalls, startup items, safe junk &amp; ghost-file cleanup, and software updates. 100% free, BSD 3-Clause open source, and never requires Full Disk Access." />
+  <meta name="theme-color" content="#080c10" />
 
   <!-- Open Graph / Social Card -->
   <meta property="og:type" content="website" />
   <meta property="og:title" content="Brimless — Keep Your Mac Light, Clean &amp; Effortless" />
-  <meta property="og:description" content="Free, open-source native SwiftUI macOS utility: Quick Scan, Memory Monitor &amp; Menu Bar widget, Clean App Uninstaller, Software Updater, and Safe Junk Cleaner. Zero Full Disk Access required." />
+  <meta property="og:description" content="Free, open-source native SwiftUI macOS utility: Quick Scan, Memory &amp; Battery Menu Bar, Clean App Uninstaller, Software Updater, Startup Items, and Safe Junk &amp; Ghost Files. Zero Full Disk Access required." />
   <meta property="og:image" content="assets/install-guide.png" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Brimless for macOS" />
@@ -21,7 +21,6 @@
   <style>
     :root {
       --bg: #080c10;
-      --surface: rgba(18, 24, 30, 0.72);
       --card: rgba(255, 255, 255, 0.036);
       --card-hover: rgba(255, 255, 255, 0.062);
       --border: rgba(255, 255, 255, 0.085);
@@ -36,8 +35,6 @@
       --amber: #fabd2e;
       --violet: #9475fa;
       --red: #fa5c61;
-      --radius-lg: 20px;
-      --radius-md: 14px;
       --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", system-ui, sans-serif;
       --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     }
@@ -60,26 +57,16 @@
 
     .container { width: 100%; max-width: 1120px; margin: 0 auto; padding: 0 24px; }
 
-    /* Interactive Cursor-Reactive Glow Surface */
-    .glow-card {
-      position: relative;
-      overflow: hidden;
-      --mx: 50%;
-      --my: 50%;
-    }
+    /* Cursor-Reactive Radial Spotlight on Cards */
+    .glow-card { position: relative; overflow: hidden; --mx: 50%; --my: 50%; }
     .glow-card::before {
-      content: "";
-      position: absolute;
-      inset: 0;
-      border-radius: inherit;
+      content: ""; position: absolute; inset: 0; border-radius: inherit;
       background: radial-gradient(340px circle at var(--mx) var(--my), rgba(61, 219, 184, 0.13), transparent 65%);
-      opacity: 0;
-      transition: opacity 0.28s ease;
-      pointer-events: none;
+      opacity: 0; transition: opacity 0.28s ease; pointer-events: none;
     }
     .glow-card:hover::before { opacity: 1; }
 
-    /* Sticky Minimal Nav (No Download button in top-right) */
+    /* Sticky Minimal Top Nav */
     .nav-wrap {
       position: sticky; top: 0; z-index: 70;
       backdrop-filter: blur(22px) saturate(160%);
@@ -87,12 +74,9 @@
       background: rgba(8, 12, 16, 0.72);
       border-bottom: 1px solid rgba(255, 255, 255, 0.06);
     }
-    nav {
-      display: flex; align-items: center; justify-content: space-between;
-      height: 64px; gap: 16px;
-    }
+    nav { display: flex; align-items: center; justify-content: space-between; height: 64px; gap: 16px; }
     .brand {
-      display: inline-flex; align-items: center; gap: 10px;
+      display: inline-flex; align-items: center; gap: 11px;
       font-weight: 650; font-size: 16.5px; letter-spacing: -0.02em;
       transition: transform 0.2s ease;
     }
@@ -118,23 +102,18 @@
     }
     .nav-gh:hover { border-color: rgba(61, 219, 184, 0.42); background: rgba(61, 219, 184, 0.10) !important; }
 
-    /* Hero with Enticing Ambient Particle Canvas & Spotlight */
+    /* Hero with Ambient Constellation & Cursor Spotlight */
     .hero-shell {
-      position: relative;
-      overflow: hidden;
+      position: relative; overflow: hidden;
       padding: 92px 0 68px;
       border-bottom: 1px solid rgba(255, 255, 255, 0.05);
     }
-    #hero-canvas {
-      position: absolute; inset: 0; width: 100%; height: 100%;
-      pointer-events: none; z-index: 0; opacity: 0.9;
-    }
+    #hero-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; opacity: 0.9; }
     .hero-spotlight {
       position: absolute; width: 580px; height: 580px; border-radius: 50%;
       pointer-events: none; z-index: 0;
       background: radial-gradient(circle, rgba(61, 219, 184, 0.14), rgba(51, 173, 235, 0.06) 42%, transparent 70%);
-      transform: translate(-50%, -50%);
-      left: 50%; top: 38%;
+      transform: translate(-50%, -50%); left: 50%; top: 38%;
       transition: left 0.25s ease-out, top 0.25s ease-out;
       filter: blur(18px);
     }
@@ -149,20 +128,13 @@
       margin-bottom: 26px;
       transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
     }
-    .hero-badge:hover {
-      transform: translateY(-2px);
-      border-color: rgba(61, 219, 184, 0.55);
-      box-shadow: 0 8px 26px rgba(61, 219, 184, 0.20);
-    }
+    .hero-badge:hover { transform: translateY(-2px); border-color: rgba(61, 219, 184, 0.55); box-shadow: 0 8px 26px rgba(61, 219, 184, 0.20); }
     .pulse-dot {
       width: 7px; height: 7px; border-radius: 50%; background: var(--mint);
       box-shadow: 0 0 12px var(--mint);
       animation: softPulse 2.6s ease-in-out infinite;
     }
-    @keyframes softPulse {
-      0%, 100% { transform: scale(1); opacity: 1; }
-      50% { transform: scale(1.35); opacity: 0.65; }
-    }
+    @keyframes softPulse { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.35); opacity: 0.65; } }
 
     .hero h1 {
       font-size: clamp(2.55rem, 5.8vw, 4.4rem);
@@ -173,13 +145,10 @@
     }
     .hero p.lead {
       font-size: clamp(1.02rem, 1.8vw, 1.2rem); color: var(--text-secondary);
-      max-width: 590px; margin: 0 auto 34px; line-height: 1.58;
+      max-width: 610px; margin: 0 auto 34px; line-height: 1.58;
     }
 
-    .cta-group {
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px;
-      margin-bottom: 22px;
-    }
+    .cta-group { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; margin-bottom: 22px; }
     .btn-primary {
       position: relative; overflow: hidden;
       display: inline-flex; align-items: center; gap: 10px;
@@ -193,8 +162,7 @@
     .btn-primary::after {
       content: ""; position: absolute; inset: 0;
       background: linear-gradient(115deg, transparent 25%, rgba(255,255,255,0.42) 50%, transparent 75%);
-      transform: translateX(-120%);
-      transition: transform 0.65s ease;
+      transform: translateX(-120%); transition: transform 0.65s ease;
     }
     .btn-primary:hover { transform: translateY(-2.5px) scale(1.015); box-shadow: 0 16px 46px rgba(61, 219, 184, 0.45); }
     .btn-primary:hover::after { transform: translateX(120%); }
@@ -208,28 +176,19 @@
       transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s cubic-bezier(.22,1,.36,1), box-shadow 0.2s ease;
     }
     .btn-secondary:hover {
-      background: rgba(255, 255, 255, 0.10);
-      border-color: rgba(61, 219, 184, 0.45);
-      transform: translateY(-2px);
-      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.30);
+      background: rgba(255, 255, 255, 0.10); border-color: rgba(61, 219, 184, 0.45);
+      transform: translateY(-2px); box-shadow: 0 10px 26px rgba(0, 0, 0, 0.30);
     }
 
-    /* Homebrew Copy Pill */
     .brew-bar {
-      display: inline-flex; align-items: center; gap: 12px;
-      max-width: 100%;
+      display: inline-flex; align-items: center; gap: 12px; max-width: 100%;
       padding: 8px 10px 8px 16px; border-radius: 12px;
-      background: rgba(13, 19, 24, 0.85);
-      border: 1px solid var(--border);
+      background: rgba(13, 19, 24, 0.85); border: 1px solid var(--border);
       font-family: var(--mono); font-size: 12.5px; color: var(--text-secondary);
       margin-bottom: 16px;
       transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
     }
-    .brew-bar:hover {
-      border-color: rgba(61, 219, 184, 0.36);
-      transform: translateY(-1px);
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
-    }
+    .brew-bar:hover { border-color: rgba(61, 219, 184, 0.36); transform: translateY(-1px); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); }
     .brew-bar .prompt { color: var(--mint); user-select: none; }
     .brew-bar code { color: #d9eeea; overflow-x: auto; white-space: nowrap; }
     .copy-btn {
@@ -241,10 +200,7 @@
     .copy-btn:hover { background: rgba(61, 219, 184, 0.20); border-color: rgba(61, 219, 184, 0.45); color: var(--ice); transform: scale(1.03); }
     .copy-btn.copied { background: rgba(61, 219, 184, 0.24); border-color: rgba(61, 219, 184, 0.58); color: var(--mint); }
 
-    .hero-meta {
-      font-size: 12.5px; color: var(--text-tertiary);
-      display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 16px;
-    }
+    .hero-meta { font-size: 12.5px; color: var(--text-tertiary); display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 16px; }
     .scroll-cue {
       display: inline-flex; align-items: center; gap: 6px; margin-top: 34px;
       font-size: 12px; color: var(--text-tertiary); font-weight: 500;
@@ -264,44 +220,29 @@
     .sec-head h2 { font-size: clamp(1.85rem, 3.6vw, 2.65rem); font-weight: 700; letter-spacing: -0.032em; margin-bottom: 10px; line-height: 1.12; }
     .sec-head p { color: var(--text-secondary); font-size: 15.5px; }
 
-    /* Scrollio-inspired Feature-by-Feature Sticky Interactive Showcase */
+    /* Feature-by-Feature Auto-Choreographed Tour */
     .story-grid {
       display: grid;
-      grid-template-columns: minmax(0, 0.86fr) minmax(0, 1.14fr);
+      grid-template-columns: minmax(0, 0.84fr) minmax(0, 1.16fr);
       gap: 32px;
       align-items: start;
     }
-    .story-steps {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      padding: 4px 0 36px;
-      width: 100%;
-    }
+    .story-steps { display: flex; flex-direction: column; gap: 12px; padding: 4px 0 36px; width: 100%; }
     .story-step {
-      position: relative;
-      display: block;
-      width: 100%;
-      text-align: left;
-      padding: 18px 20px 18px 22px;
-      border-radius: 16px;
+      position: relative; display: block; width: 100%; text-align: left;
+      padding: 18px 20px 18px 22px; border-radius: 16px;
       background: rgba(255, 255, 255, 0.025);
       border: 1px solid rgba(255, 255, 255, 0.07);
-      opacity: 0.64;
+      opacity: 0.62;
       transition: opacity 0.26s ease, background 0.24s ease, border-color 0.24s ease, box-shadow 0.24s ease;
     }
     .story-step::after {
-      content: "";
-      position: absolute; left: 0; top: 16px; bottom: 16px; width: 3.5px; border-radius: 99px;
+      content: ""; position: absolute; left: 0; top: 16px; bottom: 16px; width: 3.5px; border-radius: 99px;
       background: linear-gradient(180deg, var(--ice), var(--mint));
       opacity: 0; transform: scaleY(0.35);
       transition: opacity 0.24s ease, transform 0.28s cubic-bezier(.22,1,.36,1);
     }
-    .story-step:hover {
-      opacity: 0.94;
-      background: rgba(255, 255, 255, 0.052);
-      border-color: rgba(255, 255, 255, 0.15);
-    }
+    .story-step:hover { opacity: 0.94; background: rgba(255, 255, 255, 0.052); border-color: rgba(255, 255, 255, 0.15); }
     .story-step.active {
       opacity: 1;
       background: linear-gradient(135deg, rgba(61, 219, 184, 0.105), rgba(255, 255, 255, 0.038));
@@ -309,9 +250,7 @@
       box-shadow: 0 14px 36px rgba(0, 0, 0, 0.34), 0 0 0 1px rgba(61, 219, 184, 0.08);
     }
     .story-step.active::after { opacity: 1; transform: scaleY(1); }
-    .story-step-top {
-      display: flex; align-items: center; gap: 11px; margin-bottom: 6px;
-    }
+    .story-step-top { display: flex; align-items: center; gap: 11px; margin-bottom: 6px; }
     .story-ico {
       width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; font-size: 14px;
       background: rgba(61, 219, 184, 0.12); color: var(--mint);
@@ -321,41 +260,28 @@
     .story-step:hover .story-ico, .story-step.active .story-ico { transform: scale(1.08); }
     .story-ico.cyan { background: rgba(51, 173, 235, 0.13); color: var(--cyan); border-color: rgba(51, 173, 235, 0.24); }
     .story-ico.amber { background: rgba(250, 189, 46, 0.13); color: var(--amber); border-color: rgba(250, 189, 46, 0.26); }
-    .story-step h3 { font-size: 16px; font-weight: 650; letter-spacing: -0.015em; }
-    .story-step p { font-size: 13.5px; color: var(--text-secondary); line-height: 1.5; }
+    .story-step h3 { font-size: 15.5px; font-weight: 650; letter-spacing: -0.015em; }
+    .story-step p { font-size: 13px; color: var(--text-secondary); line-height: 1.5; }
     .story-step p code {
-      font-family: var(--mono); font-size: 12px; color: var(--ice);
+      font-family: var(--mono); font-size: 11.5px; color: var(--ice);
       background: rgba(61, 219, 184, 0.10); padding: 1px 5px; border-radius: 5px;
     }
-    .story-step .try-tag {
-      display: inline-flex; align-items: center; gap: 5px; margin-top: 8px;
-      font-size: 11.5px; font-weight: 600; color: var(--mint);
-      opacity: 0; transform: translateY(3px);
-      transition: opacity 0.22s ease, transform 0.22s ease;
-    }
-    .story-step.active .try-tag { opacity: 1; transform: translateY(0); }
 
-    /* Sticky Interactive Stage */
-    .story-stage {
-      position: sticky;
-      top: 86px;
-    }
+    /* Sticky Feature Stage */
+    .story-stage { position: sticky; top: 86px; }
     .stage-glow {
       position: absolute; inset: -18px 6% auto 6%; height: 220px; z-index: 0; pointer-events: none;
       background: radial-gradient(ellipse at center, rgba(61, 219, 184, 0.20), rgba(51, 173, 235, 0.08) 46%, transparent 74%);
       filter: blur(28px);
     }
 
-    /* Mini Interactive macOS Menu Bar */
+    /* Mini macOS Menu Bar */
     .mac-menubar {
-      position: relative; z-index: 20;
-      margin-bottom: 12px;
+      position: relative; z-index: 20; margin-bottom: 12px;
       display: flex; align-items: center; justify-content: space-between;
       padding: 7px 13px; border-radius: 12px;
-      background: rgba(16, 22, 28, 0.86);
-      border: 1px solid rgba(255, 255, 255, 0.10);
-      backdrop-filter: blur(18px);
-      font-size: 12px; color: var(--text-secondary);
+      background: rgba(16, 22, 28, 0.86); border: 1px solid rgba(255, 255, 255, 0.10);
+      backdrop-filter: blur(18px); font-size: 12px; color: var(--text-secondary);
     }
     .mac-menubar-left { display: flex; align-items: center; gap: 12px; }
     .mac-menubar-left strong { color: var(--text); font-weight: 600; }
@@ -364,59 +290,48 @@
       display: inline-flex; align-items: center; gap: 6px;
       padding: 3px 10px; border-radius: 7px; font-size: 12px; font-weight: 600;
       color: var(--ice); background: rgba(61, 219, 184, 0.14);
-      border: 1px solid rgba(61, 219, 184, 0.36);
-      font-variant-numeric: tabular-nums;
+      border: 1px solid rgba(61, 219, 184, 0.36); font-variant-numeric: tabular-nums;
       transition: background 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease;
     }
-    .menubar-trigger:hover { background: rgba(61, 219, 184, 0.24); transform: scale(1.03); box-shadow: 0 0 14px rgba(61, 219, 184, 0.28); }
-    .menubar-hint { font-size: 11px; color: var(--mint); }
+    .menubar-trigger:hover { background: rgba(61, 219, 184, 0.24); transform: scale(1.03); }
 
     .mb-popover {
       position: absolute; top: calc(100% + 10px); right: 0; width: 294px; z-index: 45;
       padding: 14px; border-radius: 15px; text-align: left;
-      background: rgba(18, 24, 29, 0.97);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      box-shadow: 0 26px 64px rgba(0, 0, 0, 0.68);
-      backdrop-filter: blur(26px);
+      background: rgba(18, 24, 29, 0.97); border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 26px 64px rgba(0, 0, 0, 0.68); backdrop-filter: blur(26px);
       opacity: 0; pointer-events: none; transform: translateY(-6px) scale(0.97);
-      transition: opacity 0.18s ease, transform 0.2s cubic-bezier(.22,1,.36,1);
+      transition: opacity 0.2s ease, transform 0.22s cubic-bezier(.22,1,.36,1);
     }
     .mb-popover.open { opacity: 1; pointer-events: auto; transform: translateY(0) scale(1); }
     .mb-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
     .mb-head-l { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--text); }
-    .mb-head-l img { width: 20px; height: 20px; border-radius: 5px; }
+    .mb-head-l img { width: 20px; height: 20px; display: block; }
     .mb-ram-tag { display: flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 650; color: var(--mint); font-variant-numeric: tabular-nums; }
     .mb-bar { height: 6px; border-radius: 99px; background: rgba(255,255,255,0.10); overflow: hidden; margin-bottom: 6px; }
     .mb-bar-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--mint), var(--teal)); transition: width 0.55s cubic-bezier(.22,1,.36,1); }
-    .mb-stats { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-secondary); margin-bottom: 11px; font-variant-numeric: tabular-nums; }
-    .mb-actions { display: flex; gap: 7px; margin-bottom: 10px; }
+    .mb-stats { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-secondary); margin-bottom: 10px; font-variant-numeric: tabular-nums; }
+    .mb-actions { display: flex; gap: 7px; margin-bottom: 9px; }
     .mb-btn-flush {
       flex: 1; padding: 8px 10px; border-radius: 9px; font-size: 12px; font-weight: 650;
       color: #051916; background: linear-gradient(135deg, #6ef0d4, var(--mint));
-      transition: transform 0.15s ease;
     }
-    .mb-btn-flush:hover { transform: scale(1.02); }
     .mb-btn-scan {
       flex: 1; padding: 8px 10px; border-radius: 9px; font-size: 12px; font-weight: 600;
       color: var(--mint); background: rgba(61, 219, 184, 0.14); border: 1px solid rgba(61, 219, 184, 0.30);
-      transition: background 0.15s ease;
     }
-    .mb-btn-scan:hover { background: rgba(61, 219, 184, 0.24); }
-    .mb-badges { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
-    .mb-badge {
+    .mb-batt-strip {
       display: flex; align-items: center; justify-content: space-between;
-      padding: 6px 9px; border-radius: 8px; font-size: 11.5px;
-      background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08);
+      padding: 6px 9px; border-radius: 8px; font-size: 11px;
+      background: rgba(255,255,255,0.045); border: 1px solid rgba(255,255,255,0.07);
+      color: var(--text-secondary);
     }
-    .mb-badge span { color: var(--text-secondary); }
-    .mb-badge strong { color: var(--mint); font-variant-numeric: tabular-nums; }
-    .mb-badge strong.amber { color: var(--amber); }
+    .mb-batt-strip strong { color: var(--mint); }
 
-    /* Clean Focused Interactive Showcase Window (no cramped double-sidebar) */
+    /* Showcase Window + Virtual Choreographed Pointer */
     .app-window {
       position: relative; z-index: 2;
-      display: flex; flex-direction: column;
-      min-height: 470px;
+      display: flex; flex-direction: column; min-height: 472px;
       border-radius: 20px; overflow: hidden;
       background:
         radial-gradient(circle at 88% 8%, rgba(61, 219, 184, 0.13), transparent 46%),
@@ -429,6 +344,48 @@
     }
     .app-window:hover { border-color: rgba(61, 219, 184, 0.28); }
 
+    /* Virtual macOS Cursor & Click Ripple */
+    .tour-cursor {
+      position: absolute; z-index: 60; pointer-events: none;
+      width: 24px; height: 24px;
+      left: 72%; top: 45%; opacity: 0;
+      transform: translate(-3px, -2px);
+      transition: left 0.65s cubic-bezier(.22,1,.36,1), top 0.65s cubic-bezier(.22,1,.36,1), opacity 0.28s ease, transform 0.14s ease;
+      filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.65));
+    }
+    .tour-cursor.visible { opacity: 1; }
+    .tour-cursor.clicking { transform: translate(-3px, -2px) scale(0.84); }
+    .tour-ripple {
+      position: absolute; z-index: 59; pointer-events: none;
+      width: 34px; height: 34px; border-radius: 50%;
+      border: 2px solid var(--mint);
+      background: rgba(61, 219, 184, 0.22);
+      transform: translate(-50%, -50%) scale(0.2); opacity: 0;
+    }
+    .tour-ripple.pop { animation: ripplePop 0.55s cubic-bezier(.22,1,.36,1) forwards; }
+    @keyframes ripplePop {
+      0% { transform: translate(-50%, -50%) scale(0.2); opacity: 0.95; }
+      100% { transform: translate(-50%, -50%) scale(1.65); opacity: 0; }
+    }
+
+    /* Floating Glass Action HUD inside the showcase (mirrors real Brimless ActionHUD!) */
+    .demo-hud {
+      position: absolute; left: 50%; bottom: 18px; z-index: 40; pointer-events: none;
+      transform: translate(-50%, 16px) scale(0.94); opacity: 0;
+      display: inline-flex; align-items: center; gap: 10px;
+      padding: 10px 16px; border-radius: 999px;
+      background: rgba(18, 26, 32, 0.94); backdrop-filter: blur(18px);
+      border: 1px solid rgba(61, 219, 184, 0.42);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55), 0 0 24px rgba(61, 219, 184, 0.16);
+      font-size: 12px; font-weight: 600; color: var(--text); white-space: nowrap;
+      transition: opacity 0.3s ease, transform 0.35s cubic-bezier(.22,1,.36,1);
+    }
+    .demo-hud.show { opacity: 1; transform: translate(-50%, 0) scale(1); }
+    .hud-check {
+      width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center;
+      background: rgba(61, 219, 184, 0.22); color: var(--mint); font-size: 11px; font-weight: 800;
+    }
+
     .win-topbar {
       display: flex; align-items: center; justify-content: space-between;
       padding: 13px 18px;
@@ -439,21 +396,12 @@
     .traffic-lights { display: flex; gap: 6.5px; }
     .tl { width: 10.5px; height: 10.5px; border-radius: 50%; }
     .tl.r { background: #ff5f57; } .tl.y { background: #febc2e; } .tl.g { background: #28c840; }
-    .win-title-pill {
-      display: inline-flex; align-items: center; gap: 7px;
-      font-size: 12px; font-weight: 600; color: var(--text-secondary);
-    }
+    .win-title-pill { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 600; color: var(--text-secondary); }
     .win-title-pill img { width: 18px; height: 18px; display: block; }
-    .win-live-pill {
-      display: inline-flex; align-items: center; gap: 6px;
-      font-size: 11px; font-weight: 600; color: var(--mint);
-      padding: 3px 10px; border-radius: 99px;
-      background: rgba(61, 219, 184, 0.11); border: 1px solid rgba(61, 219, 184, 0.24);
-    }
     .sb-dot { width: 6.5px; height: 6.5px; border-radius: 50%; background: var(--mint); flex-shrink: 0; }
 
     .app-main { padding: 24px 26px; display: flex; flex-direction: column; flex: 1; }
-    .tab-pane { display: none; flex-direction: column; gap: 13px; animation: fadeUp 0.24s cubic-bezier(.22,1,.36,1); }
+    .tab-pane { display: none; flex-direction: column; gap: 13px; animation: fadeUp 0.26s cubic-bezier(.22,1,.36,1); }
     .tab-pane.active { display: flex; }
     @keyframes fadeUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
 
@@ -461,22 +409,26 @@
     .pane-head h3 { font-size: 19px; font-weight: 650; letter-spacing: -0.02em; }
     .pane-head p { font-size: 11.5px; color: var(--text-secondary); margin-top: 1px; }
 
-    .mini-card {
-      background: rgba(255, 255, 255, 0.040);
-      border: 1px solid rgba(255, 255, 255, 0.085);
-      border-radius: 13px; padding: 14px;
-    }
+    .mini-card { background: rgba(255, 255, 255, 0.040); border: 1px solid rgba(255, 255, 255, 0.085); border-radius: 13px; padding: 14px; }
     .mini-card.glow-mint { border-color: rgba(61, 219, 184, 0.30); box-shadow: 0 8px 26px rgba(61, 219, 184, 0.08); }
     .mini-card.glow-amber { border-color: rgba(250, 189, 46, 0.28); }
+
+    /* Orbital Sweep Loader inside Quick Scan animation */
+    .orbital-ring {
+      width: 16px; height: 16px; border-radius: 50%; flex-shrink: 0;
+      border: 2px solid rgba(61, 219, 184, 0.20);
+      border-top-color: var(--mint);
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
 
     .qs-row {
       display: flex; align-items: center; justify-content: space-between; gap: 10px;
       padding: 11px 13px; border-radius: 11px;
-      background: rgba(255, 255, 255, 0.036);
-      border: 1px solid rgba(255, 255, 255, 0.075);
-      transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+      background: rgba(255, 255, 255, 0.036); border: 1px solid rgba(255, 255, 255, 0.075);
+      transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease, opacity 0.25s ease;
     }
-    .qs-row:hover { transform: translateX(3px); background: rgba(255,255,255,0.06); border-color: rgba(255,255,255,0.14); }
+    .qs-row.scanning-now { border-color: rgba(61, 219, 184, 0.55); background: rgba(61, 219, 184, 0.09); }
     .qs-row.amber { border-color: rgba(250, 189, 46, 0.24); }
     .qs-row-l { display: flex; align-items: center; gap: 10px; }
     .qs-icon {
@@ -490,12 +442,20 @@
     .qs-val { font-size: 12px; font-weight: 650; color: var(--mint); font-variant-numeric: tabular-nums; white-space: nowrap; }
     .qs-val.amber { color: var(--amber); }
 
-    /* Memory Ring & Active Apps WITH Proportional Memory Bars */
+    /* Memory Ring, Battery Pill & Active Apps with Proportional Memory Bars */
+    .hw-pill {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 5px 11px; border-radius: 99px; font-size: 11px; font-weight: 600;
+      background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.09);
+      color: var(--text-secondary);
+    }
+    .hw-pill strong { color: var(--mint); }
+
     .mem-grid { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
-    .ring-box { position: relative; width: 118px; height: 118px; flex-shrink: 0; }
-    .ring-box svg { width: 118px; height: 118px; transform: rotate(-90deg); }
+    .ring-box { position: relative; width: 114px; height: 114px; flex-shrink: 0; }
+    .ring-box svg { width: 114px; height: 114px; transform: rotate(-90deg); }
     .ring-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-    .ring-pct { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; }
+    .ring-pct { font-size: 23px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; }
     .ring-sub { font-size: 10px; color: var(--text-secondary); }
     .ring-press { font-size: 9.5px; font-weight: 650; color: var(--mint); margin-top: 2px; }
     .mem-tiles { flex: 1; min-width: 190px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -503,9 +463,7 @@
       padding: 8px 10px; border-radius: 9px; font-size: 10.5px;
       background: rgba(255,255,255,0.036); border: 1px solid rgba(255,255,255,0.075);
       display: flex; align-items: center; gap: 7px;
-      transition: transform 0.16s ease, border-color 0.16s ease;
     }
-    .mem-tile:hover { transform: translateY(-1px); border-color: rgba(255,255,255,0.16); }
     .mem-stripe { width: 3.5px; height: 20px; border-radius: 3px; flex-shrink: 0; }
     .mem-tile strong { display: block; font-size: 12.5px; color: var(--text); font-variant-numeric: tabular-nums; }
     .mem-tile span { color: var(--text-secondary); }
@@ -515,18 +473,16 @@
       padding: 7px 14px; border-radius: 9px; font-size: 12px; font-weight: 650;
       color: #051916; background: linear-gradient(135deg, #6ef0d4, var(--mint));
       box-shadow: 0 5px 18px rgba(61, 219, 184, 0.25);
-      transition: transform 0.16s ease, box-shadow 0.16s ease;
-      white-space: nowrap;
+      transition: transform 0.16s ease, box-shadow 0.16s ease; white-space: nowrap;
     }
-    .demo-btn:hover { transform: translateY(-1.5px) scale(1.02); box-shadow: 0 8px 24px rgba(61, 219, 184, 0.38); }
+    .demo-btn:hover, .demo-btn.sim-hover { transform: translateY(-1.5px) scale(1.03); box-shadow: 0 8px 24px rgba(61, 219, 184, 0.42); }
 
-    /* Active Applications Row with REAL proportional memory lines + Morph Quit */
     .active-app-row {
       display: flex; align-items: center; gap: 11px;
-      padding: 9px 11px; border-radius: 10px;
+      padding: 8px 11px; border-radius: 10px;
       transition: background 0.18s ease, opacity 0.25s ease, transform 0.25s ease;
     }
-    .active-app-row:hover { background: rgba(61, 219, 184, 0.075); }
+    .active-app-row:hover, .active-app-row.sim-hover { background: rgba(61, 219, 184, 0.085); }
     .active-app-row.quitting { opacity: 0; transform: translateX(12px); pointer-events: none; }
     .app-avatar {
       width: 24px; height: 24px; border-radius: 6px; flex-shrink: 0;
@@ -536,48 +492,37 @@
     .app-name-line { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 550; }
     .app-peek-mem {
       font-size: 10.5px; color: var(--text-secondary); font-variant-numeric: tabular-nums;
-      opacity: 0; transform: translateX(-4px);
-      transition: opacity 0.18s ease, transform 0.18s ease;
+      opacity: 0; transform: translateX(-4px); transition: opacity 0.18s ease, transform 0.18s ease;
     }
-    .active-app-row:hover .app-peek-mem { opacity: 1; transform: translateX(0); }
+    .active-app-row:hover .app-peek-mem, .active-app-row.sim-hover .app-peek-mem { opacity: 1; transform: translateX(0); }
 
-    .app-mem-track {
-      width: 100%; height: 4.5px; border-radius: 99px;
-      background: rgba(255, 255, 255, 0.09); overflow: hidden;
-    }
+    .app-mem-track { width: 100%; height: 4.5px; border-radius: 99px; background: rgba(255, 255, 255, 0.09); overflow: hidden; }
     .app-mem-fill {
       height: 100%; border-radius: 99px;
       background: linear-gradient(90deg, var(--mint), var(--cyan));
       transition: width 0.5s cubic-bezier(.22,1,.36,1);
     }
 
-    .app-trailing {
-      position: relative; width: 64px; height: 24px; flex-shrink: 0;
-      display: flex; align-items: center; justify-content: flex-end;
-    }
-    .app-mem-val {
-      font-size: 11.5px; font-weight: 550; color: var(--text-secondary); font-variant-numeric: tabular-nums;
-      transition: opacity 0.18s ease, transform 0.18s ease;
-    }
-    .active-app-row:hover .app-mem-val { opacity: 0; transform: scale(0.88); }
+    .app-trailing { position: relative; width: 64px; height: 24px; flex-shrink: 0; display: flex; align-items: center; justify-content: flex-end; }
+    .app-mem-val { font-size: 11.5px; font-weight: 550; color: var(--text-secondary); font-variant-numeric: tabular-nums; transition: opacity 0.18s ease, transform 0.18s ease; }
+    .active-app-row:hover .app-mem-val, .active-app-row.sim-hover .app-mem-val { opacity: 0; transform: scale(0.88); }
     .quit-pill {
-      position: absolute; right: 0;
-      font-size: 11px; font-weight: 650; color: var(--red);
+      position: absolute; right: 0; font-size: 11px; font-weight: 650; color: var(--red);
       padding: 3.5px 11px; border-radius: 7px;
       background: rgba(250, 92, 97, 0.15); border: 1px solid rgba(250, 92, 97, 0.34);
       opacity: 0; transform: scale(0.88); pointer-events: none;
-      transition: opacity 0.18s ease, transform 0.18s ease, background 0.15s ease, border-color 0.15s ease;
+      transition: opacity 0.18s ease, transform 0.18s ease, background 0.15s ease;
     }
-    .active-app-row:hover .quit-pill { opacity: 1; transform: scale(1); pointer-events: auto; }
-    .quit-pill:hover { background: rgba(250, 92, 97, 0.28); border-color: rgba(250, 92, 97, 0.60); color: #ff8084; transform: scale(1.05); }
+    .active-app-row:hover .quit-pill, .active-app-row.sim-hover .quit-pill { opacity: 1; transform: scale(1); pointer-events: auto; }
+    .quit-pill:hover { background: rgba(250, 92, 97, 0.28); border-color: rgba(250, 92, 97, 0.60); color: #ff8084; }
 
-    /* Interactive Checkboxes in Demo */
+    /* Interactive Checkboxes & Startup Switches */
     .check-row {
       display: flex; align-items: center; justify-content: space-between; gap: 10px;
-      padding: 8px 10px; border-radius: 9px; font-size: 12px; cursor: pointer;
+      padding: 9px 10px; border-radius: 9px; font-size: 12px; cursor: pointer;
       transition: background 0.15s ease;
     }
-    .check-row:hover { background: rgba(255, 255, 255, 0.05); }
+    .check-row:hover, .check-row.sim-hover { background: rgba(255, 255, 255, 0.06); }
     .check-row-l { display: flex; align-items: center; gap: 9px; min-width: 0; }
     .check-box {
       width: 16px; height: 16px; border-radius: 5px; flex-shrink: 0;
@@ -588,7 +533,19 @@
     .check-row.unchecked .check-box { background: transparent; color: transparent; border-color: rgba(255,255,255,0.30); }
     .check-row.unchecked .check-label { opacity: 0.55; }
 
-    /* Safety Section (Highlighted & Elevated) */
+    .sim-switch {
+      width: 34px; height: 19px; border-radius: 99px; position: relative; flex-shrink: 0;
+      background: var(--mint); transition: background 0.22s ease; cursor: pointer;
+    }
+    .sim-switch::after {
+      content: ""; position: absolute; top: 2px; left: 17px; width: 15px; height: 15px; border-radius: 50%;
+      background: #fff; box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+      transition: left 0.22s cubic-bezier(.22,1,.36,1);
+    }
+    .sim-switch.off { background: rgba(255, 255, 255, 0.16); }
+    .sim-switch.off::after { left: 2px; }
+
+    /* Safety Section */
     .safety-box {
       border-radius: 26px; padding: 44px;
       background: linear-gradient(135deg, rgba(61, 219, 184, 0.095), rgba(14, 21, 27, 0.88) 54%, rgba(51, 173, 235, 0.075));
@@ -602,11 +559,7 @@
       background: rgba(9, 13, 17, 0.62); border: 1px solid rgba(255, 255, 255, 0.085);
       transition: transform 0.22s cubic-bezier(.22,1,.36,1), border-color 0.22s ease, box-shadow 0.22s ease;
     }
-    .safety-item:hover {
-      transform: translateY(-3px);
-      border-color: rgba(61, 219, 184, 0.38);
-      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.35);
-    }
+    .safety-item:hover { transform: translateY(-3px); border-color: rgba(61, 219, 184, 0.38); box-shadow: 0 14px 32px rgba(0, 0, 0, 0.35); }
     .safety-check {
       width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0;
       display: grid; place-items: center; font-size: 13px; font-weight: 700;
@@ -622,16 +575,10 @@
     .install-grid { display: grid; grid-template-columns: 1.12fr 0.88fr; gap: 26px; align-items: center; }
     .install-img-card {
       border-radius: 20px; overflow: hidden;
-      border: 1px solid var(--border-strong);
-      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.50);
-      background: #0e1318;
+      border: 1px solid var(--border-strong); box-shadow: 0 24px 64px rgba(0, 0, 0, 0.50); background: #0e1318;
       transition: transform 0.32s cubic-bezier(.22,1,.36,1), border-color 0.25s ease, box-shadow 0.32s ease;
     }
-    .install-img-card:hover {
-      transform: translateY(-4px) scale(1.01);
-      border-color: rgba(61, 219, 184, 0.38);
-      box-shadow: 0 32px 76px rgba(0, 0, 0, 0.60), 0 0 36px rgba(61, 219, 184, 0.12);
-    }
+    .install-img-card:hover { transform: translateY(-4px) scale(1.01); border-color: rgba(61, 219, 184, 0.38); box-shadow: 0 32px 76px rgba(0, 0, 0, 0.60), 0 0 36px rgba(61, 219, 184, 0.12); }
     .install-img-card img { width: 100%; display: block; }
     .install-steps { display: flex; flex-direction: column; gap: 14px; }
     .step-card {
@@ -648,20 +595,12 @@
     .step-card h4 { font-size: 14.5px; font-weight: 650; display: flex; align-items: center; margin-bottom: 5px; }
     .step-card p { font-size: 13px; color: var(--text-secondary); }
 
-    /* FAQ Accordion */
-    .faq-list { max-width: 780px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
-    .faq-item {
-      border-radius: 16px;
-      background: var(--card); border: 1px solid var(--border);
-      transition: border-color 0.22s ease, background 0.22s ease, transform 0.22s ease;
-    }
+    /* Tight 3-Question FAQ */
+    .faq-list { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+    .faq-item { border-radius: 16px; background: var(--card); border: 1px solid var(--border); transition: border-color 0.22s ease, background 0.22s ease, transform 0.22s ease; }
     .faq-item:hover { border-color: rgba(61, 219, 184, 0.28); background: var(--card-hover); transform: translateY(-1px); }
     .faq-item.open { border-color: rgba(61, 219, 184, 0.36); background: rgba(61, 219, 184, 0.045); }
-    .faq-q {
-      width: 100%; padding: 18px 22px; text-align: left;
-      display: flex; align-items: center; justify-content: space-between; gap: 16px;
-      font-size: 15px; font-weight: 600; color: var(--text);
-    }
+    .faq-q { width: 100%; padding: 18px 22px; text-align: left; display: flex; align-items: center; justify-content: space-between; gap: 16px; font-size: 15px; font-weight: 600; color: var(--text); }
     .faq-plus {
       width: 26px; height: 26px; border-radius: 50%; flex-shrink: 0;
       display: grid; place-items: center; font-size: 16px; font-weight: 500;
@@ -669,17 +608,10 @@
       transition: transform 0.28s cubic-bezier(.22,1,.36,1), background 0.2s ease;
     }
     .faq-item.open .faq-plus { transform: rotate(45deg); background: rgba(61, 219, 184, 0.24); }
-    .faq-a-wrap {
-      display: grid; grid-template-rows: 0fr;
-      transition: grid-template-rows 0.28s cubic-bezier(.22,1,.36,1);
-    }
+    .faq-a-wrap { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.28s cubic-bezier(.22,1,.36,1); }
     .faq-item.open .faq-a-wrap { grid-template-rows: 1fr; }
     .faq-a-inner { overflow: hidden; }
-    .faq-a {
-      padding: 0 22px 18px;
-      font-size: 13.5px; color: var(--text-secondary); line-height: 1.62;
-    }
-    .faq-a code { font-family: var(--mono); font-size: 12px; color: var(--ice); background: rgba(61,219,184,0.10); padding: 1.5px 6px; border-radius: 5px; }
+    .faq-a { padding: 0 22px 18px; font-size: 13.5px; color: var(--text-secondary); line-height: 1.62; }
 
     /* Calm Bottom Support Card */
     .support-card {
@@ -698,10 +630,8 @@
       font-size: 13px; color: var(--text-tertiary);
     }
     footer .foot-links { display: flex; flex-wrap: wrap; gap: 20px; }
-    footer .foot-links a { transition: color 0.18s ease; }
     footer .foot-links a:hover { color: var(--text); }
 
-    /* Scroll Reveal */
     .reveal { opacity: 0; transform: translateY(18px); transition: opacity 0.6s ease, transform 0.65s cubic-bezier(.22,1,.36,1); }
     .reveal.visible { opacity: 1; transform: translateY(0); }
 
@@ -712,18 +642,12 @@
       .install-grid, .safety-grid { grid-template-columns: 1fr; }
     }
     @media (max-width: 660px) {
-      .app-window { grid-template-columns: 1fr; }
-      .app-sidebar { border-right: none; border-bottom: 1px solid rgba(255,255,255,0.08); }
-      .sb-nav { flex-direction: row; overflow-x: auto; padding-bottom: 4px; }
-      .sb-item { width: auto; }
-      .sb-footer { display: none; }
       .nav-links a:not(.nav-gh) { display: none; }
       .safety-box { padding: 28px 18px; }
-      .menubar-hint { display: none; }
     }
     @media (prefers-reduced-motion: reduce) {
       .reveal { opacity: 1; transform: none; }
-      .pulse-dot, .scroll-cue span.arrow { animation: none; }
+      .pulse-dot, .scroll-cue span.arrow, .orbital-ring { animation: none; }
     }
   </style>
 </head>
@@ -735,7 +659,7 @@
         <span>Brimless</span>
       </a>
       <div class="nav-links">
-        <a href="#features">Features</a>
+        <a href="#tour">Tour</a>
         <a href="#safety">Safety</a>
         <a href="#install">Install</a>
         <a href="#faq">FAQ</a>
@@ -759,7 +683,7 @@
       </div>
       <h1>Keep your Mac light, clean, and effortless.</h1>
       <p class="lead">
-        A calm, native SwiftUI utility for memory headroom, clean app uninstalls, software updates, and safe junk cleanup — free forever, without Full Disk Access.
+        A calm, native SwiftUI utility for memory &amp; battery headroom, clean app uninstalls, startup items, software updates, and safe junk cleanup — free forever, without Full Disk Access.
       </p>
 
       <div class="cta-group">
@@ -789,41 +713,39 @@
         <span>Zero Full Disk Access</span>
       </div>
 
-      <a href="#features" class="scroll-cue">
-        <span>Explore interactively</span>
+      <a href="#tour" class="scroll-cue">
+        <span>Scroll to watch Brimless in action</span>
         <span class="arrow">&darr;</span>
       </a>
     </header>
   </div>
 
   <main class="container">
-    <!-- Interactive Feature-by-Feature Scroll Showcase -->
-    <section id="features">
+    <!-- Auto-Choreographed Feature Tour -->
+    <section id="tour">
       <div class="sec-head reveal">
-        <span class="sec-kicker">Interactive Tour</span>
-        <h2>See what Brimless does — step by step.</h2>
-        <p>Scroll or click any feature on the left and try the live window on the right.</p>
+        <span class="sec-kicker">A Quick Tour</span>
+        <h2>Watch Brimless work — step by step.</h2>
+        <p>Scroll down to see each feature run automatically, or click any step to replay it.</p>
       </div>
 
       <div class="story-grid">
-        <!-- Left: Concise, Benefit-First Feature Steps -->
+        <!-- Left: 6 Razor-Aligned Feature Cards -->
         <div class="story-steps">
           <button class="story-step glow-card active" data-step="quickscan" type="button">
             <div class="story-step-top">
               <div class="story-ico">&#10022;</div>
               <h3>Quick Scan</h3>
             </div>
-            <p>One click checks RAM pressure, safe caches, app updates, and forgotten apps — you pick what gets cleaned.</p>
-            <span class="try-tag">Try clicking "Run Quick Scan" &rarr;</span>
+            <p>One click checks RAM, safe caches, app updates, and forgotten apps — you stay in control of everything cleaned.</p>
           </button>
 
           <button class="story-step glow-card" data-step="memory" type="button">
             <div class="story-step-top">
               <div class="story-ico cyan">&#9635;</div>
-              <h3>Memory &amp; Menu Bar</h3>
+              <h3>Memory, Battery &amp; Menu Bar</h3>
             </div>
-            <p>Watch live RAM in your menu bar, hover any heavy app to quit it cleanly, and flush caches without a password.</p>
-            <span class="try-tag">Try hovering apps or clicking the menu bar &rarr;</span>
+            <p>Live RAM &amp; battery health in your menu bar, hover-to-quit heavy apps, and zero-password cache flush.</p>
           </button>
 
           <button class="story-step glow-card" data-step="apps" type="button">
@@ -831,8 +753,7 @@
               <div class="story-ico">&#9638;</div>
               <h3>Clean App Uninstaller</h3>
             </div>
-            <p>See every hidden leftover in <code>~/Library</code> alongside the app, then move it all safely to Trash in one go.</p>
-            <span class="try-tag">Try toggling leftover items &rarr;</span>
+            <p>Inspect an app alongside every hidden leftover in <code>~/Library</code>, then move it all safely to Trash.</p>
           </button>
 
           <button class="story-step glow-card" data-step="updater" type="button">
@@ -840,25 +761,31 @@
               <div class="story-ico amber">&#8595;</div>
               <h3>Software Updater</h3>
             </div>
-            <p>Spot outdated App Store, Sparkle, Microsoft Office, and Homebrew apps with clean version changelogs.</p>
-            <span class="try-tag">Try expanding release notes &rarr;</span>
+            <p>Spot newer versions across Mac App Store, Sparkle, Microsoft Office, and Homebrew with clean changelogs.</p>
           </button>
 
           <button class="story-step glow-card" data-step="junk" type="button">
             <div class="story-step-top">
               <div class="story-ico cyan">&#10023;</div>
-              <h3>Safe System Junk</h3>
+              <h3>Safe Junk &amp; Ghost Files</h3>
             </div>
-            <p>Preview third-party caches, logs, and Xcode Derived Data item by item — never a blind "clean all."</p>
-            <span class="try-tag">Try toggling cache groups &rarr;</span>
+            <p>Preview caches, logs, and orphaned leftovers from already-deleted apps before moving them to Trash.</p>
+          </button>
+
+          <button class="story-step glow-card" data-step="startup" type="button">
+            <div class="story-step-top">
+              <div class="story-ico amber">&#9889;</div>
+              <h3>Startup Items</h3>
+            </div>
+            <p>Pause or trash third-party login helpers in <code>~/Library/LaunchAgents</code>, with orphaned agents flagged automatically.</p>
           </button>
         </div>
 
-        <!-- Right: Sticky Live Interactive macOS Window + Menu Bar -->
-        <div class="story-stage">
+        <!-- Right: Sticky Choreographed Feature Stage -->
+        <div class="story-stage" id="story-stage">
           <div class="stage-glow"></div>
 
-          <!-- Interactive Mini macOS Menu Bar -->
+          <!-- Mini macOS Menu Bar -->
           <div class="mac-menubar">
             <div class="mac-menubar-left">
               <span>&#63743;</span>
@@ -867,7 +794,6 @@
               <span>View</span>
             </div>
             <div class="mac-menubar-right">
-              <span class="menubar-hint">Try menu bar &rarr;</span>
               <button class="menubar-trigger" id="mb-toggle" type="button" aria-expanded="false">
                 <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2.6 6v6a2 2 0 0 0 2 2h6.8a2 2 0 0 0 2-2V6"/><line x1="4.8" y1="3.4" x2="11.2" y2="3.4"/><line x1="6.3" y1="1.3" x2="9.7" y2="1.3"/><rect x="4.8" y="8.8" width="6.4" height="2.6" rx="1.2" fill="currentColor" stroke="none"/></svg>
                 <span id="mb-trigger-val">68%</span>
@@ -894,16 +820,28 @@
                   <button class="mb-btn-flush" id="mb-flush-btn" type="button">&#8613; Flush Memory</button>
                   <button class="mb-btn-scan" id="mb-scan-btn" type="button">Quick Scan</button>
                 </div>
-                <div class="mb-badges">
-                  <div class="mb-badge"><span>Junk</span><strong class="amber">2.4G</strong></div>
-                  <div class="mb-badge"><span>Updates</span><strong class="amber">2</strong></div>
+                <div class="mb-batt-strip">
+                  <span>Battery <strong>96%</strong> &middot; 118 cyc</span>
+                  <span><strong>Cool</strong></span>
                 </div>
               </div>
             </div>
           </div>
 
-          <!-- Interactive Brimless Feature Showcase Window -->
-          <div class="app-window">
+          <!-- Clean Focused Showcase Window -->
+          <div class="app-window" id="app-window">
+            <!-- Virtual Choreographed macOS Pointer -->
+            <svg class="tour-cursor" id="tour-cursor" viewBox="0 0 24 24" fill="none">
+              <path d="M5 3L19 12.2L12.1 13.7L9.3 20.5L5 3Z" fill="#ffffff" stroke="#0b1419" stroke-width="1.6" stroke-linejoin="round"/>
+            </svg>
+            <div class="tour-ripple" id="tour-ripple"></div>
+
+            <!-- Floating Glass Action HUD -->
+            <div class="demo-hud" id="demo-hud">
+              <span class="hud-check">&#10003;</span>
+              <span id="demo-hud-text">Memory Flushed · Cleared 2.24 GB</span>
+            </div>
+
             <div class="win-topbar">
               <div class="win-topbar-l">
                 <div class="traffic-lights"><span class="tl r"></span><span class="tl y"></span><span class="tl g"></span></div>
@@ -911,10 +849,6 @@
                   <img src="assets/logo.png" alt="" />
                   <span id="win-active-title">Brimless — Quick Scan</span>
                 </div>
-              </div>
-              <div class="win-live-pill">
-                <span class="sb-dot"></span>
-                <span>Interactive Demo</span>
               </div>
             </div>
 
@@ -924,53 +858,57 @@
                 <div class="pane-head">
                   <div>
                     <h3>Quick Scan</h3>
-                    <p>All four health checks in one click.</p>
+                    <p>Sweeps memory, safe caches, updates, and unused apps.</p>
                   </div>
                   <button class="demo-btn" id="demo-rescan" type="button">Run Quick Scan</button>
                 </div>
 
                 <div class="mini-card glow-mint" style="display:flex; align-items:center; justify-content:space-between; gap:12px;">
                   <div>
-                    <div style="font-size:14px; font-weight:650;" id="qs-headline">Quick Scan Complete</div>
-                    <div style="font-size:11.5px; color:var(--text-secondary); margin-top:2px;" id="qs-detail">68% RAM (Normal) &middot; 2.4 GB safe caches &middot; 2 app updates</div>
+                    <div style="font-size:14px; font-weight:650;" id="qs-headline">Ready to Check Your Mac</div>
+                    <div style="font-size:11.5px; color:var(--text-secondary); margin-top:2px;" id="qs-detail">68% RAM (Normal) &middot; Battery 96% · Cool</div>
                   </div>
                   <span style="font-size:10.5px; color:var(--mint); font-weight:650; white-space:nowrap;">Safe Mode</span>
                 </div>
 
-                <div class="qs-row">
-                  <div class="qs-row-l"><div class="qs-icon">&#9635;</div><div><div class="qs-title">Memory &middot; <span style="color:var(--mint)">Normal</span></div><div class="qs-sub">10.88 GB used &middot; 3.42 GB purgeable cache</div></div></div>
+                <div class="qs-row" id="qs-r1">
+                  <div class="qs-row-l"><div class="qs-icon" id="qs-i1">&#9635;</div><div><div class="qs-title">Memory &middot; <span style="color:var(--mint)">Normal</span></div><div class="qs-sub">10.88 GB used &middot; 3.42 GB purgeable cache</div></div></div>
                   <div class="qs-val" id="qs-mem-val">68%</div>
                 </div>
-                <div class="qs-row amber">
-                  <div class="qs-row-l"><div class="qs-icon amber">&#10023;</div><div><div class="qs-title">System Junk &amp; Caches</div><div class="qs-sub">Safe temporary caches — history &amp; logins stay untouched</div></div></div>
+                <div class="qs-row amber" id="qs-r2">
+                  <div class="qs-row-l"><div class="qs-icon amber" id="qs-i2">&#10023;</div><div><div class="qs-title">System Junk &amp; Ghost Files</div><div class="qs-sub">Safe temporary caches — history &amp; logins untouched</div></div></div>
                   <div class="qs-val amber">2.42 GB</div>
                 </div>
-                <div class="qs-row amber">
-                  <div class="qs-row-l"><div class="qs-icon amber">&#8595;</div><div><div class="qs-title">Software Updates</div><div class="qs-sub">2 installed apps have newer versions ready</div></div></div>
+                <div class="qs-row amber" id="qs-r3">
+                  <div class="qs-row-l"><div class="qs-icon amber" id="qs-i3">&#8595;</div><div><div class="qs-title">Software Updates</div><div class="qs-sub">2 installed apps have newer versions ready</div></div></div>
                   <div class="qs-val amber">2 available</div>
                 </div>
-                <div class="qs-row">
-                  <div class="qs-row-l"><div class="qs-icon cyan">&#9638;</div><div><div class="qs-title">Rarely Used Apps</div><div class="qs-sub">3 apps not opened in 30+ days (opt-in)</div></div></div>
+                <div class="qs-row" id="qs-r4">
+                  <div class="qs-row-l"><div class="qs-icon cyan" id="qs-i4">&#9638;</div><div><div class="qs-title">Rarely Used Apps</div><div class="qs-sub">3 apps not opened in 30+ days (opt-in)</div></div></div>
                   <div class="qs-val" style="color:var(--cyan);">1.18 GB</div>
                 </div>
               </div>
 
-              <!-- Pane 2: Memory (WITH Proportional Memory Bars & Working Morph Quit!) -->
+              <!-- Pane 2: Memory, Battery & Active Apps -->
               <div class="tab-pane" data-pane="memory">
                 <div class="pane-head">
                   <div>
                     <h3>Memory</h3>
-                    <p>Activity Monitor telemetry &amp; zero-password flush.</p>
+                    <p>Live RAM, battery health &amp; zero-password cache flush.</p>
                   </div>
-                  <button class="demo-btn" id="demo-flush" type="button">&#8613; Flush Memory</button>
+                  <div class="hw-pill">
+                    <span>Battery <strong>96%</strong> &middot; 118 cyc</span>
+                    <span>&middot;</span>
+                    <strong>Cool</strong>
+                  </div>
                 </div>
 
                 <div class="mini-card glow-mint">
                   <div class="mem-grid">
                     <div class="ring-box">
-                      <svg viewBox="0 0 118 118">
-                        <circle cx="59" cy="59" r="48" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="10"/>
-                        <circle id="ring-arc" cx="59" cy="59" r="48" fill="none" stroke="url(#mintGrad)" stroke-width="10" stroke-linecap="round" stroke-dasharray="301.59" stroke-dashoffset="96.5" style="transition: stroke-dashoffset 0.55s cubic-bezier(.22,1,.36,1);"/>
+                      <svg viewBox="0 0 114 114">
+                        <circle cx="57" cy="57" r="46" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="10"/>
+                        <circle id="ring-arc" cx="57" cy="57" r="46" fill="none" stroke="url(#mintGrad)" stroke-width="10" stroke-linecap="round" stroke-dasharray="289.03" stroke-dashoffset="92.5" style="transition: stroke-dashoffset 0.6s cubic-bezier(.22,1,.36,1);"/>
                         <defs>
                           <linearGradient id="mintGrad" x1="0" y1="0" x2="1" y2="1">
                             <stop offset="0%" stop-color="#bafbed"/>
@@ -987,77 +925,57 @@
                     </div>
 
                     <div class="mem-tiles">
-                      <div class="mem-tile"><span class="mem-stripe" style="background:var(--cyan)"></span><div><span>App Memory</span><strong id="tile-app">6.84 GB</strong></div></div>
+                      <div class="mem-tile"><span class="mem-stripe" style="background:var(--cyan)"></span><div><span>App Memory</span><strong>6.84 GB</strong></div></div>
                       <div class="mem-tile"><span class="mem-stripe" style="background:var(--violet)"></span><div><span>Wired</span><strong>2.41 GB</strong></div></div>
                       <div class="mem-tile"><span class="mem-stripe" style="background:var(--amber)"></span><div><span>Compressed</span><strong>1.63 GB</strong></div></div>
                       <div class="mem-tile"><span class="mem-stripe" style="background:var(--mint)"></span><div><span>Cached Files</span><strong id="tile-cached">3.42 GB</strong></div></div>
                     </div>
                   </div>
+                  <div style="display:flex; justify-content:flex-end; margin-top:11px; padding-top:10px; border-top:1px solid rgba(255,255,255,0.07);">
+                    <button class="demo-btn" id="demo-flush" type="button">&#8613; Flush Memory</button>
+                  </div>
                 </div>
 
                 <div class="mini-card" style="padding:8px 6px;">
-                  <div style="display:flex; justify-content:space-between; font-size:10.5px; color:var(--text-tertiary); padding:3px 11px 6px; font-weight:600;">
-                    <span>Active Applications (hover &amp; click Quit)</span>
+                  <div style="display:flex; justify-content:space-between; font-size:10.5px; color:var(--text-tertiary); padding:2px 11px 5px; font-weight:600;">
+                    <span>Active Applications</span>
                     <span>Memory Footprint</span>
                   </div>
                   <div id="active-apps-list">
-                    <div class="active-app-row" data-mb="2540">
+                    <div class="active-app-row" id="app-row-chrome" data-mb="2540">
                       <div class="app-avatar" style="background:linear-gradient(135deg,#4285f4,#34a853);">C</div>
                       <div class="app-mid">
                         <div class="app-name-line"><span>Google Chrome</span><span class="app-peek-mem">&middot; 2.48 GB</span></div>
                         <div class="app-mem-track"><div class="app-mem-fill" style="width:100%;"></div></div>
                       </div>
-                      <div class="app-trailing">
-                        <span class="app-mem-val">2.48 GB</span>
-                        <button class="quit-pill" type="button">Quit</button>
-                      </div>
+                      <div class="app-trailing"><span class="app-mem-val">2.48 GB</span><button class="quit-pill" type="button">Quit</button></div>
                     </div>
-
                     <div class="active-app-row" data-mb="1372">
                       <div class="app-avatar" style="background:linear-gradient(135deg,#a259ff,#ff7262);">F</div>
                       <div class="app-mid">
                         <div class="app-name-line"><span>Figma</span><span class="app-peek-mem">&middot; 1.34 GB</span></div>
                         <div class="app-mem-track"><div class="app-mem-fill" style="width:56%;"></div></div>
                       </div>
-                      <div class="app-trailing">
-                        <span class="app-mem-val">1.34 GB</span>
-                        <button class="quit-pill" type="button">Quit</button>
-                      </div>
+                      <div class="app-trailing"><span class="app-mem-val">1.34 GB</span><button class="quit-pill" type="button">Quit</button></div>
                     </div>
-
                     <div class="active-app-row" data-mb="658">
                       <div class="app-avatar" style="background:linear-gradient(135deg,#1db954,#14833b);">S</div>
                       <div class="app-mid">
                         <div class="app-name-line"><span>Spotify</span><span class="app-peek-mem">&middot; 642.5 MB</span></div>
                         <div class="app-mem-track"><div class="app-mem-fill" style="width:28%;"></div></div>
                       </div>
-                      <div class="app-trailing">
-                        <span class="app-mem-val">642.5 MB</span>
-                        <button class="quit-pill" type="button">Quit</button>
-                      </div>
-                    </div>
-
-                    <div class="active-app-row" data-mb="420">
-                      <div class="app-avatar" style="background:linear-gradient(135deg,#611f69,#e01e5a);">Sl</div>
-                      <div class="app-mid">
-                        <div class="app-name-line"><span>Slack</span><span class="app-peek-mem">&middot; 410.2 MB</span></div>
-                        <div class="app-mem-track"><div class="app-mem-fill" style="width:18%;"></div></div>
-                      </div>
-                      <div class="app-trailing">
-                        <span class="app-mem-val">410.2 MB</span>
-                        <button class="quit-pill" type="button">Quit</button>
-                      </div>
+                      <div class="app-trailing"><span class="app-mem-val">642.5 MB</span><button class="quit-pill" type="button">Quit</button></div>
                     </div>
                   </div>
                 </div>
               </div>
 
-              <!-- Pane 3: Applications -->
+              <!-- Pane 3: Clean App Uninstaller -->
               <div class="tab-pane" data-pane="apps">
                 <div class="pane-head">
                   <div>
                     <h3>Applications</h3>
-                    <p>Cleanly remove an app and all its leftovers.</p>
+                    <p>Inspect every leftover file before moving cleanly to Trash.</p>
                   </div>
                   <span style="font-size:12px; color:var(--mint); font-weight:650;" id="apps-total-size">612.4 MB selected</span>
                 </div>
@@ -1071,7 +989,7 @@
                     <div class="check-row-l"><span class="check-box">&#10003;</span><span class="check-label"><strong>Slack.app</strong> <em style="color:var(--mint); font-style:normal; font-size:10.5px;">Application</em></span></div>
                     <span style="color:var(--text-secondary); font-variant-numeric:tabular-nums;">384.2 MB</span>
                   </div>
-                  <div class="check-row" data-group="apps" data-mb="182.6">
+                  <div class="check-row" id="app-check-target" data-group="apps" data-mb="182.6">
                     <div class="check-row-l"><span class="check-box">&#10003;</span><span class="check-label">~/Library/Application Support/Slack</span></div>
                     <span style="color:var(--text-secondary); font-variant-numeric:tabular-nums;">182.6 MB</span>
                   </div>
@@ -1091,7 +1009,7 @@
                 <div class="pane-head">
                   <div>
                     <h3>Software Updater</h3>
-                    <p>Track updates across App Store, Sparkle, Office &amp; Homebrew.</p>
+                    <p>Track App Store, Sparkle, Office &amp; Homebrew updates.</p>
                   </div>
                 </div>
 
@@ -1101,7 +1019,7 @@
                     <span style="font-size:11px; color:var(--amber); font-weight:650;">Update in App</span>
                   </div>
                   <div style="font-size:11.5px; color:var(--text-secondary);">&bull; Faster clipboard history search and lower background RAM</div>
-                  <div id="extra-changelog" style="display:none; font-size:11.5px; color:var(--text-secondary);">&bull; Improved Window Management snap previews on macOS Sonoma+</div>
+                  <div id="extra-changelog" style="display:none; font-size:11.5px; color:var(--text-secondary);">&bull; Improved window snapping animations on macOS Sonoma+</div>
                   <div>
                     <button id="toggle-log-btn" type="button" style="font-size:11px; font-weight:650; color:var(--amber); padding:4px 10px; border-radius:99px; background:rgba(250,189,46,0.12); border:1px solid rgba(250,189,46,0.28);">Show full changelog</button>
                   </div>
@@ -1112,16 +1030,16 @@
                     <div><strong>VLC</strong> <span style="font-size:10.5px; color:var(--amber); background:rgba(250,189,46,0.16); padding:2px 7px; border-radius:99px; margin-left:6px;">v3.0.20 &rarr; v3.0.21</span></div>
                     <span style="font-size:11px; color:var(--amber); font-weight:650;">Update</span>
                   </div>
-                  <div style="font-size:11.5px; color:var(--text-secondary);">&bull; Improved Apple Silicon hardware video decoding &amp; stability fixes</div>
+                  <div style="font-size:11.5px; color:var(--text-secondary);">&bull; Improved Apple Silicon hardware video decoding &amp; stability</div>
                 </div>
               </div>
 
-              <!-- Pane 5: System Junk -->
+              <!-- Pane 5: Safe System Junk & Ghost Files -->
               <div class="tab-pane" data-pane="junk">
                 <div class="pane-head">
                   <div>
-                    <h3>System Junk</h3>
-                    <p>Preview safe third-party caches &amp; logs before trashing.</p>
+                    <h3>System Junk &amp; Ghost Files</h3>
+                    <p>Preview safe caches, logs &amp; orphaned app leftovers.</p>
                   </div>
                   <span style="font-size:12px; color:var(--mint); font-weight:650;" id="junk-total-size">1.98 GB selected</span>
                 </div>
@@ -1135,9 +1053,49 @@
                     <div class="check-row-l"><span class="check-box">&#10003;</span><span class="check-label"><strong>Application Logs</strong> <span style="color:var(--text-secondary); font-size:11px;">~/Library/Logs</span></span></div>
                     <span style="color:var(--mint); font-weight:600; font-variant-numeric:tabular-nums;">142 MB</span>
                   </div>
+                  <div class="check-row unchecked" id="junk-ghost-row" data-group="junk" data-mb="312">
+                    <div class="check-row-l"><span class="check-box">&#10003;</span><span class="check-label"><strong>Orphaned App Leftovers</strong> <span style="color:var(--amber); font-size:11px;">Deleted apps</span></span></div>
+                    <span style="color:var(--amber); font-weight:600; font-variant-numeric:tabular-nums;">312 MB</span>
+                  </div>
                   <div class="check-row unchecked" data-group="junk" data-mb="438">
                     <div class="check-row-l"><span class="check-box">&#10003;</span><span class="check-label"><strong>Xcode Derived Data</strong> <span style="color:var(--text-secondary); font-size:11px;">Opt-in</span></span></div>
                     <span style="color:var(--cyan); font-weight:600; font-variant-numeric:tabular-nums;">438 MB</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Pane 6: Startup Items -->
+              <div class="tab-pane" data-pane="startup">
+                <div class="pane-head">
+                  <div>
+                    <h3>Startup Items</h3>
+                    <p>Third-party background login helpers in ~/Library/LaunchAgents.</p>
+                  </div>
+                </div>
+
+                <div class="mini-card" style="display:flex; flex-direction:column; gap:10px;">
+                  <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; padding:4px 4px;">
+                    <div>
+                      <div style="font-size:12.5px; font-weight:600;">Old App Updater <span style="font-size:10px; color:var(--amber); background:rgba(250,189,46,0.16); padding:1.5px 7px; border-radius:99px; margin-left:5px;">Orphaned</span></div>
+                      <div style="font-size:10.5px; color:var(--text-tertiary);">com.example.oldapp.updater.plist — app no longer installed</div>
+                    </div>
+                    <span style="font-size:11px; color:var(--amber); font-weight:600;">Move to Trash</span>
+                  </div>
+                  <div style="height:1px; background:rgba(255,255,255,0.07);"></div>
+                  <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; padding:4px 4px;">
+                    <div>
+                      <div style="font-size:12.5px; font-weight:600;">Spotify Helper <span style="font-size:10px; color:var(--text-secondary); background:rgba(255,255,255,0.06); padding:1.5px 7px; border-radius:99px; margin-left:5px;">Runs at Login</span></div>
+                      <div style="font-size:10.5px; color:var(--text-tertiary);">com.spotify.client.startuphelper</div>
+                    </div>
+                    <button class="sim-switch" id="startup-switch-1" type="button" aria-label="Toggle Spotify Helper"></button>
+                  </div>
+                  <div style="height:1px; background:rgba(255,255,255,0.07);"></div>
+                  <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; padding:4px 4px;">
+                    <div>
+                      <div style="font-size:12.5px; font-weight:600;">Raycast Launcher</div>
+                      <div style="font-size:10.5px; color:var(--text-tertiary);">com.raycast.macos.launcher</div>
+                    </div>
+                    <button class="sim-switch" id="startup-switch-2" type="button" aria-label="Toggle Raycast Launcher"></button>
                   </div>
                 </div>
               </div>
@@ -1223,7 +1181,7 @@
       </div>
     </section>
 
-    <!-- FAQ Section (Concise 3-Question Essentials) -->
+    <!-- Tight 3-Question FAQ -->
     <section id="faq" class="reveal">
       <div class="sec-head">
         <span class="sec-kicker">FAQ</span>
@@ -1287,7 +1245,7 @@
   </main>
 
   <script>
-    // 1. Subtle Enticing Hero Ambient Particles + Cursor Spotlight
+    // 1. Subtle Ambient Hero Constellation + Cursor Spotlight
     (function initHeroAmbient() {
       const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       const shell = document.getElementById('hero-shell');
@@ -1306,65 +1264,48 @@
         }
       });
       shell.addEventListener('mouseleave', () => { mouse.x = -999; mouse.y = -999; });
-
       if (reduced) return;
 
       const ctx = canvas.getContext('2d');
       let w = 0, h = 0, visible = true;
       const pts = Array.from({ length: 28 }, (_, i) => ({
-        x: Math.random(),
-        y: Math.random(),
+        x: Math.random(), y: Math.random(),
         vx: (Math.random() - 0.5) * 0.00022,
         vy: -(0.00012 + Math.random() * 0.00022),
-        r: 1.2 + (i % 3) * 0.75,
-        mint: i % 3 !== 0
+        r: 1.2 + (i % 3) * 0.75, mint: i % 3 !== 0
       }));
 
       function resize() {
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        w = shell.clientWidth;
-        h = shell.clientHeight;
-        canvas.width = w * dpr;
-        canvas.height = h * dpr;
+        w = shell.clientWidth; h = shell.clientHeight;
+        canvas.width = w * dpr; canvas.height = h * dpr;
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       }
       resize();
       window.addEventListener('resize', resize);
-
-      new IntersectionObserver((entries) => {
-        visible = entries[0]?.isIntersecting ?? true;
-      }).observe(shell);
+      new IntersectionObserver((entries) => { visible = entries[0]?.isIntersecting ?? true; }).observe(shell);
 
       function tick() {
         if (visible && w > 0 && h > 0) {
           ctx.clearRect(0, 0, w, h);
           for (let i = 0; i < pts.length; i++) {
             const p = pts[i];
-            p.x += p.vx;
-            p.y += p.vy;
+            p.x += p.vx; p.y += p.vy;
             if (p.y < -0.04) { p.y = 1.04; p.x = Math.random(); }
             if (p.x < -0.04) p.x = 1.04;
             if (p.x > 1.04) p.x = -0.04;
-
-            const px = p.x * w;
-            const py = p.y * h;
+            const px = p.x * w, py = p.y * h;
             const dist = Math.hypot(px - mouse.x, py - mouse.y);
             const boost = dist < 170 ? (1 - dist / 170) * 0.45 : 0;
-
             ctx.beginPath();
             ctx.arc(px, py, p.r + boost * 1.4, 0, Math.PI * 2);
-            ctx.fillStyle = p.mint
-              ? `rgba(61, 219, 184, ${0.18 + boost})`
-              : `rgba(51, 173, 235, ${0.15 + boost})`;
+            ctx.fillStyle = p.mint ? `rgba(61, 219, 184, ${0.18 + boost})` : `rgba(51, 173, 235, ${0.15 + boost})`;
             ctx.fill();
-
             if (dist < 150) {
               ctx.beginPath();
-              ctx.moveTo(px, py);
-              ctx.lineTo(mouse.x, mouse.y);
+              ctx.moveTo(px, py); ctx.lineTo(mouse.x, mouse.y);
               ctx.strokeStyle = `rgba(61, 219, 184, ${(1 - dist / 150) * 0.14})`;
-              ctx.lineWidth = 1;
-              ctx.stroke();
+              ctx.lineWidth = 1; ctx.stroke();
             }
           }
         }
@@ -1373,7 +1314,7 @@
       requestAnimationFrame(tick);
     })();
 
-    // 2. Cursor-Tracking Glow Border/Surface on Cards
+    // 2. Cursor-Tracking Glow on Cards
     document.querySelectorAll('.glow-card').forEach(card => {
       card.addEventListener('mousemove', (e) => {
         const rect = card.getBoundingClientRect();
@@ -1382,54 +1323,246 @@
       });
     });
 
-    // 3. Scroll-Reveal Sections
+    // 3. Scroll Reveal
     const revealObs = new IntersectionObserver((entries) => {
       entries.forEach(entry => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add('visible');
-          revealObs.unobserve(entry.target);
-        }
+        if (entry.isIntersecting) { entry.target.classList.add('visible'); revealObs.unobserve(entry.target); }
       });
     }, { threshold: 0.12 });
     document.querySelectorAll('.reveal').forEach(el => revealObs.observe(el));
 
-    // 4. Copy Homebrew Command Buttons
+    // 4. Copy Homebrew Buttons
     document.querySelectorAll('.copy-btn').forEach(btn => {
       btn.addEventListener('click', async () => {
         const text = btn.getAttribute('data-copy') || '';
         try {
           await navigator.clipboard.writeText(text);
           const prev = btn.textContent;
-          btn.textContent = '✓ Copied';
-          btn.classList.add('copied');
+          btn.textContent = '✓ Copied'; btn.classList.add('copied');
           setTimeout(() => { btn.textContent = prev; btn.classList.remove('copied'); }, 1800);
         } catch (_) {}
       });
     });
 
-    // 5. Synchronized Feature-by-Feature Scroll + Click Showcase
+    // 5. Auto-Choreographed Tour Engine (Gliding Virtual Cursor + Real Animations!)
     const stepBtns = document.querySelectorAll('.story-step[data-step]');
     const panes = document.querySelectorAll('.tab-pane[data-pane]');
     const winTitleEl = document.getElementById('win-active-title');
+    const appWin = document.getElementById('app-window');
+    const vCursor = document.getElementById('tour-cursor');
+    const vRipple = document.getElementById('tour-ripple');
+    const demoHud = document.getElementById('demo-hud');
+    const demoHudText = document.getElementById('demo-hud-text');
+
     const titleMap = {
       quickscan: 'Brimless — Quick Scan',
-      memory: 'Brimless — Memory & Menu Bar',
+      memory: 'Brimless — Memory & Battery',
       apps: 'Brimless — Clean App Uninstaller',
       updater: 'Brimless — Software Updater',
-      junk: 'Brimless — Safe System Junk'
+      junk: 'Brimless — Safe Junk & Ghost Files',
+      startup: 'Brimless — Startup Items'
     };
+
+    let tourTimers = [];
+    let userControlling = false;
+    let activeFeatureName = 'quickscan';
     let manualLockUntil = 0;
 
+    function clearTourTimers() {
+      tourTimers.forEach(t => clearTimeout(t));
+      tourTimers = [];
+      vCursor.classList.remove('visible', 'clicking');
+      document.querySelectorAll('.sim-hover').forEach(el => el.classList.remove('sim-hover'));
+      demoHud.classList.remove('show');
+    }
+
+    function schedule(ms, fn) {
+      const id = setTimeout(fn, ms);
+      tourTimers.push(id);
+      return id;
+    }
+
+    function showHud(text, duration = 2200) {
+      demoHudText.textContent = text;
+      demoHud.classList.add('show');
+      schedule(duration, () => demoHud.classList.remove('show'));
+    }
+
+    function moveCursorTo(targetEl) {
+      if (!targetEl || !appWin || userControlling) return;
+      const wRect = appWin.getBoundingClientRect();
+      const tRect = targetEl.getBoundingClientRect();
+      if (tRect.width === 0 || tRect.height === 0) return;
+      const x = tRect.left - wRect.left + tRect.width * 0.52;
+      const y = tRect.top - wRect.top + tRect.height * 0.52;
+      vCursor.style.left = x + 'px';
+      vCursor.style.top = y + 'px';
+      vCursor.classList.add('visible');
+    }
+
+    function clickCursorAt(targetEl, callback) {
+      if (!targetEl || userControlling) return;
+      moveCursorTo(targetEl);
+      targetEl.classList.add('sim-hover');
+      schedule(560, () => {
+        if (userControlling) return;
+        vCursor.classList.add('clicking');
+        const wRect = appWin.getBoundingClientRect();
+        const tRect = targetEl.getBoundingClientRect();
+        vRipple.style.left = (tRect.left - wRect.left + tRect.width * 0.52) + 'px';
+        vRipple.style.top = (tRect.top - wRect.top + tRect.height * 0.52) + 'px';
+        vRipple.classList.remove('pop');
+        void vRipple.offsetWidth;
+        vRipple.classList.add('pop');
+        schedule(150, () => {
+          vCursor.classList.remove('clicking');
+          targetEl.classList.remove('sim-hover');
+          if (callback) callback();
+        });
+      });
+    }
+
+    // Pause automated virtual cursor if visitor moves mouse directly over the app window
+    appWin.addEventListener('mouseenter', () => {
+      userControlling = true;
+      vCursor.classList.remove('visible');
+      document.querySelectorAll('.sim-hover').forEach(el => el.classList.remove('sim-hover'));
+    });
+    appWin.addEventListener('mouseleave', () => { userControlling = false; });
+
+    // Feature actions (shared by both choreography and manual user clicks)
+    function runQuickScanAnimation() {
+      const btn = document.getElementById('demo-rescan');
+      const headline = document.getElementById('qs-headline');
+      btn.textContent = 'Scanning…';
+      headline.textContent = 'Scanning Your Mac…';
+      const rows = ['qs-r1', 'qs-r2', 'qs-r3', 'qs-r4'];
+      rows.forEach((rid, idx) => {
+        schedule(idx * 340, () => {
+          rows.forEach(r => document.getElementById(r)?.classList.remove('scanning-now'));
+          document.getElementById(rid)?.classList.add('scanning-now');
+        });
+      });
+      schedule(rows.length * 340 + 260, () => {
+        rows.forEach(r => document.getElementById(r)?.classList.remove('scanning-now'));
+        btn.textContent = 'Scan Again';
+        headline.textContent = 'Quick Scan Complete';
+        showHud('Scan Complete · 2.42 GB ready to clean', 2000);
+      });
+    }
+
+    let currentPct = 68;
+    function updateRamUI(pct, cachedText) {
+      currentPct = Math.max(36, Math.min(92, pct));
+      const usedGb = (16 * currentPct / 100).toFixed(2);
+      const freeGb = (16 - parseFloat(usedGb)).toFixed(2);
+      const circ = 289.03;
+      document.getElementById('ring-arc').style.strokeDashoffset = (circ * (1 - currentPct / 100)).toFixed(1);
+      document.getElementById('ring-pct').textContent = currentPct + '%';
+      document.getElementById('ring-used').textContent = usedGb + ' GB used';
+      if (cachedText) document.getElementById('tile-cached').textContent = cachedText;
+      document.getElementById('qs-mem-val').textContent = currentPct + '%';
+      document.getElementById('mb-trigger-val').textContent = currentPct + '%';
+      document.getElementById('mb-pct-label').textContent = currentPct + '% RAM';
+      document.getElementById('mb-bar-fill').style.width = currentPct + '%';
+      document.getElementById('mb-used-label').textContent = usedGb + ' GB used';
+      document.getElementById('mb-free-label').textContent = freeGb + ' GB free';
+    }
+
+    function recalcGroup(group) {
+      let sum = 0;
+      document.querySelectorAll(`.check-row[data-group="${group}"]`).forEach(r => {
+        if (!r.classList.contains('unchecked')) sum += parseFloat(r.dataset.mb || '0');
+      });
+      const label = sum >= 1000 ? (sum / 1000).toFixed(2) + ' GB selected' : sum.toFixed(1) + ' MB selected';
+      if (group === 'apps') document.getElementById('apps-total-size').textContent = label;
+      if (group === 'junk') document.getElementById('junk-total-size').textContent = label;
+    }
+
+    function playChoreography(name) {
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      clearTourTimers();
+
+      if (name === 'quickscan') {
+        document.getElementById('demo-rescan').textContent = 'Run Quick Scan';
+        document.getElementById('qs-headline').textContent = 'Ready to Check Your Mac';
+        schedule(350, () => clickCursorAt(document.getElementById('demo-rescan'), runQuickScanAnimation));
+      } else if (name === 'memory') {
+        updateRamUI(68, '3.42 GB');
+        const chromeRow = document.getElementById('app-row-chrome');
+        const flushBtn = document.getElementById('demo-flush');
+        schedule(320, () => {
+          if (chromeRow && !userControlling) {
+            moveCursorTo(chromeRow);
+            chromeRow.classList.add('sim-hover');
+          }
+        });
+        schedule(1450, () => {
+          if (chromeRow) chromeRow.classList.remove('sim-hover');
+          clickCursorAt(flushBtn, () => {
+            updateRamUI(54, '1.18 GB');
+            showHud('Memory Flushed · Cleared 2.24 GB', 2200);
+          });
+        });
+      } else if (name === 'apps') {
+        const target = document.getElementById('app-check-target');
+        if (target) { target.classList.add('unchecked'); recalcGroup('apps'); }
+        schedule(400, () => clickCursorAt(target, () => {
+          target.classList.remove('unchecked');
+          recalcGroup('apps');
+          showHud('All 4 leftover items selected · Moves to Trash', 2000);
+        }));
+      } else if (name === 'updater') {
+        const extra = document.getElementById('extra-changelog');
+        const btn = document.getElementById('toggle-log-btn');
+        extra.style.display = 'none';
+        btn.textContent = 'Show full changelog';
+        schedule(420, () => clickCursorAt(btn, () => {
+          extra.style.display = 'block';
+          btn.textContent = 'Hide full changelog';
+        }));
+      } else if (name === 'junk') {
+        const ghost = document.getElementById('junk-ghost-row');
+        if (ghost) { ghost.classList.add('unchecked'); recalcGroup('junk'); }
+        schedule(420, () => clickCursorAt(ghost, () => {
+          ghost.classList.remove('unchecked');
+          recalcGroup('junk');
+          showHud('Included 312 MB of Orphaned App Leftovers', 2000);
+        }));
+      } else if (name === 'startup') {
+        const sw = document.getElementById('startup-switch-1');
+        if (sw) sw.classList.remove('off');
+        schedule(420, () => clickCursorAt(sw, () => {
+          sw.classList.add('off');
+          showHud('Paused Spotify Helper at login', 2000);
+        }));
+      }
+    }
+
     function activateFeature(name, isManual = false) {
-      if (isManual) manualLockUntil = Date.now() + 900;
+      if (isManual) manualLockUntil = Date.now() + 1000;
+      const changed = activeFeatureName !== name;
+      activeFeatureName = name;
       stepBtns.forEach(s => s.classList.toggle('active', s.dataset.step === name));
       panes.forEach(p => p.classList.toggle('active', p.dataset.pane === name));
       if (winTitleEl && titleMap[name]) winTitleEl.textContent = titleMap[name];
+      if (changed || isManual) {
+        playChoreography(name);
+      }
     }
 
     stepBtns.forEach(btn => btn.addEventListener('click', () => activateFeature(btn.dataset.step, true)));
 
-    // Auto-advance the sticky window as you scroll past each feature card on desktop
+    // Trigger Quick Scan choreography the first time the Tour scrolls into view
+    let tourStartedOnce = false;
+    new IntersectionObserver((entries) => {
+      if (entries[0]?.isIntersecting && !tourStartedOnce) {
+        tourStartedOnce = true;
+        playChoreography('quickscan');
+      }
+    }, { threshold: 0.25 }).observe(document.getElementById('tour'));
+
+    // Auto-advance and play each feature's animation as visitor scrolls past it
     const stepObs = new IntersectionObserver((entries) => {
       if (Date.now() < manualLockUntil || window.innerWidth <= 920) return;
       entries.forEach(entry => {
@@ -1440,7 +1573,19 @@
     }, { rootMargin: '-34% 0px -46% 0px', threshold: 0.1 });
     stepBtns.forEach(s => stepObs.observe(s));
 
-    // 6. Interactive Menu Bar Popover
+    // Manual clicks still work seamlessly too!
+    document.getElementById('demo-rescan').addEventListener('click', runQuickScanAnimation);
+    let manualFlushed = false;
+    document.getElementById('demo-flush').addEventListener('click', () => {
+      manualFlushed = !manualFlushed;
+      updateRamUI(manualFlushed ? 54 : 68, manualFlushed ? '1.18 GB' : '3.42 GB');
+      if (manualFlushed) showHud('Memory Flushed · Cleared 2.24 GB', 2000);
+    });
+    document.getElementById('mb-flush-btn').addEventListener('click', () => {
+      manualFlushed = !manualFlushed;
+      updateRamUI(manualFlushed ? 54 : 68, manualFlushed ? '1.18 GB' : '3.42 GB');
+    });
+
     const mbToggle = document.getElementById('mb-toggle');
     const mbPopover = document.getElementById('mb-popover');
     mbToggle.addEventListener('click', (e) => {
@@ -1459,45 +1604,15 @@
       activateFeature('quickscan', true);
     });
 
-    // 7. Interactive Memory Flush + Live Morph Quit in Active Applications
-    let currentPct = 68;
-    function updateRamUI(pct, cachedText) {
-      currentPct = Math.max(32, Math.min(92, pct));
-      const usedGb = (16 * currentPct / 100).toFixed(2);
-      const freeGb = (16 - parseFloat(usedGb)).toFixed(2);
-      const circ = 301.59;
-      document.getElementById('ring-arc').style.strokeDashoffset = (circ * (1 - currentPct / 100)).toFixed(1);
-      document.getElementById('ring-pct').textContent = currentPct + '%';
-      document.getElementById('ring-used').textContent = usedGb + ' GB used';
-      if (cachedText) document.getElementById('tile-cached').textContent = cachedText;
-      document.getElementById('qs-mem-val').textContent = currentPct + '%';
-      document.getElementById('mb-trigger-val').textContent = currentPct + '%';
-      document.getElementById('mb-pct-label').textContent = currentPct + '% RAM';
-      document.getElementById('mb-bar-fill').style.width = currentPct + '%';
-      document.getElementById('mb-used-label').textContent = usedGb + ' GB used';
-      document.getElementById('mb-free-label').textContent = freeGb + ' GB free';
-    }
-
-    let flushed = false;
-    function runFlushDemo() {
-      flushed = !flushed;
-      updateRamUI(flushed ? Math.max(42, currentPct - 14) : 68, flushed ? '1.18 GB' : '3.42 GB');
-    }
-    document.getElementById('demo-flush').addEventListener('click', runFlushDemo);
-    document.getElementById('mb-flush-btn').addEventListener('click', runFlushDemo);
-
-    // Interactive Morph Quit on Active Applications rows
     document.querySelectorAll('.active-app-row .quit-pill').forEach(btn => {
       btn.addEventListener('click', () => {
         const row = btn.closest('.active-app-row');
         if (!row) return;
         const mb = parseFloat(row.dataset.mb || '400');
-        const dropPct = Math.max(3, Math.round((mb / (16 * 1024)) * 100));
         row.classList.add('quitting');
         setTimeout(() => {
           row.remove();
-          updateRamUI(currentPct - dropPct);
-          // Re-normalize remaining progress bars proportionally to the new top app
+          updateRamUI(currentPct - Math.max(4, Math.round((mb / (16 * 1024)) * 100)));
           const rows = Array.from(document.querySelectorAll('#active-apps-list .active-app-row'));
           const maxMb = rows.reduce((m, r) => Math.max(m, parseFloat(r.dataset.mb || '1')), 1);
           rows.forEach(r => {
@@ -1508,30 +1623,6 @@
       });
     });
 
-    // 8. Interactive Quick Scan Demo
-    document.getElementById('demo-rescan').addEventListener('click', (e) => {
-      const btn = e.currentTarget;
-      const headline = document.getElementById('qs-headline');
-      btn.textContent = 'Scanning…';
-      headline.textContent = 'Scanning Memory, Caches, Updates & Apps…';
-      setTimeout(() => {
-        btn.textContent = 'Run Quick Scan';
-        headline.textContent = 'Quick Scan Complete';
-      }, 850);
-    });
-
-    // 9. Interactive Checkboxes (Applications & System Junk) + Changelog Toggle
-    function recalcGroup(group) {
-      let sum = 0;
-      document.querySelectorAll(`.check-row[data-group="${group}"]`).forEach(r => {
-        if (!r.classList.contains('unchecked')) sum += parseFloat(r.dataset.mb || '0');
-      });
-      const label = sum >= 1000 ? (sum / 1000).toFixed(2) + ' GB selected' : sum.toFixed(1) + ' MB selected';
-      if (group === 'apps') document.getElementById('apps-total-size').textContent = label;
-      if (group === 'junk') {
-        document.getElementById('junk-total-size').textContent = label;
-      }
-    }
     document.querySelectorAll('.check-row').forEach(row => {
       row.addEventListener('click', () => {
         row.classList.toggle('unchecked');
@@ -1546,7 +1637,11 @@
       e.currentTarget.textContent = showing ? 'Show full changelog' : 'Hide full changelog';
     });
 
-    // 10. Animated FAQ Accordion
+    document.querySelectorAll('.sim-switch').forEach(sw => {
+      sw.addEventListener('click', () => sw.classList.toggle('off'));
+    });
+
+    // Animated FAQ Accordion
     document.querySelectorAll('.faq-item .faq-q').forEach(btn => {
       btn.addEventListener('click', () => {
         const item = btn.closest('.faq-item');
@@ -1562,7 +1657,6 @@
       });
     });
 
-    // Local time in mini menu bar
     try {
       document.getElementById('mb-clock').textContent = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
     } catch (_) {}

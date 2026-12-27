@@ -38,6 +38,7 @@ public struct BrimlessApp: App {
     @ViewState private var appScanner = AppScannerService()
     @ViewState private var softwareUpdater = SoftwareUpdaterService()
     @ViewState private var junkCleaner = JunkCleanerService()
+    @ViewState private var bigFilesService = BigFilesService()
     @ViewState private var updateService = UpdateService()
     @ViewState private var actionHUD = ActionHUDService()
     @ViewState private var holidayController = HolidayController()
@@ -54,6 +55,7 @@ public struct BrimlessApp: App {
                 appScanner: appScanner,
                 softwareUpdater: softwareUpdater,
                 junkCleaner: junkCleaner,
+                bigFilesService: bigFilesService,
                 updateService: updateService,
                 actionHUD: actionHUD
             )

@@ -7,11 +7,12 @@ enum SidebarDestination: String, CaseIterable, Identifiable {
     case applications = "Applications"
     case softwareUpdater = "Software Updater"
     case junk = "System Junk"
+    case bigFiles = "Big Files"
     case startup = "Startup Items"
     case settings = "Settings"
 
     static var mainNavItems: [SidebarDestination] {
-        [.quickScan, .memory, .applications, .softwareUpdater, .junk, .startup]
+        [.quickScan, .memory, .applications, .softwareUpdater, .junk, .bigFiles, .startup]
     }
 
     var id: String { rawValue }
@@ -23,6 +24,7 @@ enum SidebarDestination: String, CaseIterable, Identifiable {
         case .applications: return "square.grid.2x2"
         case .softwareUpdater: return "arrow.down.app"
         case .junk: return "sparkles"
+        case .bigFiles: return "doc.text.magnifyingglass"
         case .startup: return "bolt.circle"
         case .settings: return "gearshape.fill"
         }
@@ -320,6 +322,7 @@ struct ContentView: View {
     let appScanner: AppScannerService
     let softwareUpdater: SoftwareUpdaterService
     let junkCleaner: JunkCleanerService
+    let bigFilesService: BigFilesService
     @Bindable var updateService: UpdateService
     let actionHUD: ActionHUDService
 
@@ -870,6 +873,14 @@ struct ContentView: View {
                     background: BrimTheme.mint.opacity(isSelected ? 0.30 : 0.18)
                 )
             }
+        case .bigFiles:
+            if bigFilesService.totalFoundBytes > 0 {
+                miniCornerPill(
+                    text: ByteFormat.compactShort(bigFilesService.totalFoundBytes),
+                    foreground: isSelected ? BrimTheme.ice : BrimTheme.accentText,
+                    background: BrimTheme.mint.opacity(isSelected ? 0.30 : 0.18)
+                )
+            }
         case .startup:
             if startupService.enabledCount > 0 || startupService.orphanedCount > 0 {
                 let count = startupService.enabledCount > 0 ? startupService.enabledCount : startupService.orphanedCount
@@ -944,6 +955,13 @@ struct ContentView: View {
                     .foregroundStyle(isSelected ? BrimTheme.accentText : .secondary)
                     .monospacedDigit()
             }
+        case .bigFiles:
+            if bigFilesService.totalFoundBytes > 0 {
+                Text(ByteFormat.string(bigFilesService.totalFoundBytes))
+                    .font(.system(size: 10.5, weight: .medium))
+                    .foregroundStyle(isSelected ? BrimTheme.accentText : .secondary)
+                    .monospacedDigit()
+            }
         case .startup:
             if startupService.orphanedCount > 0 {
                 Text("\(startupService.enabledCount)")
@@ -993,6 +1011,8 @@ struct ContentView: View {
             SoftwareUpdaterView(updater: softwareUpdater, appScanner: appScanner, actionHUD: actionHUD)
         case .junk:
             JunkCleanerView(cleaner: junkCleaner, actionHUD: actionHUD)
+        case .bigFiles:
+            BigFilesView(service: bigFilesService, actionHUD: actionHUD)
         case .startup:
             StartupView(startupService: startupService, actionHUD: actionHUD)
         case .settings:

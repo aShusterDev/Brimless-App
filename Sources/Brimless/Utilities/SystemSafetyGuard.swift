@@ -209,6 +209,133 @@ enum SystemSafetyGuard {
         return true
     }
 
+    /// Explicit allowlist of personal folders that a user may opt into scanning in Big Files.
+    /// These folders are NEVER allowed by `isSafeToTrash` or Quick Scan — only by the narrow
+    /// `isSafeUserSelectedPersonalFile` guard after explicit user selection.
+    private static let allowedPersonalRelativeDirs: [String] = [
+        "Downloads",
+        "Documents",
+        "Desktop"
+    ]
+
+    /// Explicit allowlist of user Library subdirectories scanned by Big Files by default
+    /// (zero macOS folder-permission prompts). Nested files inside non-protected third-party
+    /// children of these directories may be moved to Trash when explicitly selected.
+    private static let allowedBigFileLibraryRelativeDirs: [String] = [
+        "Library/Caches",
+        "Library/Logs",
+        "Library/Developer/Xcode/DerivedData"
+    ]
+
+    /// Returns `true` only if `url` is a user-selected file or non-hidden folder strictly inside
+    /// `~/Downloads`, `~/Documents`, or `~/Desktop` (never the folder itself, never a hidden
+    /// dotfile/dot-folder, never an `.app` bundle, never a symlink escaping outside those 3 roots).
+    ///
+    /// Note: `isSafeToTrash` intentionally continues to return `false` for all personal folders so
+    /// Quick Scan and automated junk cleanups can never touch personal user files.
+    static func isSafeUserSelectedPersonalFile(
+        _ url: URL,
+        homePath rawHomePath: String = SystemSafetyGuard.defaultHomePath
+    ) -> Bool {
+        let homePath = normalizedHomePath(rawHomePath)
+        let allowedRoots = allowedPersonalRelativeDirs.map { "\(homePath)/\($0)" }
+        return isSafeNestedUserSelectedItem(
+            url,
+            homePath: homePath,
+            allowedRoots: allowedRoots,
+            enforceProtectedTopLevelChild: false
+        )
+    }
+
+    /// Returns `true` only if `url` is a user-selected file strictly inside one of the default
+    /// Big Files Library roots (`~/Library/Caches`, `~/Library/Logs`,
+    /// `~/Library/Developer/Xcode/DerivedData`), whose top-level child under that root is not a
+    /// protected Apple, macOS, or Brimless directory, and whose resolved path does not escape.
+    static func isSafeUserSelectedBigLibraryFile(
+        _ url: URL,
+        homePath rawHomePath: String = SystemSafetyGuard.defaultHomePath
+    ) -> Bool {
+        let homePath = normalizedHomePath(rawHomePath)
+        let allowedRoots = allowedBigFileLibraryRelativeDirs.map { "\(homePath)/\($0)" }
+        return isSafeNestedUserSelectedItem(
+            url,
+            homePath: homePath,
+            allowedRoots: allowedRoots,
+            enforceProtectedTopLevelChild: true
+        )
+    }
+
+    private static func isSafeNestedUserSelectedItem(
+        _ url: URL,
+        homePath: String,
+        allowedRoots: [String],
+        enforceProtectedTopLevelChild: Bool
+    ) -> Bool {
+        let stdURL = url.standardizedFileURL
+        let stdPath = stdURL.path
+        let resolvedPath = resolvedTargetPath(for: stdURL)
+        let resolvedURL = URL(fileURLWithPath: resolvedPath).standardizedFileURL
+
+        // Hard deny any system path, home root, or allowed root folder itself
+        if isSystemProtectedPath(stdPath, homePath: homePath) || isSystemProtectedPath(resolvedPath, homePath: homePath) {
+            return false
+        }
+        if allowedRoots.contains(stdPath) || allowedRoots.contains(resolvedPath) {
+            return false
+        }
+
+        // Applications belong in the dedicated Applications uninstaller, never Big Files
+        if stdURL.pathExtension.lowercased() == "app" || resolvedURL.pathExtension.lowercased() == "app" {
+            return false
+        }
+
+        // Must be strictly inside one of the allowed roots BOTH lexically and after symlink resolution
+        guard let matchedStdRoot = allowedRoots.first(where: { stdPath.hasPrefix($0 + "/") }),
+              let matchedResolvedRoot = allowedRoots.first(where: { resolvedPath.hasPrefix($0 + "/") }) else {
+            return false
+        }
+
+        // Verify every intermediate path component from the root down to the target:
+        // - block hidden dotfiles / dot-folders (.git, .DS_Store, .env, .Trash, etc.)
+        // - block any intermediate symlink whose target escapes outside the allowed roots
+        let relativePath = String(stdPath.dropFirst(matchedStdRoot.count + 1))
+        let components = relativePath.split(separator: "/").map(String.init)
+        guard !components.isEmpty else { return false }
+
+        var walkingPath = matchedStdRoot
+        for (index, component) in components.enumerated() {
+            if component.isEmpty || component == "." || component == ".." || component.hasPrefix(".") {
+                return false
+            }
+            if index == 0 && enforceProtectedTopLevelChild && isProtectedItemName(component.lowercased()) {
+                return false
+            }
+            walkingPath += "/\(component)"
+            let stepURL = URL(fileURLWithPath: walkingPath)
+            let stepResolved = resolvedTargetPath(for: stepURL)
+            if isSystemProtectedPath(stepResolved, homePath: homePath) {
+                return false
+            }
+            if !allowedRoots.contains(where: { stepResolved.hasPrefix($0 + "/") }) {
+                return false
+            }
+        }
+
+        // Also enforce protected top-level child name on the resolved path (catches symlinks
+        // inside an allowed root pointing at an Apple-owned sibling cache directory).
+        if enforceProtectedTopLevelChild {
+            let resolvedRel = String(resolvedPath.dropFirst(matchedResolvedRoot.count + 1))
+            let resolvedComponents = resolvedRel.split(separator: "/").map(String.init)
+            guard let firstResolved = resolvedComponents.first,
+                  !firstResolved.hasPrefix("."),
+                  !isProtectedItemName(firstResolved.lowercased()) else {
+                return false
+            }
+        }
+
+        return true
+    }
+
     /// Returns `true` only for direct children inside `~/.Trash` (the ONLY location where
     /// Brimless ever calls permanent removal instead of moving to Trash).
     static func isSafeToPermanentlyEmptyFromTrash(

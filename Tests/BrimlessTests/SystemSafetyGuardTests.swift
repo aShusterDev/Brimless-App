@@ -331,4 +331,114 @@ struct SystemSafetyGuardTests {
         )
         #expect(!SystemSafetyGuard.isSafeToPermanentlyEmptyFromTrash(systemTrashLink, homePath: home))
     }
+
+    // MARK: - Narrow Big Files Personal & Library Guards
+
+    @Test("isSafeUserSelectedPersonalFile allows only non-hidden files inside Downloads/Documents/Desktop while isSafeToTrash still blocks them")
+    func bigFilesPersonalFileGuard() throws {
+        let fakeHome = try makeFakeHome()
+        let outsideDir = URL(fileURLWithPath: "/tmp", isDirectory: true)
+            .appendingPathComponent("brimless-outside-personal-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: outsideDir, withIntermediateDirectories: true)
+        defer {
+            try? FileManager.default.removeItem(at: fakeHome)
+            try? FileManager.default.removeItem(at: outsideDir)
+        }
+        let home = fakeHome.path
+
+        for folder in ["Downloads", "Documents", "Desktop"] {
+            let root = fakeHome.appendingPathComponent(folder, isDirectory: true)
+            let nestedDir = root.appendingPathComponent("Projects/Media", isDirectory: true)
+            try FileManager.default.createDirectory(at: nestedDir, withIntermediateDirectories: true)
+
+            let normalFile = nestedDir.appendingPathComponent("video-export.mov")
+            FileManager.default.createFile(atPath: normalFile.path, contents: Data("abc".utf8))
+
+            // Allowed ONLY by the narrow user-selected personal guard
+            #expect(SystemSafetyGuard.isSafeUserSelectedPersonalFile(normalFile, homePath: home))
+            // Core isSafeToTrash MUST remain false for personal folders (protects Quick Scan & Junk Cleaner)
+            #expect(!SystemSafetyGuard.isSafeToTrash(normalFile, homePath: home))
+
+            // The personal folder root itself is always blocked
+            #expect(!SystemSafetyGuard.isSafeUserSelectedPersonalFile(root, homePath: home))
+
+            // Hidden dotfiles & dot-directories are blocked
+            let dotFile = root.appendingPathComponent(".DS_Store")
+            FileManager.default.createFile(atPath: dotFile.path, contents: Data("x".utf8))
+            #expect(!SystemSafetyGuard.isSafeUserSelectedPersonalFile(dotFile, homePath: home))
+
+            let gitBlob = root.appendingPathComponent(".git/objects/pack.idx")
+            try FileManager.default.createDirectory(at: gitBlob.deletingLastPathComponent(), withIntermediateDirectories: true)
+            FileManager.default.createFile(atPath: gitBlob.path, contents: Data("x".utf8))
+            #expect(!SystemSafetyGuard.isSafeUserSelectedPersonalFile(gitBlob, homePath: home))
+
+            // .app bundles inside personal folders are blocked (belong in Applications uninstaller)
+            let appInPersonal = root.appendingPathComponent("Installer.app")
+            try writeAppBundle(at: appInPersonal, bundleIdentifier: "com.acme.installer")
+            #expect(!SystemSafetyGuard.isSafeUserSelectedPersonalFile(appInPersonal, homePath: home))
+        }
+
+        // Other personal/system folders outside Downloads/Documents/Desktop are blocked
+        let sshKey = fakeHome.appendingPathComponent(".ssh/id_ed25519")
+        let picturesFile = fakeHome.appendingPathComponent("Pictures/vacation.jpg")
+        let libraryKeychain = fakeHome.appendingPathComponent("Library/Keychains/login.keychain-db")
+        let systemFile = URL(fileURLWithPath: "/System/Library/CoreServices/SystemVersion.plist")
+        #expect(!SystemSafetyGuard.isSafeUserSelectedPersonalFile(sshKey, homePath: home))
+        #expect(!SystemSafetyGuard.isSafeUserSelectedPersonalFile(picturesFile, homePath: home))
+        #expect(!SystemSafetyGuard.isSafeUserSelectedPersonalFile(libraryKeychain, homePath: home))
+        #expect(!SystemSafetyGuard.isSafeUserSelectedPersonalFile(systemFile, homePath: home))
+
+        // Symlink inside Downloads escaping outside personal folders (both file symlink and parent dir symlink)
+        let downloads = fakeHome.appendingPathComponent("Downloads", isDirectory: true)
+        let outsideTarget = outsideDir.appendingPathComponent("secret.txt")
+        FileManager.default.createFile(atPath: outsideTarget.path, contents: Data("secret".utf8))
+
+        let fileEscape = downloads.appendingPathComponent("escape.bin")
+        try FileManager.default.createSymbolicLink(at: fileEscape, withDestinationURL: outsideTarget)
+        #expect(!SystemSafetyGuard.isSafeUserSelectedPersonalFile(fileEscape, homePath: home))
+
+        let dirEscape = downloads.appendingPathComponent("sneaky-dir")
+        try FileManager.default.createSymbolicLink(at: dirEscape, withDestinationURL: outsideDir)
+        #expect(!SystemSafetyGuard.isSafeUserSelectedPersonalFile(dirEscape.appendingPathComponent("secret.txt"), homePath: home))
+
+        let etcEscape = downloads.appendingPathComponent("etc-link")
+        try FileManager.default.createSymbolicLink(at: etcEscape, withDestinationURL: URL(fileURLWithPath: "/etc/hosts"))
+        #expect(!SystemSafetyGuard.isSafeUserSelectedPersonalFile(etcEscape, homePath: home))
+    }
+
+    @Test("isSafeUserSelectedBigLibraryFile allows nested third-party cache files while blocking Apple, Brimless, roots, and symlink escapes")
+    func bigFilesLibraryGuard() throws {
+        let fakeHome = try makeFakeHome()
+        defer { try? FileManager.default.removeItem(at: fakeHome) }
+        let home = fakeHome.path
+
+        let thirdPartyCacheFile = fakeHome.appendingPathComponent("Library/Caches/com.acme.video/render.bin")
+        try FileManager.default.createDirectory(at: thirdPartyCacheFile.deletingLastPathComponent(), withIntermediateDirectories: true)
+        FileManager.default.createFile(atPath: thirdPartyCacheFile.path, contents: Data("data".utf8))
+        #expect(SystemSafetyGuard.isSafeUserSelectedBigLibraryFile(thirdPartyCacheFile, homePath: home))
+
+        let derivedDataFile = fakeHome.appendingPathComponent("Library/Developer/Xcode/DerivedData/MyApp-abc/Build/huge.o")
+        try FileManager.default.createDirectory(at: derivedDataFile.deletingLastPathComponent(), withIntermediateDirectories: true)
+        FileManager.default.createFile(atPath: derivedDataFile.path, contents: Data("obj".utf8))
+        #expect(SystemSafetyGuard.isSafeUserSelectedBigLibraryFile(derivedDataFile, homePath: home))
+
+        // Protected Apple / Brimless / Safari / Keychains subtrees are hard-blocked
+        let safariCache = fakeHome.appendingPathComponent("Library/Caches/com.apple.Safari/fsCachedData/blob.bin")
+        let brimlessCache = fakeHome.appendingPathComponent("Library/Caches/com.brimless.mac/temp.bin")
+        let appSupportFile = fakeHome.appendingPathComponent("Library/Application Support/com.acme.app/database.sqlite")
+        let cachesRoot = fakeHome.appendingPathComponent("Library/Caches")
+        #expect(!SystemSafetyGuard.isSafeUserSelectedBigLibraryFile(safariCache, homePath: home))
+        #expect(!SystemSafetyGuard.isSafeUserSelectedBigLibraryFile(brimlessCache, homePath: home))
+        #expect(!SystemSafetyGuard.isSafeUserSelectedBigLibraryFile(appSupportFile, homePath: home))
+        #expect(!SystemSafetyGuard.isSafeUserSelectedBigLibraryFile(cachesRoot, homePath: home))
+
+        // Symlink inside third-party cache pointing to an Apple sibling cache is blocked
+        let appleSibling = fakeHome.appendingPathComponent("Library/Caches/com.apple.Safari", isDirectory: true)
+        try FileManager.default.createDirectory(at: appleSibling, withIntermediateDirectories: true)
+        let appleFile = appleSibling.appendingPathComponent("history.db")
+        FileManager.default.createFile(atPath: appleFile.path, contents: Data("apple".utf8))
+        let sneakyLink = fakeHome.appendingPathComponent("Library/Caches/com.acme.video/linked.db")
+        try FileManager.default.createSymbolicLink(at: sneakyLink, withDestinationURL: appleFile)
+        #expect(!SystemSafetyGuard.isSafeUserSelectedBigLibraryFile(sneakyLink, homePath: home))
+    }
 }

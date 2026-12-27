@@ -1,4 +1,4 @@
-name: Build & Release Brimless
+name: Build, Sign & Notarize Release
 
 on:
   push:
@@ -7,50 +7,170 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Release version (e.g. 1.1.0)'
+        description: 'Semantic version (e.g. 2.0.0)'
         required: true
-        default: '1.1.0'
+        default: '2.0.0'
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build-release:
     runs-on: macos-15
+    permissions:
+      contents: write
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Determine version
+      - name: Determine and validate SemVer + monotonic build number
         id: version
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            echo "ver=${{ github.event.inputs.version }}" >> "$GITHUB_OUTPUT"
-            echo "tag=v${{ github.event.inputs.version }}" >> "$GITHUB_OUTPUT"
+            VER="${{ github.event.inputs.version }}"
+            TAG="v${VER}"
           else
             TAG="${GITHUB_REF_NAME}"
-            echo "ver=${TAG#v}" >> "$GITHUB_OUTPUT"
-            echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+            VER="${TAG#v}"
           fi
+
+          if ! [[ "$VER" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "Error: Release version '$VER' must follow 3-part SemVer (e.g. 2.0.0)." >&2
+            exit 1
+          fi
+
+          # Monotonically increasing CFBundleVersion (never resets to 1; required by Sparkle)
+          BUILD_NUM=$((200 + GITHUB_RUN_NUMBER))
+
+          echo "ver=${VER}" >> "$GITHUB_OUTPUT"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "build=${BUILD_NUM}" >> "$GITHUB_OUTPUT"
+          echo "Preparing release ${TAG} (version ${VER}, build ${BUILD_NUM})"
 
       - name: Check if release assets already exist
         id: check_release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if gh release view "${{ steps.version.outputs.tag }}" --json assets -q '.assets[].name' 2>/dev/null | grep -q "Brimless-macOS.zip"; then
+          if gh release view "${{ steps.version.outputs.tag }}" --json assets -q '.assets[].name' 2>/dev/null | grep -q "checksums.txt"; then
             echo "exists=true" >> "$GITHUB_OUTPUT"
           else
             echo "exists=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Build Universal macOS App & DMG
+      - name: Validate signing & notarization secrets
+        if: steps.check_release.outputs.exists != 'true'
+        env:
+          DEVELOPER_ID_CERT_BASE64: ${{ secrets.DEVELOPER_ID_CERT_BASE64 }}
+          DEVELOPER_ID_CERT_PASSWORD: ${{ secrets.DEVELOPER_ID_CERT_PASSWORD }}
+          NOTARY_APPLE_ID: ${{ secrets.NOTARY_APPLE_ID }}
+          NOTARY_TEAM_ID: ${{ secrets.NOTARY_TEAM_ID }}
+          NOTARY_APP_PASSWORD: ${{ secrets.NOTARY_APP_PASSWORD }}
+          NOTARY_KEY_BASE64: ${{ secrets.NOTARY_KEY_BASE64 }}
+          NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
+          NOTARY_ISSUER_ID: ${{ secrets.NOTARY_ISSUER_ID }}
+        run: |
+          if [ -z "$DEVELOPER_ID_CERT_BASE64" ] || [ -z "$DEVELOPER_ID_CERT_PASSWORD" ]; then
+            echo "Error: DEVELOPER_ID_CERT_BASE64 and DEVELOPER_ID_CERT_PASSWORD secrets are required for release signing." >&2
+            exit 1
+          fi
+          HAS_APPLE_ID=false
+          HAS_API_KEY=false
+          if [ -n "$NOTARY_APPLE_ID" ] && [ -n "$NOTARY_TEAM_ID" ] && [ -n "$NOTARY_APP_PASSWORD" ]; then
+            HAS_APPLE_ID=true
+          fi
+          if [ -n "$NOTARY_KEY_BASE64" ] && [ -n "$NOTARY_KEY_ID" ] && [ -n "$NOTARY_ISSUER_ID" ]; then
+            HAS_API_KEY=true
+          fi
+          if [ "$HAS_APPLE_ID" = false ] && [ "$HAS_API_KEY" = false ]; then
+            echo "Error: Configure Apple notarization secrets (NOTARY_APPLE_ID + NOTARY_TEAM_ID + NOTARY_APP_PASSWORD, or NOTARY_KEY_BASE64 + NOTARY_KEY_ID + NOTARY_ISSUER_ID)." >&2
+            exit 1
+          fi
+
+      - name: Import Developer ID certificate into temporary keychain
+        if: steps.check_release.outputs.exists != 'true'
+        id: keychain
+        env:
+          DEVELOPER_ID_CERT_BASE64: ${{ secrets.DEVELOPER_ID_CERT_BASE64 }}
+          DEVELOPER_ID_CERT_PASSWORD: ${{ secrets.DEVELOPER_ID_CERT_PASSWORD }}
+        run: |
+          KEYCHAIN_PATH="$RUNNER_TEMP/brimless-signing.keychain-db"
+          CERT_PATH="$RUNNER_TEMP/developer-id.p12"
+          KEYCHAIN_PASSWORD="$(openssl rand -base64 32)"
+          echo "::add-mask::${KEYCHAIN_PASSWORD}"
+
+          printf '%s' "$DEVELOPER_ID_CERT_BASE64" | base64 --decode > "$CERT_PATH"
+          chmod 600 "$CERT_PATH"
+
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+
+          security import "$CERT_PATH" \
+            -P "$DEVELOPER_ID_CERT_PASSWORD" \
+            -A -t cert -f pkcs12 \
+            -k "$KEYCHAIN_PATH"
+
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security list-keychains -d user -s "$KEYCHAIN_PATH" $(security list-keychains -d user | tr -d '"')
+
+          rm -f "$CERT_PATH"
+
+          IDENTITY="$(security find-identity -v -p codesigning "$KEYCHAIN_PATH" \
+            | grep "Developer ID Application:" \
+            | head -n 1 \
+            | sed -E 's/.*"([^"]+)".*/\1/' || true)"
+
+          if [ -z "$IDENTITY" ]; then
+            echo "Error: Imported certificate does not contain a 'Developer ID Application' identity." >&2
+            exit 1
+          fi
+
+          echo "keychain_path=${KEYCHAIN_PATH}" >> "$GITHUB_OUTPUT"
+          echo "identity=${IDENTITY}" >> "$GITHUB_OUTPUT"
+
+      - name: Build Universal macOS App & Signed DMG
         if: steps.check_release.outputs.exists != 'true'
         env:
           VERSION: ${{ steps.version.outputs.ver }}
+          BUILD_NUMBER: ${{ steps.version.outputs.build }}
+          SIGNING_IDENTITY: ${{ steps.keychain.outputs.identity }}
+          KEYCHAIN_PATH: ${{ steps.keychain.outputs.keychain_path }}
         run: |
-          chmod +x scripts/build-app.sh
+          chmod +x scripts/build-app.sh scripts/package-dmg.sh scripts/notarize.sh
           ./scripts/build-app.sh --universal
+
+      - name: Notarize, Staple & Verify Gatekeeper Acceptance
+        if: steps.check_release.outputs.exists != 'true'
+        env:
+          NOTARY_APPLE_ID: ${{ secrets.NOTARY_APPLE_ID }}
+          NOTARY_TEAM_ID: ${{ secrets.NOTARY_TEAM_ID }}
+          NOTARY_APP_PASSWORD: ${{ secrets.NOTARY_APP_PASSWORD }}
+          NOTARY_KEY_BASE64: ${{ secrets.NOTARY_KEY_BASE64 }}
+          NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
+          NOTARY_ISSUER_ID: ${{ secrets.NOTARY_ISSUER_ID }}
+        run: |
+          if [ -n "$NOTARY_KEY_BASE64" ]; then
+            NOTARY_KEY_PATH="$RUNNER_TEMP/AuthKey.p8"
+            printf '%s' "$NOTARY_KEY_BASE64" | base64 --decode > "$NOTARY_KEY_PATH"
+            chmod 600 "$NOTARY_KEY_PATH"
+            export NOTARY_KEY_PATH
+          fi
+
+          ./scripts/notarize.sh \
+            --app dist/Brimless.app \
+            --dmg dist/Brimless.dmg \
+            --zip dist/Brimless-macOS.zip
+
+      - name: Generate and verify SHA-256 checksums
+        if: steps.check_release.outputs.exists != 'true'
+        run: |
+          (
+            cd dist
+            shasum -a 256 Brimless.dmg Brimless-macOS.zip > checksums.txt
+            shasum -a 256 -c checksums.txt
+          )
+          cat dist/checksums.txt
 
       - name: Publish GitHub Release
         if: steps.check_release.outputs.exists != 'true'
@@ -62,3 +182,10 @@ jobs:
           files: |
             dist/Brimless.dmg
             dist/Brimless-macOS.zip
+            dist/checksums.txt
+
+      - name: Clean up temporary signing keychain and key material
+        if: always()
+        run: |
+          security delete-keychain "$RUNNER_TEMP/brimless-signing.keychain-db" 2>/dev/null || true
+          rm -f "$RUNNER_TEMP/developer-id.p12" "$RUNNER_TEMP/AuthKey.p8"

@@ -65,7 +65,7 @@ jobs:
             echo "exists=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Validate signing & notarization secrets
+      - name: Validate signing, notarization & Sparkle secrets
         if: steps.check_release.outputs.exists != 'true'
         env:
           DEVELOPER_ID_CERT_BASE64: ${{ secrets.DEVELOPER_ID_CERT_BASE64 }}
@@ -76,9 +76,14 @@ jobs:
           NOTARY_KEY_BASE64: ${{ secrets.NOTARY_KEY_BASE64 }}
           NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
           NOTARY_ISSUER_ID: ${{ secrets.NOTARY_ISSUER_ID }}
+          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
         run: |
           if [ -z "$DEVELOPER_ID_CERT_BASE64" ] || [ -z "$DEVELOPER_ID_CERT_PASSWORD" ]; then
             echo "Error: DEVELOPER_ID_CERT_BASE64 and DEVELOPER_ID_CERT_PASSWORD secrets are required for release signing." >&2
+            exit 1
+          fi
+          if [ -z "$SPARKLE_PRIVATE_KEY" ]; then
+            echo "Error: SPARKLE_PRIVATE_KEY secret is required to sign the Sparkle update archive and appcast." >&2
             exit 1
           fi
           HAS_APPLE_ID=false
@@ -169,12 +174,26 @@ jobs:
             --dmg dist/Brimless.dmg \
             --zip dist/Brimless-macOS.zip
 
+      - name: Generate and verify signed Sparkle appcast.xml
+        if: steps.check_release.outputs.exists != 'true'
+        env:
+          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+        run: |
+          chmod +x scripts/generate-appcast.sh
+          TAG="${{ steps.version.outputs.tag }}"
+          ./scripts/generate-appcast.sh \
+            --version "${{ steps.version.outputs.ver }}" \
+            --build "${{ steps.version.outputs.build }}" \
+            --zip dist/Brimless-macOS.zip \
+            --output dist/appcast.xml \
+            --download-url "https://github.com/aShusterDev/Brimless-App/releases/download/${TAG}/Brimless-macOS.zip"
+
       - name: Generate and verify SHA-256 checksums
         if: steps.check_release.outputs.exists != 'true'
         run: |
           (
             cd dist
-            shasum -a 256 Brimless.dmg Brimless-macOS.zip > checksums.txt
+            shasum -a 256 Brimless.dmg Brimless-macOS.zip appcast.xml > checksums.txt
             shasum -a 256 -c checksums.txt
           )
           cat dist/checksums.txt
@@ -189,12 +208,14 @@ jobs:
             gh release upload "$TAG" \
               dist/Brimless.dmg \
               dist/Brimless-macOS.zip \
+              dist/appcast.xml \
               dist/checksums.txt \
               --clobber
           else
             gh release create "$TAG" \
               dist/Brimless.dmg \
               dist/Brimless-macOS.zip \
+              dist/appcast.xml \
               dist/checksums.txt \
               --target "${{ github.sha }}" \
               --title "Brimless ${TAG}" \

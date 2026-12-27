@@ -71,8 +71,8 @@ Most Mac cleaners are expensive, bloated, or full of upsells. **Brimless** is a 
 > **Brimless never requires Full Disk Access.** It is designed so it cannot touch `/System`, `/Library`, Apple built-in apps (`com.apple.*`), Keychains, browsing history, or logins — it only scans personal folders when you explicitly ask, and never auto-selects personal files. Nothing is permanently deleted except when you explicitly empty the Trash inside Brimless, which always asks first.
 
 - **Native Universal Binary** — Runs natively on **macOS 14 Sonoma or later** across both **Apple Silicon (M1–M4 `arm64`)** and **Intel (`x86_64`)** Macs with dynamic VM page-size telemetry (16 KB on Apple Silicon, 4 KB on Intel).
-- **Native Swift & SwiftUI** — Built natively for macOS with only Sparkle 2 as an external dependency for signed updates.
-- **No Accounts, No Tracking** — No analytics, no telemetry, no background daemons. Brimless only contacts the network to check for its own signed updates and to look up app updates you asked about. See the full list on the [privacy page](https://ashusterdev.github.io/Brimless-App/privacy.html).
+- **Native Swift & SwiftUI** — Built natively for macOS with zero third-party frameworks.
+- **No Accounts, No Tracking** — No analytics, no telemetry, no background daemons. Brimless only contacts the network to check for its own updates and to look up app updates you asked about. See the full list on the [privacy page](https://ashusterdev.github.io/Brimless-App/privacy.html).
 
 ---
 

@@ -24,7 +24,7 @@
 
 ### Why Brimless?
 
-Most Mac cleaners are expensive, bloated, or full of upsells. **Brimless** is an ultra-lightweight native SwiftUI utility designed for headroom, clarity, and safety — completely free and open source.
+Most Mac cleaners are expensive, bloated, or full of upsells. **Brimless** is a native SwiftUI utility designed for clarity and safety — completely free and open source.
 
 ---
 
@@ -68,11 +68,11 @@ Most Mac cleaners are expensive, bloated, or full of upsells. **Brimless** is an
 ### Safe by Design
 
 > [!NOTE]
-> **Brimless never requires Full Disk Access** and strictly blocks `/System`, `/Library`, Apple built-in apps (`com.apple.*`), Keychains, browsing history, logins, and personal folders. Every file removed is moved safely to **Trash** so nothing is ever permanently lost by accident.
+> **Brimless never requires Full Disk Access.** It is designed so it cannot touch `/System`, `/Library`, Apple built-in apps (`com.apple.*`), Keychains, browsing history, or logins — it only scans personal folders when you explicitly ask, and never auto-selects personal files. Nothing is permanently deleted except when you explicitly empty the Trash inside Brimless, which always asks first.
 
 - **Native Universal Binary** — Runs natively on **macOS 14 Sonoma or later** across both **Apple Silicon (M1–M4 `arm64`)** and **Intel (`x86_64`)** Macs with dynamic VM page-size telemetry (16 KB on Apple Silicon, 4 KB on Intel).
-- **Ultra-Lightweight** — Pure Swift & SwiftUI with zero third-party bloat and GPU-composited translucency.
-- **100% Local & Private** — No accounts, no tracking, no background daemons.
+- **Native Swift & SwiftUI** — Built natively for macOS with only Sparkle 2 as an external dependency for signed updates.
+- **No Accounts, No Tracking** — No analytics, no telemetry, no background daemons. Brimless only contacts the network to check for its own signed updates and to look up app updates you asked about. See the full list on the [privacy page](https://ashusterdev.github.io/Brimless-App/privacy.html).
 
 ---
 

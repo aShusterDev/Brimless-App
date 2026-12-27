@@ -197,7 +197,7 @@ struct JunkCleanerView: View {
         return SubtleCard(padding: 0, accentGlow: isExpanded) {
             VStack(spacing: 0) {
                 HStack(spacing: 12) {
-                    MinimalCheckbox(isChecked: group.allSelected, isMixed: group.isPartiallySelected) {
+                    MinimalCheckbox(isChecked: group.allSelected, isMixed: group.isPartiallySelected, label: "Select all in \(group.kind.rawValue)") {
                         cleaner.toggleCategory(group.kind)
                     }
 
@@ -251,6 +251,7 @@ struct JunkCleanerView: View {
                             .frame(width: 24, height: 24)
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel(isExpanded ? "Collapse \(group.kind.rawValue)" : "Expand \(group.kind.rawValue)")
                 }
                 .padding(.horizontal, 16)
                 .padding(.vertical, 14)
@@ -268,7 +269,7 @@ struct JunkCleanerView: View {
                                 HairlineDivider().padding(.leading, 44)
                             }
                             HStack(spacing: 10) {
-                                MinimalCheckbox(isChecked: item.isSelected) {
+                                MinimalCheckbox(isChecked: item.isSelected, label: "Select \(item.name)") {
                                     cleaner.toggleItem(category: group.kind, itemID: item.id)
                                 }
                                 VStack(alignment: .leading, spacing: 1.5) {
@@ -294,6 +295,7 @@ struct JunkCleanerView: View {
                                 }
                                 .buttonStyle(BrimSubtleButtonStyle(cornerRadius: 6, hoverFillOpacity: 0.10))
                                 .help("Reveal in Finder")
+                                .accessibilityLabel("Reveal \(item.name) in Finder")
 
                                 Text(ByteFormat.string(item.sizeBytes))
                                     .font(.system(size: 11.5, weight: .medium))
@@ -427,6 +429,8 @@ struct JunkCleanerView: View {
             .buttonStyle(BrimPrimaryButtonStyle())
             .disabled(cleaner.totalSelectedCount == 0 || cleaner.isCleaning)
             .opacity((cleaner.totalSelectedCount == 0 || cleaner.isCleaning) ? 0.42 : 1)
+            .accessibilityLabel("Clean \(cleaner.totalSelectedCount) selected junk items")
+            .accessibilityHint("Moves selected items safely to Trash")
         }
         .padding(.horizontal, 28)
         .padding(.vertical, 14)

@@ -66,6 +66,10 @@ private struct AppListRowView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityLabel("\(app.name)\(isRunning ? ", running" : "")")
+        .accessibilityValue(app.isSizeLoaded ? ByteFormat.string(app.sizeBytes) : "Calculating size")
+        .accessibilityHint("Inspects \(app.name) and its associated Library leftovers")
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
         .onHover { hovering in
             isHovered = hovering
         }
@@ -80,7 +84,7 @@ private struct AssociatedFileRowView: View {
 
     var body: some View {
         HStack(spacing: 11) {
-            MinimalCheckbox(isChecked: item.isSelected, action: onToggle)
+            MinimalCheckbox(isChecked: item.isSelected, label: "Select \(item.name)", action: onToggle)
 
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
@@ -125,6 +129,7 @@ private struct AssociatedFileRowView: View {
                 }
                 .buttonStyle(.plain)
                 .help("Reveal in Finder")
+                .accessibilityLabel("Reveal \(item.name) in Finder")
             }
 
             Text(ByteFormat.string(item.sizeBytes))
@@ -239,6 +244,7 @@ struct ApplicationsView: View {
                     }
                     .buttonStyle(BrimSubtleButtonStyle(cornerRadius: 999, hoverFillOpacity: 0.12, restingFillOpacity: 0.05, showHoverBorder: true))
                     .help("Rescan installed applications")
+                    .accessibilityLabel("Rescan installed applications")
                 }
 
                 HStack(spacing: 7) {
@@ -441,6 +447,7 @@ struct ApplicationsView: View {
                 }
                 .buttonStyle(BrimSubtleButtonStyle(cornerRadius: 8, hoverFillOpacity: 0.12, restingFillOpacity: 0.06, showHoverBorder: true))
                 .help("Reveal application in Finder")
+                .accessibilityLabel("Reveal \(app.name) in Finder")
             }
         }
         .padding(.horizontal, 20)
@@ -520,6 +527,8 @@ struct ApplicationsView: View {
             .buttonStyle(BrimDestructiveButtonStyle())
             .disabled(scanner.selectedAssociatedCount == 0 || scanner.isUninstalling)
             .opacity((scanner.selectedAssociatedCount == 0 || scanner.isUninstalling) ? 0.45 : 1)
+            .accessibilityLabel("Uninstall \(app.name)")
+            .accessibilityHint("Moves \(scanner.selectedAssociatedCount) selected items safely to Trash")
         }
         .padding(.horizontal, 22)
         .padding(.vertical, 14)

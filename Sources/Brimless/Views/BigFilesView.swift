@@ -29,7 +29,7 @@ private struct BigFileRowView: View {
 
     var body: some View {
         HStack(spacing: 11) {
-            MinimalCheckbox(isChecked: item.isSelected, action: onToggle)
+            MinimalCheckbox(isChecked: item.isSelected, label: "Select \(item.name)", action: onToggle)
 
             AppIconImage(path: item.url.path, size: 24)
 
@@ -82,6 +82,7 @@ private struct BigFileRowView: View {
             .buttonStyle(BrimSubtleButtonStyle(cornerRadius: 6, hoverFillOpacity: 0.12))
             .opacity(isHovered ? 1 : 0.65)
             .help("Reveal in Finder")
+            .accessibilityLabel("Reveal \(item.name) in Finder")
 
             Text(ByteFormat.string(item.allocatedBytes > 0 ? item.allocatedBytes : item.logicalBytes))
                 .font(.system(size: 12, weight: .semibold))
@@ -319,11 +320,9 @@ struct BigFilesView: View {
             )
         )
         .disabled(service.isScanning)
-        .help(
-            isDenied
-                ? "macOS blocked access to \(root.rawValue). Click to retry or allow access in System Settings."
-                : (isEnabled ? "Remove \(root.rawValue) from Big Files view" : "Include ~/\(root.rawValue) (macOS may ask once for folder access)")
-        )
+        .accessibilityLabel("\(root.rawValue) folder")
+        .accessibilityValue(isDenied ? "Access denied" : (isEnabled ? "Included" : "Not included"))
+        .accessibilityHint("Includes or removes \(root.rawValue) from Big Files scanning")
     }
 
     // MARK: - Honest Coverage Bar
@@ -571,6 +570,8 @@ struct BigFilesView: View {
             .buttonStyle(BrimDestructiveButtonStyle())
             .disabled(service.selectedCount == 0 || service.isTrashing)
             .opacity((service.selectedCount == 0 || service.isTrashing) ? 0.42 : 1)
+            .accessibilityLabel("Move \(service.selectedCount) selected big files to Trash")
+            .accessibilityHint("Moves selected files safely to Trash; nothing is permanently deleted")
         }
         .padding(.horizontal, 28)
         .padding(.vertical, 14)

@@ -81,6 +81,7 @@ public struct BrimlessApp: App {
                 actionHUD: actionHUD
             )
             .environment(holidayController)
+            .preferredColorScheme(.dark)
             .ignoresSafeArea(.container, edges: .top)
             .onAppear {
                 junkCleaner.historyService = historyService
@@ -141,6 +142,11 @@ public struct BrimlessApp: App {
                     openWindow(id: "about")
                     NSApp.activate(ignoringOtherApps: true)
                 }
+                Button("Check for Updates…") {
+                    openWindow(id: "updates")
+                    NSApp.activate(ignoringOtherApps: true)
+                    Task { await updateService.checkForUpdates(silent: false) }
+                }
             }
 
             CommandGroup(replacing: .appSettings) {
@@ -161,12 +167,28 @@ public struct BrimlessApp: App {
                     NotificationCenter.default.post(name: .toggleBrimlessSidebar, object: nil)
                 }
                 .keyboardShortcut("s", modifiers: [.command, .option])
+
+                Divider()
+
+                ForEach(Array(SidebarDestination.mainNavItems.enumerated()), id: \.element.id) { index, dest in
+                    Button(dest.rawValue) {
+                        openWindow(id: "main")
+                        NSApp.activate(ignoringOtherApps: true)
+                        NotificationCenter.default.post(
+                            name: .brimlessNavigate,
+                            object: nil,
+                            userInfo: ["destination": dest.rawValue]
+                        )
+                    }
+                    .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: .command)
+                }
             }
         }
 
         Window("About Brimless", id: "about") {
             AboutView(updateService: updateService)
                 .environment(holidayController)
+                .preferredColorScheme(.dark)
         }
         .windowStyle(.hiddenTitleBar)
         .windowResizability(.contentSize)
@@ -174,6 +196,7 @@ public struct BrimlessApp: App {
         Window("Software Update", id: "updates") {
             UpdateSheetView(updateService: updateService)
                 .environment(holidayController)
+                .preferredColorScheme(.dark)
         }
         .windowStyle(.hiddenTitleBar)
         .windowResizability(.contentSize)

@@ -169,6 +169,8 @@ struct QuickScanView: View {
                 }
                 .buttonStyle(BrimTintedPillButtonStyle(tint: BrimTheme.mint, cornerRadius: 8))
                 .disabled(quickScan.isCleaning)
+                .accessibilityLabel("Scan Again")
+                .accessibilityHint("Re-runs Quick Scan across memory, safe caches, app updates, and unused apps")
             }
         }
     }
@@ -979,6 +981,8 @@ struct QuickScanView: View {
             .buttonStyle(BrimPrimaryButtonStyle())
             .disabled(!hasAnythingToClean || quickScan.isCleaning)
             .opacity((!hasAnythingToClean || quickScan.isCleaning) ? 0.42 : 1)
+            .accessibilityLabel(cleanupButtonLabel)
+            .accessibilityHint("Runs the selected Quick Scan cleanup actions safely")
         }
         .padding(.horizontal, 26)
         .padding(.vertical, 14)

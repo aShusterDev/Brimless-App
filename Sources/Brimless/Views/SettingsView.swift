@@ -10,6 +10,8 @@ struct SettingsView: View {
 
     @Environment(HolidayController.self) private var holiday
     @Environment(\.openWindow) private var openWindow
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorSchemeContrast) private var contrast
 
     @ViewState private var showUpToDateIcon = false
     @ViewState private var showErrorIcon = false
@@ -414,6 +416,27 @@ struct SettingsView: View {
 
                 HStack(spacing: 12) {
                     VStack(alignment: .leading, spacing: 2) {
+                        Text("Appearance")
+                            .font(.system(size: 12.5, weight: .semibold))
+                        Text("Brimless uses a dedicated dark teal interface and honors macOS Reduce Motion and Increase Contrast.")
+                            .font(.system(size: 11))
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Text("Dark Only")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(BrimTheme.adaptiveAccentText(for: contrast))
+                        .padding(.horizontal, 9)
+                        .padding(.vertical, 4.5)
+                        .background(Capsule().fill(BrimTheme.mint.opacity(0.14)))
+                        .fixedSize()
+                }
+                .accessibilityElement(children: .combine)
+
+                HairlineDivider()
+
+                HStack(spacing: 12) {
+                    VStack(alignment: .leading, spacing: 2) {
                         Text("Cleanup History")
                             .font(.system(size: 12.5, weight: .semibold))
                         Text("Local log of Trash moves (kept up to \(CleanupHistoryService.maxAgeDays) days or \(CleanupHistoryService.maxEntries) items)")
@@ -470,6 +493,8 @@ struct SettingsView: View {
                 .toggleStyle(.switch)
                 .controlSize(.small)
                 .tint(BrimTheme.mint)
+                .accessibilityLabel("Automatic Updates")
+                .accessibilityHint("Automatically checks daily for signed Brimless updates")
         }
         .animation(BrimTheme.snappySpring, value: isCheckingInline)
         .animation(BrimTheme.snappySpring, value: showUpToDateIcon)
@@ -491,6 +516,8 @@ struct SettingsView: View {
             }
             .buttonStyle(BrimTintedPillButtonStyle(tint: BrimTheme.amber, cornerRadius: 8))
             .help("Update available (v\(available.version)) — click to view & install")
+            .accessibilityLabel("Update available: version \(available.version)")
+            .accessibilityHint("Opens the Software Update window")
             .transition(.scale(scale: 0.85).combined(with: .opacity))
         } else if isCheckingInline {
             BrimActivityLoader(task: .update, size: 15, lineWidth: 2.0)
@@ -541,6 +568,8 @@ struct SettingsView: View {
                 .fixedSize()
             }
             .buttonStyle(BrimSubtleButtonStyle(cornerRadius: 8, hoverFillOpacity: 0.12, restingFillOpacity: 0.06, showHoverBorder: true))
+            .accessibilityLabel("Check for Updates")
+            .accessibilityHint("Checks GitHub releases for a newer signed version of Brimless")
             .transition(.scale(scale: 0.92).combined(with: .opacity))
         }
     }
@@ -591,6 +620,8 @@ struct SettingsView: View {
                 .toggleStyle(.switch)
                 .controlSize(.small)
                 .tint(BrimTheme.mint)
+                .accessibilityLabel(title)
+                .accessibilityHint(subtitle)
         }
     }
 }

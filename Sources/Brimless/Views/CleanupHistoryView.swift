@@ -78,6 +78,7 @@ private struct CleanupHistoryRowView: View {
                 .buttonStyle(BrimSubtleButtonStyle(cornerRadius: 6, hoverFillOpacity: 0.12))
                 .opacity(isHovered ? 1 : 0.65)
                 .help("Reveal in Finder")
+                .accessibilityLabel("Reveal \(entry.itemName) in Finder")
             }
 
             Text(ByteFormat.string(entry.sizeBytes))
@@ -113,6 +114,8 @@ private struct CleanupHistoryRowView: View {
                 }
                 .buttonStyle(BrimTintedPillButtonStyle(tint: BrimTheme.mint, cornerRadius: 7))
                 .help("Move this item from Trash back to its original folder")
+                .accessibilityLabel("Put back \(entry.itemName)")
+                .accessibilityHint("Restores \(entry.itemName) from Trash to \(entry.displayOriginalPath())")
             } else {
                 Text("Not in Trash")
                     .font(.system(size: 10.5, weight: .medium))

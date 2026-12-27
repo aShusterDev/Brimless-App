@@ -92,7 +92,11 @@ struct AppIconImage: View {
 struct MinimalCheckbox: View {
     let isChecked: Bool
     var isMixed: Bool = false
+    var label: String = "Select item"
     let action: () -> Void
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorSchemeContrast) private var contrast
 
     private var isActive: Bool { isChecked || isMixed }
 
@@ -104,8 +108,10 @@ struct MinimalCheckbox: View {
                     .overlay(
                         RoundedRectangle(cornerRadius: 5.5, style: .continuous)
                             .strokeBorder(
-                                isActive ? BrimTheme.mint.opacity(0.9) : Color.secondary.opacity(0.45),
-                                lineWidth: 1.25
+                                isActive
+                                    ? BrimTheme.mint.opacity(0.95)
+                                    : Color.secondary.opacity(contrast == .increased ? 0.85 : 0.45),
+                                lineWidth: contrast == .increased ? 1.5 : 1.25
                             )
                     )
                     .frame(width: 16, height: 16)
@@ -124,18 +130,24 @@ struct MinimalCheckbox: View {
             }
             .frame(width: 22, height: 22)
             .contentShape(Rectangle())
-            .animation(BrimTheme.snappySpring, value: isChecked)
-            .animation(BrimTheme.snappySpring, value: isMixed)
+            .animation(reduceMotion ? nil : BrimTheme.snappySpring, value: isChecked)
+            .animation(reduceMotion ? nil : BrimTheme.snappySpring, value: isMixed)
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(label)
+        .accessibilityValue(isChecked ? "Selected" : (isMixed ? "Partially selected" : "Not selected"))
+        .accessibilityHint("Toggles selection for this item")
     }
 }
 
 struct HairlineDivider: View {
+    @Environment(\.colorSchemeContrast) private var contrast
+
     var body: some View {
         Rectangle()
-            .fill(Color.primary.opacity(0.075))
+            .fill(Color.primary.opacity(contrast == .increased ? 0.22 : 0.075))
             .frame(height: 1)
+            .accessibilityHidden(true)
     }
 }
 
@@ -144,6 +156,9 @@ struct SubtleCard<Content: View>: View {
     var accentGlow: Bool = false
     var glowTint: Color = BrimTheme.mint
     @ViewBuilder let content: () -> Content
+
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(
         padding: CGFloat = 18,
@@ -163,7 +178,7 @@ struct SubtleCard<Content: View>: View {
             .background(
                 ZStack {
                     RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .fill(Color(nsColor: .controlBackgroundColor).opacity(0.46))
+                        .fill(Color(nsColor: .controlBackgroundColor).opacity(contrast == .increased ? 0.68 : 0.46))
                     RoundedRectangle(cornerRadius: 16, style: .continuous)
                         .fill(
                             LinearGradient(
@@ -188,17 +203,17 @@ struct SubtleCard<Content: View>: View {
                     .strokeBorder(
                         LinearGradient(
                             colors: [
-                                accentGlow ? glowTint.opacity(0.46) : Color.white.opacity(0.18),
-                                accentGlow ? glowTint.opacity(0.24) : Color.white.opacity(0.06),
-                                Color.primary.opacity(0.06)
+                                (accentGlow ? glowTint : Color.white).opacity(BrimTheme.cardBorderOpacity(for: contrast, accentGlow: accentGlow)),
+                                accentGlow ? glowTint.opacity(contrast == .increased ? 0.45 : 0.24) : Color.white.opacity(contrast == .increased ? 0.22 : 0.06),
+                                Color.primary.opacity(contrast == .increased ? 0.16 : 0.06)
                             ],
                             startPoint: .topLeading,
                             endPoint: .bottomTrailing
                         ),
-                        lineWidth: 1
+                        lineWidth: contrast == .increased ? 1.25 : 1
                     )
             )
-            .animation(BrimTheme.smoothSpring, value: glowTint)
+            .animation(reduceMotion ? nil : BrimTheme.smoothSpring, value: glowTint)
     }
 }
 

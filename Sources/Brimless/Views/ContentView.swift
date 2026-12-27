@@ -188,6 +188,9 @@ private struct AnimatedSidebarActionPill: View {
         }
         .buttonStyle(.plain)
         .help(helpText)
+        .accessibilityLabel(title)
+        .accessibilityHint(helpText)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
         .animation(BrimTheme.snappySpring, value: isHovered)
         .animation(BrimTheme.snappySpring, value: isPressed)
         .onHover { isHovered = $0 }
@@ -277,6 +280,8 @@ private struct HardwareTelemetryMorphPill: View {
         .offset(y: isHovered ? -0.5 : 0)
         .contentShape(Capsule())
         .help(helpText)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(helpText)
         .animation(BrimTheme.snappySpring, value: isHovered)
         .onHover { isHovered = $0 }
     }
@@ -331,6 +336,7 @@ struct ContentView: View {
     let actionHUD: ActionHUDService
 
     @Environment(\.openWindow) private var openWindow
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @ViewState private var selection: SidebarDestination = .quickScan
     @ViewState private var hoveredNav: SidebarDestination?
@@ -373,7 +379,7 @@ struct ContentView: View {
                             ))
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .animation(BrimTheme.smoothSpring, value: selection)
+                    .animation(reduceMotion ? nil : BrimTheme.smoothSpring, value: selection)
                 }
 
                 ActionHUDOverlayView(hud: actionHUD)
@@ -845,6 +851,8 @@ struct ContentView: View {
                 ? "Widen window to expand sidebar"
                 : (isCollapsed ? "Expand Sidebar (⌥⌘S)" : "Collapse Sidebar (⌥⌘S)")
         )
+        .accessibilityLabel(isCollapsed ? "Expand Sidebar" : "Collapse Sidebar")
+        .accessibilityHint("Shows or hides sidebar navigation labels")
     }
 
     private func sidebarItem(_ item: SidebarDestination) -> some View {
@@ -911,6 +919,9 @@ struct ContentView: View {
         }
         .buttonStyle(.plain)
         .help(item.rawValue)
+        .accessibilityLabel(item.rawValue)
+        .accessibilityHint("Opens the \(item.rawValue) section")
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
         .onHover { hovering in
             withAnimation(BrimTheme.snappySpring) {
                 hoveredNav = hovering ? item : (hoveredNav == item ? nil : hoveredNav)

@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Privacy &amp; Network Calls — Brimless for macOS</title>
+  <meta name="description" content="Every outbound network request Brimless makes and what it never collects. No accounts, no analytics, no telemetry, and no Full Disk Access." />
+  <meta name="theme-color" content="#080c10" />
+  <link rel="icon" type="image/png" href="assets/logo.png" />
+  <style>
+    :root {
+      --bg: #080c10;
+      --card: rgba(255, 255, 255, 0.036);
+      --border: rgba(255, 255, 255, 0.09);
+      --text: #f2f8f7;
+      --text-secondary: #9bb0b6;
+      --text-tertiary: #697e85;
+      --mint: #3ddbb8;
+      --cyan: #33adeb;
+      --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", system-ui, sans-serif;
+      --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: var(--font);
+      background:
+        radial-gradient(ellipse 70% 45% at 50% -10%, rgba(61, 219, 184, 0.14), transparent 65%),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+    }
+
+    a { color: var(--mint); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    code {
+      font-family: var(--mono);
+      font-size: 0.9em;
+      background: rgba(61, 219, 184, 0.09);
+      border: 1px solid rgba(61, 219, 184, 0.18);
+      padding: 1.5px 6px;
+      border-radius: 6px;
+      color: #bafbed;
+    }
+
+    .container { max-width: 820px; margin: 0 auto; padding: 28px 24px 64px; }
+
+    nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 28px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 42px;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--text);
+      font-weight: 650;
+      font-size: 16px;
+      letter-spacing: -0.02em;
+    }
+    .brand:hover { text-decoration: none; }
+    .brand img { width: 28px; height: 28px; }
+    .nav-back {
+      font-size: 13.5px;
+      color: var(--text-secondary);
+      padding: 7px 13px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--card);
+    }
+    .nav-back:hover { color: var(--text); border-color: rgba(61, 219, 184, 0.4); text-decoration: none; }
+
+    .kicker {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--mint);
+      margin-bottom: 10px;
+    }
+    h1 { font-size: clamp(28px, 4.5vw, 38px); letter-spacing: -0.03em; line-height: 1.15; margin-bottom: 14px; }
+    .lead { font-size: 16px; color: var(--text-secondary); margin-bottom: 36px; max-width: 680px; }
+
+    h2 { font-size: 19px; letter-spacing: -0.015em; margin: 36px 0 14px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px 22px;
+      margin-bottom: 14px;
+    }
+    .card h3 { font-size: 15.5px; font-weight: 650; margin-bottom: 6px; color: var(--text); }
+    .card p { font-size: 14px; color: var(--text-secondary); margin-bottom: 8px; }
+    .card p:last-child { margin-bottom: 0; }
+    .meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+      font-size: 12.5px;
+      color: var(--text-tertiary);
+    }
+    .meta-pill {
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+    }
+
+    ul.never-list {
+      list-style: none;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 10px;
+    }
+    ul.never-list li {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 13.5px;
+      color: var(--text-secondary);
+    }
+    ul.never-list li strong { color: var(--text); display: block; margin-bottom: 2px; }
+
+    footer {
+      margin-top: 52px;
+      padding-top: 22px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 13px;
+      color: var(--text-tertiary);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <nav>
+      <a class="brand" href="index.html">
+        <img src="assets/logo.png" alt="Brimless logo" />
+        <span>Brimless</span>
+      </a>
+      <a class="nav-back" href="index.html">&larr; Back to Brimless</a>
+    </nav>
+
+    <span class="kicker">Privacy &amp; Network Transparency</span>
+    <h1>Every network call Brimless makes.</h1>
+    <p class="lead">
+      No accounts, no tracking, no analytics, and no crash-reporting SDKs. Brimless only contacts the network to check for its own signed updates and to look up app updates you asked about. Because Brimless is open source, you can verify every line below directly in the repository.
+    </p>
+
+    <h2>Exact Outbound Network Calls</h2>
+
+    <div class="card">
+      <h3>1. Brimless Update Checks (GitHub Releases / Sparkle Appcast)</h3>
+      <p>
+        Checks <code>https://github.com/aShusterDev/Brimless-App/releases/latest/download/appcast.xml</code> using Sparkle 2 to see if a newer signed version of Brimless is available, and downloads the signed release archive only when you choose to update.
+      </p>
+      <div class="meta-row">
+        <span class="meta-pill">When: Daily (if Automatic Updates is on) or on manual check</span>
+        <span class="meta-pill">Sent: Standard HTTP User-Agent with Brimless &amp; macOS version</span>
+        <span class="meta-pill">Sparkle System Profiling: Disabled</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>2. Apple iTunes Lookup API (<code>itunes.apple.com</code>)</h3>
+      <p>
+        Queries Apple's public iTunes Lookup endpoint with the bundle identifiers of installed Mac App Store and Microsoft Office apps to compare their installed versions against the latest store versions.
+      </p>
+      <div class="meta-row">
+        <span class="meta-pill">When: Software Updater check only</span>
+        <span class="meta-pill">Sent: App bundle IDs (e.g. <code>com.microsoft.Word</code>)</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>3. Sparkle Appcast Feeds of Other Installed Apps</h3>
+      <p>
+        Reads the <code>SUFeedURL</code> declared inside third-party apps already installed in <code>/Applications</code> and <code>~/Applications</code> and fetches those public XML feeds to show available version numbers and changelogs.
+      </p>
+      <div class="meta-row">
+        <span class="meta-pill">When: Software Updater check only</span>
+        <span class="meta-pill">Sent: Standard HTTP GET to each app's own declared feed URL</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>4. Homebrew CLI (Local <code>brew</code> Commands)</h3>
+      <p>
+        If Homebrew is installed on your Mac, Brimless invokes local <code>brew</code> commands during Software Updater checks to detect outdated casks. Homebrew itself may contact Homebrew's servers according to your local Homebrew configuration.
+      </p>
+      <div class="meta-row">
+        <span class="meta-pill">When: Software Updater check (only if Homebrew is installed)</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>5. External Links (Ko-fi &amp; GitHub)</h3>
+      <p>
+        Opens <code>ko-fi.com/brimlessapp</code> or <code>github.com/aShusterDev/Brimless-App</code> in your default web browser <strong>only when you explicitly click</strong> "Buy Me a Coffee", "Submit Feedback", "GitHub", or "Full Notes on GitHub".
+      </p>
+      <div class="meta-row">
+        <span class="meta-pill">When: Only on explicit user click</span>
+      </div>
+    </div>
+
+    <h2>What Brimless Never Collects</h2>
+    <ul class="never-list">
+      <li><strong>No Analytics or Telemetry</strong>Zero usage metrics, click tracking, or feature telemetry.</li>
+      <li><strong>No Identifiers</strong>No hardware UUIDs, machine fingerprints, or advertising IDs.</li>
+      <li><strong>No File Names or Paths</strong>Scan results, file paths, and Trash contents stay strictly on your Mac.</li>
+      <li><strong>No Crash Reporting SDKs</strong>No third-party crash collectors or session recorders.</li>
+      <li><strong>No Accounts or Logins</strong>Never asks for an email, password, or license key.</li>
+      <li><strong>No Website Trackers</strong>This static GitHub Pages site loads zero third-party analytics or ad scripts.</li>
+    </ul>
+
+    <footer>
+      <div>Brimless &middot; BSD 3-Clause License &middot; Updated Dec 2026</div>
+      <div>
+        <a href="index.html">Home</a> &nbsp;&middot;&nbsp;
+        <a href="https://github.com/aShusterDev/Brimless-App/blob/main/SECURITY.md" target="_blank" rel="noopener">Security Policy</a> &nbsp;&middot;&nbsp;
+        <a href="https://github.com/aShusterDev/Brimless-App" target="_blank" rel="noopener">Source on GitHub</a>
+      </div>
+    </footer>
+  </div>
+</body>
+</html>

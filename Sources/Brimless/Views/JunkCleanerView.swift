@@ -211,8 +211,18 @@ struct JunkCleanerView: View {
                     }
 
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(group.kind.rawValue)
-                            .font(.system(size: 13.5, weight: .semibold))
+                        HStack(spacing: 6) {
+                            Text(group.kind.rawValue)
+                                .font(.system(size: 13.5, weight: .semibold))
+                            if group.kind.isExcludedFromQuickScan {
+                                Text("Opt-in")
+                                    .font(.system(size: 10, weight: .semibold))
+                                    .foregroundStyle(BrimTheme.amberText)
+                                    .padding(.horizontal, 6.5)
+                                    .padding(.vertical, 2)
+                                    .background(Capsule().fill(BrimTheme.amber.opacity(0.16)))
+                            }
+                        }
                         Text(group.kind.subtitle)
                             .font(.system(size: 11.5))
                             .foregroundStyle(.secondary)
@@ -261,10 +271,19 @@ struct JunkCleanerView: View {
                                 MinimalCheckbox(isChecked: item.isSelected) {
                                     cleaner.toggleItem(category: group.kind, itemID: item.id)
                                 }
-                                Text(item.name)
-                                    .font(.system(size: 12))
-                                    .lineLimit(1)
-                                    .truncationMode(.middle)
+                                VStack(alignment: .leading, spacing: 1.5) {
+                                    Text(item.name)
+                                        .font(.system(size: 12))
+                                        .lineLimit(1)
+                                        .truncationMode(.middle)
+                                    if group.kind == .developerCaches {
+                                        Text(item.displayPath())
+                                            .font(.system(size: 10.5))
+                                            .foregroundStyle(.tertiary)
+                                            .lineLimit(1)
+                                            .truncationMode(.middle)
+                                    }
+                                }
                                 Spacer()
                                 Button {
                                     NSWorkspace.shared.activateFileViewerSelecting([item.url])

@@ -36,7 +36,7 @@ struct QuickScanView: View {
 
     /// Cache hue turns warm orange when above normal (>= 2 GB), never red.
     private var junkIsElevated: Bool {
-        junkCleaner.totalSelectedBytes >= QuickScanService.elevatedCacheBytes
+        junkCleaner.quickScanSelectedBytes >= QuickScanService.elevatedCacheBytes
     }
 
     private var junkTint: Color {
@@ -76,7 +76,7 @@ struct QuickScanView: View {
     }
 
     private var hasAnythingToClean: Bool {
-        quickScan.includeMemoryFlush || junkCleaner.totalSelectedCount > 0 || !selectedUnusedApps.isEmpty
+        quickScan.includeMemoryFlush || junkCleaner.quickScanSelectedCount > 0 || !selectedUnusedApps.isEmpty
     }
 
     var body: some View {
@@ -337,7 +337,7 @@ struct QuickScanView: View {
     // MARK: - Results Summary Card
 
     private var resultsSummaryCard: some View {
-        let totalDiskCleanable = junkCleaner.totalSelectedBytes + selectedUnusedBytes
+        let totalDiskCleanable = junkCleaner.quickScanSelectedBytes + selectedUnusedBytes
         let updateCount = softwareUpdater.updates.count
 
         return SubtleCard(padding: 20, accentGlow: true, glowTint: overallGlowTint) {
@@ -509,7 +509,7 @@ struct QuickScanView: View {
     // 2. System Junk & Caches Card (Mint normally, Orange when >= 2 GB — NEVER red!)
     private var systemJunkCategoryCard: some View {
         let isExpanded = quickScan.expandedSections.contains(.junk)
-        let allJunkItems = junkCleaner.groups.flatMap(\.items).sorted { $0.sizeBytes > $1.sizeBytes }
+        let allJunkItems = junkCleaner.quickScanGroups.flatMap(\.items).sorted { $0.sizeBytes > $1.sizeBytes }
         let previewLimit = 10
         let displayed = showAllJunkPreview ? allJunkItems : Array(allJunkItems.prefix(previewLimit))
         let hiddenCount = max(0, allJunkItems.count - previewLimit)
@@ -518,11 +518,11 @@ struct QuickScanView: View {
             VStack(spacing: 0) {
                 HStack(spacing: 12) {
                     MinimalCheckbox(
-                        isChecked: junkCleaner.allItemsSelected,
-                        isMixed: !junkCleaner.allItemsSelected && junkCleaner.totalSelectedCount > 0
+                        isChecked: junkCleaner.allQuickScanItemsSelected,
+                        isMixed: !junkCleaner.allQuickScanItemsSelected && junkCleaner.quickScanSelectedCount > 0
                     ) {
                         withAnimation(BrimTheme.snappySpring) {
-                            junkCleaner.setAllSelected(!junkCleaner.allItemsSelected)
+                            junkCleaner.setAllSelected(!junkCleaner.allQuickScanItemsSelected, excludingCategories: [.developerCaches])
                         }
                     }
 
@@ -549,7 +549,7 @@ struct QuickScanView: View {
 
                     Spacer()
 
-                    Text(junkCleaner.totalSelectedBytes > 0 ? ByteFormat.string(junkCleaner.totalSelectedBytes) : "Clean")
+                    Text(junkCleaner.quickScanSelectedBytes > 0 ? ByteFormat.string(junkCleaner.quickScanSelectedBytes) : "Clean")
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(junkLabelColor)
                         .monospacedDigit()
@@ -949,7 +949,7 @@ struct QuickScanView: View {
             Spacer()
 
             Button {
-                if junkCleaner.totalSelectedCount > 0 || !selectedUnusedApps.isEmpty {
+                if junkCleaner.quickScanSelectedCount > 0 || !selectedUnusedApps.isEmpty {
                     showCleanupConfirmation = true
                 } else {
                     Task {
@@ -1060,7 +1060,7 @@ struct QuickScanView: View {
     }
 
     private var cleanupButtonLabel: String {
-        if !selectedUnusedApps.isEmpty || junkCleaner.totalSelectedCount > 0 {
+        if !selectedUnusedApps.isEmpty || junkCleaner.quickScanSelectedCount > 0 {
             return "Clean Up"
         }
         return "Flush Memory"
@@ -1071,8 +1071,8 @@ struct QuickScanView: View {
         if quickScan.includeMemoryFlush {
             items.append("Flush memory")
         }
-        if junkCleaner.totalSelectedCount > 0 {
-            items.append("Move \(ByteFormat.string(junkCleaner.totalSelectedBytes)) junk to Trash")
+        if junkCleaner.quickScanSelectedCount > 0 {
+            items.append("Move \(ByteFormat.string(junkCleaner.quickScanSelectedBytes)) junk to Trash")
         }
         if !selectedUnusedApps.isEmpty {
             items.append("Uninstall \(selectedUnusedApps.count) app\(selectedUnusedApps.count == 1 ? "" : "s")")
@@ -1085,8 +1085,8 @@ struct QuickScanView: View {
         if quickScan.includeMemoryFlush {
             lines.append("• Release inactive and purgeable memory caches")
         }
-        if junkCleaner.totalSelectedCount > 0 {
-            lines.append("• Move \(junkCleaner.totalSelectedCount) safe cache/log items (\(ByteFormat.string(junkCleaner.totalSelectedBytes))) to Trash")
+        if junkCleaner.quickScanSelectedCount > 0 {
+            lines.append("• Move \(junkCleaner.quickScanSelectedCount) safe cache/log items (\(ByteFormat.string(junkCleaner.quickScanSelectedBytes))) to Trash")
         }
         if !selectedUnusedApps.isEmpty {
             let names = selectedUnusedApps.prefix(3).map(\.name).joined(separator: ", ")

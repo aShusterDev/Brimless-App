@@ -132,7 +132,7 @@ final class QuickScanService {
         if memoryService.snapshot.pressure != .normal {
             defaultOpen.insert(.memory)
         }
-        if junkCleaner.totalSelectedBytes >= Self.elevatedCacheBytes {
+        if junkCleaner.quickScanSelectedBytes >= Self.elevatedCacheBytes {
             defaultOpen.insert(.junk)
         }
         if !softwareUpdater.updates.isEmpty {
@@ -154,7 +154,7 @@ final class QuickScanService {
     ) async {
         guard !isCleaning else { return }
         let appsToRemove = appScanner.unusedApps(olderThanDays: unusedAppDays).filter { selectedUnusedAppIDs.contains($0.id) }
-        let hasJunk = junkCleaner.totalSelectedCount > 0
+        let hasJunk = junkCleaner.quickScanSelectedCount > 0
         guard includeMemoryFlush || hasJunk || !appsToRemove.isEmpty else { return }
 
         isCleaning = true
@@ -186,7 +186,7 @@ final class QuickScanService {
                 icon: "sparkles",
                 task: .clean
             )
-            if let junkRes = await junkCleaner.cleanSelected(), junkRes.removedCount > 0 {
+            if let junkRes = await junkCleaner.cleanSelected(excludingCategories: [.developerCaches]), junkRes.removedCount > 0 {
                 totalDiskBytes += junkRes.reclaimedBytes
                 parts.append("moved \(ByteFormat.string(junkRes.reclaimedBytes)) junk to Trash")
             }

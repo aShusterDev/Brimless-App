@@ -354,6 +354,66 @@ enum SystemSafetyGuard {
         return !isSystemProtectedPath(resolved, homePath: homePath)
     }
 
+    /// Explicit allowlist of scoped developer cache directories whose *direct children*
+    /// may be moved to Trash when explicitly opted into by the user.
+    /// Intentionally excludes `~/.npm` root, `~/.cargo/bin`, `~/.gradle` root, project
+    /// `node_modules`, and Docker (which cannot use Trash).
+    private static let allowedDevCacheRelativeParentDirs: [String] = [
+        "Library/Caches/Homebrew",
+        "Library/Caches/pip",
+        "Library/Caches/Yarn",
+        "Library/Caches/pnpm",
+        ".npm/_cacache",
+        ".gradle/caches",
+        ".cargo/registry/cache",
+        ".cargo/registry/src"
+    ]
+
+    /// Returns `true` only if `url` is a direct child inside one of the 8 explicitly allowlisted
+    /// developer package cache directories (never the parent directory itself, never `~/.npm`,
+    /// `~/.cargo/bin`, `~/.gradle` root, or any project `node_modules`).
+    ///
+    /// Core `isSafeToTrash` intentionally remains `false` for dot-folder dev caches.
+    static func isSafeDevCacheItem(
+        _ url: URL,
+        homePath rawHomePath: String = SystemSafetyGuard.defaultHomePath
+    ) -> Bool {
+        let homePath = normalizedHomePath(rawHomePath)
+        let allowedParents = allowedDevCacheRelativeParentDirs.map { "\(homePath)/\($0)" }
+        let stdURL = url.standardizedFileURL
+        let stdPath = stdURL.path
+        let resolvedPath = resolvedTargetPath(for: stdURL)
+        let resolvedURL = URL(fileURLWithPath: resolvedPath).standardizedFileURL
+
+        if isSystemProtectedPath(stdPath, homePath: homePath) || isSystemProtectedPath(resolvedPath, homePath: homePath) {
+            return false
+        }
+        if allowedParents.contains(stdPath) || allowedParents.contains(resolvedPath) {
+            return false
+        }
+        if stdURL.pathExtension.lowercased() == "app" || resolvedURL.pathExtension.lowercased() == "app" {
+            return false
+        }
+
+        let name = stdURL.lastPathComponent
+        guard !name.isEmpty, name != ".", name != ".." else { return false }
+
+        let parentPath = stdURL.deletingLastPathComponent().path
+        let resolvedParentPath = stdURL.deletingLastPathComponent().resolvingSymlinksInPath().path
+        guard allowedParents.contains(parentPath), allowedParents.contains(resolvedParentPath) else {
+            return false
+        }
+
+        // If symlink, its resolved target must remain strictly inside one of the allowed dev cache parents
+        if resolvedPath != stdPath {
+            guard allowedParents.contains(where: { resolvedPath.hasPrefix($0 + "/") }) else {
+                return false
+            }
+        }
+
+        return true
+    }
+
     /// Returns `true` only if `url` is a valid destination for restoring a previously-trashed
     /// Brimless item via Put Back (must pass one of Brimless's explicit safe-trash scopes and
     /// never point into system or protected directories).
@@ -368,6 +428,9 @@ enum SystemSafetyGuard {
             return true
         }
         if isSafeUserSelectedBigLibraryFile(url, homePath: rawHomePath) {
+            return true
+        }
+        if isSafeDevCacheItem(url, homePath: rawHomePath) {
             return true
         }
         return false
@@ -392,6 +455,12 @@ enum SystemSafetyGuard {
         // Exact allowlisted parent directories (e.g. ~/Library/Caches, ~/Library/LaunchAgents)
         let allowedDirectParents = allowedUserParentDirs(for: homePath)
         if allowedDirectParents.contains(stdPath) && allowedDirectParents.contains(resolvedPath) {
+            return true
+        }
+
+        // Exact allowlisted developer cache parent directories
+        let devCacheParents = allowedDevCacheRelativeParentDirs.map { "\(homePath)/\($0)" }
+        if devCacheParents.contains(stdPath) && devCacheParents.contains(resolvedPath) {
             return true
         }
 

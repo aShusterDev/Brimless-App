@@ -279,15 +279,28 @@ final class UpdateService {
     }
 
     nonisolated static func isVersion(_ candidate: String, newerThan current: String) -> Bool {
-        let a = candidate.split(separator: ".").map { Int($0) ?? 0 }
-        let b = current.split(separator: ".").map { Int($0) ?? 0 }
-        let count = max(a.count, b.count)
+        let parsedA = parseSemVer(candidate)
+        let parsedB = parseSemVer(current)
+        let count = max(parsedA.core.count, parsedB.core.count)
         for i in 0..<count {
-            let av = i < a.count ? a[i] : 0
-            let bv = i < b.count ? b[i] : 0
+            let av = i < parsedA.core.count ? parsedA.core[i] : 0
+            let bv = i < parsedB.core.count ? parsedB.core[i] : 0
             if av != bv { return av > bv }
         }
+        // When core numbers match, a final release (no pre-release suffix) is newer than a pre-release.
+        if parsedA.isPrerelease != parsedB.isPrerelease {
+            return !parsedA.isPrerelease
+        }
         return false
+    }
+
+    private nonisolated static func parseSemVer(_ raw: String) -> (core: [Int], isPrerelease: Bool) {
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        let dashParts = trimmed.split(separator: "-", maxSplits: 1)
+        let coreStr = dashParts.first.map(String.init) ?? ""
+        let isPrerelease = dashParts.count > 1
+        let core = coreStr.split(separator: ".").map { Int($0) ?? 0 }
+        return (core, isPrerelease)
     }
 
     private static func stripHTML(_ html: String) -> String {

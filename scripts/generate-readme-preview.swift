@@ -152,25 +152,31 @@ for (idx, item) in navItems.enumerated() {
     drawText(item.1, x: rowRect.maxX - 12, y: rowRect.minY + 12.5, size: 11.5, weight: .semibold, color: item.3, alignRight: true)
 }
 
-// Sidebar Hardware Footer
+// Sidebar Hardware Footer (unified with Battery & Thermal micro-pills)
 ctx.setFillColor(rgba(1, 1, 1, 0.08))
-ctx.fill(CGRect(x: sbRect.minX + 16, y: winRect.minY + 70, width: sbW - 32, height: 1))
-drawText("●  Apple M3", x: sbRect.minX + 18, y: winRect.minY + 48, size: 11.5, weight: .semibold, color: NSColor(calibratedRed: 0.24, green: 0.86, blue: 0.72, alpha: 1))
-drawText("16.00 GB Unified Memory", x: sbRect.minX + 18, y: winRect.minY + 32, size: 10.5, weight: .medium, color: NSColor(white: 0.62, alpha: 0.85))
-drawText("macOS Sonoma+", x: sbRect.minX + 18, y: winRect.minY + 18, size: 10, weight: .regular, color: NSColor(white: 0.45, alpha: 0.85))
+ctx.fill(CGRect(x: sbRect.minX + 16, y: winRect.minY + 104, width: sbW - 32, height: 1))
+drawText("●  Apple M3", x: sbRect.minX + 18, y: winRect.minY + 82, size: 11.5, weight: .semibold, color: NSColor(calibratedRed: 0.24, green: 0.86, blue: 0.72, alpha: 1))
+drawText("16.00 GB Unified Memory", x: sbRect.minX + 18, y: winRect.minY + 66, size: 10.5, weight: .medium, color: NSColor(white: 0.62, alpha: 0.85))
+drawText("macOS Sonoma+", x: sbRect.minX + 18, y: winRect.minY + 52, size: 10, weight: .regular, color: NSColor(white: 0.45, alpha: 0.85))
 
-// 4. Main Detail Area: Memory + Battery/Thermal + Active Applications (Morph Quit)
+let pillW = (sbW - 36 - 6) * 0.5
+let batPill = CGRect(x: sbRect.minX + 18, y: winRect.minY + 18, width: pillW, height: 24)
+fillRoundRect(batPill, radius: 12, color: rgba(0.24, 0.86, 0.72, 0.14))
+strokeRoundRect(batPill, radius: 12, color: rgba(0.24, 0.86, 0.72, 0.36), width: 1)
+drawText("96% Health", x: batPill.midX, y: batPill.minY + 7.5, size: 10.5, weight: .semibold, color: NSColor(calibratedRed: 0.45, green: 0.94, blue: 0.84, alpha: 1), centerX: true)
+
+let tempPill = CGRect(x: batPill.maxX + 6, y: winRect.minY + 18, width: pillW, height: 24)
+fillRoundRect(tempPill, radius: 12, color: rgba(1, 1, 1, 0.055))
+strokeRoundRect(tempPill, radius: 12, color: rgba(1, 1, 1, 0.12), width: 1)
+drawText("Cool · 31.8°C", x: tempPill.midX, y: tempPill.minY + 7.5, size: 10.5, weight: .semibold, color: NSColor(calibratedRed: 0.45, green: 0.92, blue: 0.82, alpha: 0.95), centerX: true)
+
+// 4. Main Detail Area: Memory + Active Applications (Morph Quit)
 let mainX = sbRect.maxX + 30
 let mainW = winRect.maxX - mainX - 30
 
-// Header + Battery/Thermal Pill
+// Header
 drawText("Memory", x: mainX, y: winRect.maxY - 56, size: 26, weight: .semibold, color: .white)
 drawText("Live physical memory usage and one-click cache flush.", x: mainX, y: winRect.maxY - 76, size: 13, weight: .regular, color: NSColor(white: 0.65, alpha: 0.9))
-
-let hwPill = CGRect(x: mainX + mainW - 246, y: winRect.maxY - 68, width: 246, height: 28)
-fillRoundRect(hwPill, radius: 14, color: rgba(1, 1, 1, 0.055))
-strokeRoundRect(hwPill, radius: 14, color: rgba(1, 1, 1, 0.12), width: 1)
-drawText("Battery 96% Health · 118 cyc · Cool", x: hwPill.midX, y: hwPill.minY + 9.5, size: 11, weight: .semibold, color: NSColor(calibratedRed: 0.45, green: 0.92, blue: 0.82, alpha: 0.95), centerX: true)
 
 // Overview Glass Card
 let card1 = CGRect(x: mainX, y: winRect.maxY - 318, width: mainW, height: 222)

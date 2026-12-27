@@ -194,6 +194,106 @@ private struct AnimatedSidebarActionPill: View {
     }
 }
 
+/// Compact hover-morph hardware telemetry pill (Battery Health / System Temperature)
+/// tucked directly into the bottom-left system info block.
+private struct HardwareTelemetryMorphPill: View {
+    let icon: String
+    let restLabel: String
+    let hoverLabel: String
+    let isAlert: Bool
+    let helpText: String
+
+    @ViewState private var isHovered = false
+
+    private var accentColor: Color {
+        isAlert ? Color.orange : BrimTheme.accentText
+    }
+
+    private var glowColor: Color {
+        isAlert ? Color.orange : BrimTheme.mint
+    }
+
+    var body: some View {
+        HStack(spacing: 5) {
+            Image(systemName: icon)
+                .font(.system(size: 10.5, weight: .semibold))
+                .foregroundStyle(isHovered ? (isAlert ? Color.orange : BrimTheme.mint) : accentColor)
+                .scaleEffect(isHovered ? 1.08 : 1.0)
+
+            ZStack(alignment: .leading) {
+                Text(restLabel)
+                    .font(.system(size: 10.5, weight: .semibold))
+                    .foregroundStyle(isAlert ? Color.orange : .primary.opacity(0.88))
+                    .lineLimit(1)
+                    .opacity(isHovered ? 0 : 1)
+                    .offset(y: isHovered ? -4 : 0)
+                    .scaleEffect(isHovered ? 0.94 : 1.0)
+
+                Text(hoverLabel)
+                    .font(.system(size: 10.5, weight: .semibold))
+                    .foregroundStyle(isAlert ? Color.orange : BrimTheme.mint)
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
+                    .opacity(isHovered ? 1 : 0)
+                    .offset(y: isHovered ? 0 : 4)
+                    .scaleEffect(isHovered ? 1.0 : 0.94)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 5)
+        .background(
+            Capsule(style: .continuous)
+                .fill(isHovered ? glowColor.opacity(0.15) : Color.primary.opacity(0.055))
+                .shadow(color: glowColor.opacity(isHovered ? 0.18 : 0), radius: isHovered ? 6 : 0, y: 1.5)
+        )
+        .overlay(
+            Capsule(style: .continuous)
+                .strokeBorder(isHovered ? glowColor.opacity(0.42) : Color.white.opacity(0.095), lineWidth: 1)
+        )
+        .offset(y: isHovered ? -0.5 : 0)
+        .contentShape(Capsule())
+        .help(helpText)
+        .animation(BrimTheme.snappySpring, value: isHovered)
+        .onHover { isHovered = $0 }
+    }
+}
+
+/// Compact hoverable icon badge for the collapsed sidebar footer.
+private struct CollapsedHardwareIconBadge: View {
+    let icon: String
+    let isAlert: Bool
+    let width: CGFloat
+    let helpText: String
+
+    @ViewState private var isHovered = false
+
+    private var glowColor: Color {
+        isAlert ? Color.orange : BrimTheme.mint
+    }
+
+    var body: some View {
+        Image(systemName: icon)
+            .font(.system(size: 10.5, weight: .semibold))
+            .foregroundStyle(isAlert ? Color.orange : (isHovered ? BrimTheme.mint : BrimTheme.accentText))
+            .scaleEffect(isHovered ? 1.10 : 1.0)
+            .frame(width: width, height: 22)
+            .background(
+                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                    .fill(isHovered ? glowColor.opacity(0.18) : Color.primary.opacity(0.055))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                    .strokeBorder(isHovered ? glowColor.opacity(0.45) : Color.white.opacity(0.10), lineWidth: 1)
+            )
+            .contentShape(Rectangle())
+            .help(helpText)
+            .animation(BrimTheme.snappySpring, value: isHovered)
+            .onHover { isHovered = $0 }
+    }
+}
+
 struct ContentView: View {
     let appSettings: AppSettingsService
     let quickScanService: QuickScanService
@@ -427,42 +527,50 @@ struct ContentView: View {
                     .padding(.horizontal, 14)
                     .padding(.bottom, 11)
 
-                HStack(alignment: .center, spacing: 8) {
-                    VStack(alignment: .leading, spacing: 3) {
-                        HStack(spacing: 6) {
-                            Circle()
-                                .fill(BrimTheme.mint)
-                                .frame(width: 6, height: 6)
-                            Text(SystemInfo.chipName)
-                                .font(.system(size: 11, weight: .semibold))
-                                .foregroundStyle(.secondary)
-                                .lineLimit(1)
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(alignment: .center, spacing: 8) {
+                        VStack(alignment: .leading, spacing: 3) {
+                            HStack(spacing: 6) {
+                                Circle()
+                                    .fill(BrimTheme.mint)
+                                    .frame(width: 6, height: 6)
+                                Text(SystemInfo.chipName)
+                                    .font(.system(size: 11, weight: .semibold))
+                                    .foregroundStyle(.secondary)
+                                    .lineLimit(1)
+                            }
+                            Text("\(ByteFormat.memoryString(memoryService.snapshot.totalBytes)) \(SystemInfo.isAppleSilicon ? "Unified Memory" : "Memory")")
+                                .font(.system(size: 10.5, weight: .medium))
+                                .foregroundStyle(.tertiary)
+                                .monospacedDigit()
+                            Text(SystemInfo.macOSVersionString)
+                                .font(.system(size: 10))
+                                .foregroundStyle(.quaternary)
+                                .monospacedDigit()
                         }
-                        Text("\(ByteFormat.memoryString(memoryService.snapshot.totalBytes)) \(SystemInfo.isAppleSilicon ? "Unified Memory" : "Memory")")
-                            .font(.system(size: 10.5, weight: .medium))
-                            .foregroundStyle(.tertiary)
-                            .monospacedDigit()
-                        Text(SystemInfo.macOSVersionString)
-                            .font(.system(size: 10))
-                            .foregroundStyle(.quaternary)
-                            .monospacedDigit()
+
+                        Spacer(minLength: 4)
+
+                        AnimatedSettingsIconButton(isActive: selection == .settings) {
+                            withAnimation(BrimTheme.smoothSpring) {
+                                selection = .settings
+                            }
+                        }
                     }
 
-                    Spacer(minLength: 4)
+                    sidebarHardwareTelemetryRow
+                }
+                .padding(.horizontal, 16)
+                .padding(.bottom, 14)
+                .transition(.opacity)
+            } else {
+                VStack(spacing: 6) {
+                    collapsedHardwareTelemetryRow
 
-                    AnimatedSettingsIconButton(isActive: selection == .settings) {
+                    AnimatedSettingsIconButton(isActive: selection == .settings, compactWidth: 44) {
                         withAnimation(BrimTheme.smoothSpring) {
                             selection = .settings
                         }
-                    }
-                }
-                .padding(.horizontal, 16)
-                .padding(.bottom, 15)
-                .transition(.opacity)
-            } else {
-                AnimatedSettingsIconButton(isActive: selection == .settings, compactWidth: 44) {
-                    withAnimation(BrimTheme.smoothSpring) {
-                        selection = .settings
                     }
                 }
                 .padding(.bottom, 12)
@@ -485,6 +593,91 @@ struct ContentView: View {
         .animation(BrimTheme.smoothSpring, value: updateService.availableUpdate)
         .animation(BrimTheme.smoothSpring, value: updateService.justUpdatedVersion)
         .animation(BrimTheme.sidebarSpring, value: isCollapsed)
+    }
+
+    private var batteryHoverLabel: String {
+        let hw = systemHealth.snapshot
+        if let health = hw.healthPercent {
+            return "\(health)%"
+        }
+        return "\(hw.chargePercent)%"
+    }
+
+    private var batteryHelpText: String {
+        let hw = systemHealth.snapshot
+        var parts: [String] = []
+        if let health = hw.healthPercent {
+            parts.append("Battery Health: \(health)% (\(hw.conditionLabel))")
+        } else {
+            parts.append("Battery: \(hw.chargePercent)%")
+        }
+        if let cycles = hw.cycleCount {
+            parts.append("\(cycles) cycles")
+        }
+        if let watts = hw.adapterWatts, hw.isPluggedIn {
+            parts.append("\(watts)W adapter")
+        }
+        return parts.joined(separator: " · ")
+    }
+
+    private var thermalHoverLabel: String {
+        let hw = systemHealth.snapshot
+        if let temp = hw.temperatureC {
+            return String(format: "%.1f°C", temp)
+        }
+        return hw.thermal.rawValue
+    }
+
+    private var thermalHelpText: String {
+        let hw = systemHealth.snapshot
+        if let temp = hw.temperatureC {
+            return String(format: "System Temperature: %.1f°C · Thermal State: %@", temp, hw.thermal.rawValue)
+        }
+        return "Thermal State: \(hw.thermal.rawValue)"
+    }
+
+    private var sidebarHardwareTelemetryRow: some View {
+        let hw = systemHealth.snapshot
+        return HStack(spacing: 6) {
+            if hw.hasBattery {
+                HardwareTelemetryMorphPill(
+                    icon: hw.isCharging ? "battery.100.bolt" : "battery.100",
+                    restLabel: hw.conditionLabel,
+                    hoverLabel: batteryHoverLabel,
+                    isAlert: hw.isBatteryDegraded,
+                    helpText: batteryHelpText
+                )
+            }
+
+            HardwareTelemetryMorphPill(
+                icon: hw.thermal.isElevated ? "flame.fill" : "thermometer.medium",
+                restLabel: hw.thermal.rawValue,
+                hoverLabel: thermalHoverLabel,
+                isAlert: hw.thermal.isElevated,
+                helpText: thermalHelpText
+            )
+        }
+    }
+
+    private var collapsedHardwareTelemetryRow: some View {
+        let hw = systemHealth.snapshot
+        return HStack(spacing: 4) {
+            if hw.hasBattery {
+                CollapsedHardwareIconBadge(
+                    icon: hw.isCharging ? "battery.100.bolt" : "battery.100",
+                    isAlert: hw.isBatteryDegraded,
+                    width: 20,
+                    helpText: batteryHelpText
+                )
+            }
+
+            CollapsedHardwareIconBadge(
+                icon: hw.thermal.isElevated ? "flame.fill" : "thermometer.medium",
+                isAlert: hw.thermal.isElevated,
+                width: hw.hasBattery ? 20 : 44,
+                helpText: thermalHelpText
+            )
+        }
     }
 
     private var sidebarToggleButton: some View {
@@ -746,7 +939,7 @@ struct ContentView: View {
                 }
             }
         case .memory:
-            MemoryView(memoryService: memoryService, systemHealth: systemHealth, actionHUD: actionHUD)
+            MemoryView(memoryService: memoryService, actionHUD: actionHUD)
         case .applications:
             ApplicationsView(scanner: appScanner, actionHUD: actionHUD)
         case .softwareUpdater:

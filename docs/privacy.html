@@ -157,20 +157,19 @@
     <span class="kicker">Privacy &amp; Network Transparency</span>
     <h1>Every network call Brimless makes.</h1>
     <p class="lead">
-      No accounts, no tracking, no analytics, and no crash-reporting SDKs. Brimless only contacts the network to check for its own signed updates and to look up app updates you asked about. Because Brimless is open source, you can verify every line below directly in the repository.
+      No accounts, no tracking, no analytics, and no crash-reporting SDKs. Brimless only contacts the network to check for its own updates and to look up app updates you asked about. Because Brimless is open source, you can verify every line below directly in the repository.
     </p>
 
     <h2>Exact Outbound Network Calls</h2>
 
     <div class="card">
-      <h3>1. Brimless Update Checks (GitHub Releases / Sparkle Appcast)</h3>
+      <h3>1. Brimless Update Checks (GitHub Releases)</h3>
       <p>
-        Checks <code>https://github.com/aShusterDev/Brimless-App/releases/latest/download/appcast.xml</code> using Sparkle 2 to see if a newer signed version of Brimless is available, and downloads the signed release archive only when you choose to update.
+        Checks <code>https://api.github.com/repos/aShusterDev/Brimless-App/releases/latest</code> to see if a newer version of Brimless is available, and downloads the release archive from GitHub Releases only when you choose to update. (Upcoming <code>v2.0</code> will move update checks to signed Sparkle 2 feeds.)
       </p>
       <div class="meta-row">
-        <span class="meta-pill">When: Daily (if Automatic Updates is on) or on manual check</span>
-        <span class="meta-pill">Sent: Standard HTTP User-Agent with Brimless &amp; macOS version</span>
-        <span class="meta-pill">Sparkle System Profiling: Disabled</span>
+        <span class="meta-pill">When: Automatic checks (if enabled) or on manual check</span>
+        <span class="meta-pill">Sent: Standard HTTP User-Agent with the Brimless app version</span>
       </div>
     </div>
 

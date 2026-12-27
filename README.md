@@ -11,6 +11,7 @@
     <a href="https://ko-fi.com/brimlessapp"><img src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-Ko--fi-1e232a?style=for-the-badge&logo=ko-fi&logoColor=3ddbb8&color=22272e&labelColor=1b2b28" alt="Support Brimless on Ko-fi" /></a>
   </p>
   <p>
+    <img src="https://img.shields.io/github/v/release/aShusterDev/Brimless-App?style=flat-square&label=Latest%20Release&color=3ddbb8&labelColor=1e232a" alt="Latest Release" />
     <img src="https://img.shields.io/badge/macOS-14%20Sonoma%2B-1e232a?style=flat-square&logo=apple&logoColor=white" alt="macOS 14 Sonoma+" />
     <img src="https://img.shields.io/badge/Universal-Apple%20Silicon%20%26%20Intel-1e232a?style=flat-square" alt="Apple Silicon & Intel" />
     <img src="https://img.shields.io/badge/Built%20with-Native%20SwiftUI-1e232a?style=flat-square&logo=swift&logoColor=F05138" alt="Native SwiftUI" />
@@ -96,5 +97,5 @@ brew install --cask aShusterDev/tap/brimless
 ---
 
 <div align="center">
-  <sub>BSD 3-Clause License · Free &amp; Open Source · Built natively with Swift &amp; SwiftUI for macOS</sub>
+  <sub>BSD 3-Clause License · Free &amp; Open Source · <a href="SECURITY.md">Security Policy</a> · <a href="CHANGELOG.md">Changelog</a> · <a href="https://ashusterdev.github.io/Brimless-App/privacy.html">Privacy &amp; Network Calls</a></sub>
 </div>

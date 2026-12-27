@@ -23,8 +23,10 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
-      - name: Determine and validate SemVer + monotonic build number
+      - name: Determine and validate SemVer + date-based monotonic build number
         id: version
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             VER="${{ github.event.inputs.version }}"
@@ -39,8 +41,13 @@ jobs:
             exit 1
           fi
 
-          # Monotonically increasing CFBundleVersion (never resets to 1; required by Sparkle)
-          BUILD_NUM=$((200 + GITHUB_RUN_NUMBER))
+          # Date-based monotonic CFBundleVersion (YYYYMMDD.N) — never resets even if
+          # this workflow is renamed or recreated (required for reliable Sparkle comparisons).
+          TODAY_DASH="$(date -u +%Y-%m-%d)"
+          TODAY_COMPACT="$(date -u +%Y%m%d)"
+          TODAY_COUNT="$(gh release list --limit 30 --json createdAt --jq "[.[] | select(.createdAt | startswith(\"${TODAY_DASH}\"))] | length" 2>/dev/null || echo 0)"
+          SEQ=$((TODAY_COUNT + 1))
+          BUILD_NUM="${TODAY_COMPACT}.${SEQ}"
 
           echo "ver=${VER}" >> "$GITHUB_OUTPUT"
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"

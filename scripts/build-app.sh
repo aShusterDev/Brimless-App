@@ -5,7 +5,7 @@ ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 APP_NAME="Brimless"
 BUNDLE_ID="com.brimless.mac"
 VERSION="${VERSION:-2.0.0}"
-BUILD_NUMBER="${BUILD_NUMBER:-200}"
+BUILD_NUMBER="${BUILD_NUMBER:-$(date -u +%Y%m%d).1}"
 SIGNING_IDENTITY="${SIGNING_IDENTITY:-}"
 KEYCHAIN_PATH="${KEYCHAIN_PATH:-}"
 
@@ -29,7 +29,7 @@ Options:
 
 Environment variables:
   VERSION            CFBundleShortVersionString (SemVer, default: 2.0.0)
-  BUILD_NUMBER       Monotonic CFBundleVersion integer (default: 200)
+  BUILD_NUMBER       Date-based monotonic CFBundleVersion (YYYYMMDD.N, default: today.1)
   SIGNING_IDENTITY   Developer ID Application identity (auto-detected if omitted)
   KEYCHAIN_PATH      Optional keychain path for codesign (used in CI)
 USAGE
@@ -42,13 +42,13 @@ USAGE
   esac
 done
 
-# Enforce strict 3-part SemVer (no 4-part versions) and monotonic integer CFBundleVersion
+# Enforce strict 3-part SemVer (no 4-part versions) and date-based monotonic CFBundleVersion (YYYYMMDD.N)
 if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
   echo "Error: VERSION '$VERSION' must follow 3-part SemVer (e.g. 2.0.0)." >&2
   exit 1
 fi
-if ! [[ "$BUILD_NUMBER" =~ ^[1-9][0-9]*$ ]]; then
-  echo "Error: BUILD_NUMBER '$BUILD_NUMBER' must be a positive monotonically increasing integer." >&2
+if ! [[ "$BUILD_NUMBER" =~ ^[0-9]{8}\.[1-9][0-9]*$ ]]; then
+  echo "Error: BUILD_NUMBER '$BUILD_NUMBER' must follow date-based YYYYMMDD.N format (e.g. 20261227.1)." >&2
   exit 1
 fi
 

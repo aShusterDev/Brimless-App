@@ -25,6 +25,7 @@ final class StartupItemsService {
     private(set) var togglingIDs: Set<String> = []
     private(set) var statusMessage: String?
     private(set) var errorMessage: String?
+    weak var historyService: CleanupHistoryService?
 
     var orphanedCount: Int {
         items.filter(\.isOrphaned).count
@@ -85,19 +86,26 @@ final class StartupItemsService {
 
         let url = item.plistURL
         let label = item.label
-        let removed = await Task.detached(priority: .userInitiated) { () -> Bool in
+        let outcome = await Task.detached(priority: .userInitiated) { () -> (Bool, String?) in
             Self.bootoutAgent(plistURL: url, label: label)
             do {
                 var outURL: NSURL?
                 try FileManager.default.trashItem(at: url, resultingItemURL: &outURL)
-                return true
+                return (true, outURL?.path)
             } catch {
-                return false
+                return (false, nil)
             }
         }.value
 
         togglingIDs.remove(item.id)
-        if removed {
+        if outcome.0 {
+            historyService?.record(
+                source: .startup,
+                itemName: item.plistURL.lastPathComponent,
+                originalURL: item.plistURL,
+                trashedURL: outcome.1.map { URL(fileURLWithPath: $0) },
+                sizeBytes: item.sizeBytes
+            )
             items.removeAll { $0.id == item.id }
             statusMessage = "Moved \(item.displayName) launch agent safely to Trash."
             return true

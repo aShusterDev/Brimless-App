@@ -6,6 +6,7 @@ struct SettingsView: View {
     @Bindable var updateService: UpdateService
     let memoryService: MemoryService
     let systemHealth: SystemHealthService
+    let historyService: CleanupHistoryService
 
     @Environment(HolidayController.self) private var holiday
     @Environment(\.openWindow) private var openWindow
@@ -14,6 +15,7 @@ struct SettingsView: View {
     @ViewState private var showErrorIcon = false
     @ViewState private var isCheckingInline = false
     @ViewState private var resetIconTask: Task<Void, Never>?
+    @ViewState private var showClearHistoryConfirmation = false
 
     private var snap: MemorySnapshot { memoryService.snapshot }
 
@@ -41,6 +43,18 @@ struct SettingsView: View {
         }
         .onAppear {
             settings.refreshLaunchAtLoginStatus()
+        }
+        .confirmationDialog(
+            "Clear Cleanup History?",
+            isPresented: $showClearHistoryConfirmation,
+            titleVisibility: .visible
+        ) {
+            Button("Clear History Log", role: .destructive) {
+                historyService.clearHistory()
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("This deletes Brimless's local cleanup history file. Items currently in Trash are untouched.")
         }
     }
 
@@ -394,6 +408,31 @@ struct SettingsView: View {
                             .buttonStyle(.plain)
                         }
                     }
+                }
+
+                HairlineDivider()
+
+                HStack(spacing: 12) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Cleanup History")
+                            .font(.system(size: 12.5, weight: .semibold))
+                        Text("Local log of Trash moves (kept up to \(CleanupHistoryService.maxAgeDays) days or \(CleanupHistoryService.maxEntries) items)")
+                            .font(.system(size: 11))
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Button {
+                        showClearHistoryConfirmation = true
+                    } label: {
+                        Text(historyService.entries.isEmpty ? "Empty" : "Clear (\(historyService.entries.count))")
+                            .font(.system(size: 11.5, weight: .medium))
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 5.5)
+                            .fixedSize()
+                    }
+                    .buttonStyle(BrimSubtleButtonStyle(cornerRadius: 8, hoverFillOpacity: 0.12, restingFillOpacity: 0.06, showHoverBorder: true))
+                    .disabled(historyService.entries.isEmpty)
+                    .opacity(historyService.entries.isEmpty ? 0.5 : 1)
                 }
 
                 if holiday.isHolidayActive {

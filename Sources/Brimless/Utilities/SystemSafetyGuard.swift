@@ -354,6 +354,64 @@ enum SystemSafetyGuard {
         return !isSystemProtectedPath(resolved, homePath: homePath)
     }
 
+    /// Returns `true` only if `url` is a valid destination for restoring a previously-trashed
+    /// Brimless item via Put Back (must pass one of Brimless's explicit safe-trash scopes and
+    /// never point into system or protected directories).
+    static func isSafeRestoreDestination(
+        _ url: URL,
+        homePath rawHomePath: String = SystemSafetyGuard.defaultHomePath
+    ) -> Bool {
+        if isSafeToTrash(url, homePath: rawHomePath) {
+            return true
+        }
+        if isSafeUserSelectedPersonalFile(url, homePath: rawHomePath) {
+            return true
+        }
+        if isSafeUserSelectedBigLibraryFile(url, homePath: rawHomePath) {
+            return true
+        }
+        return false
+    }
+
+    /// Returns `true` only if a missing parent folder of a restored item may be safely recreated
+    /// during Put Back. Strictly confined to allowlisted user Library roots, user Applications,
+    /// or non-hidden subdirectories inside Downloads / Documents / Desktop / Big Files Library roots.
+    static func isSafeRestoreParentDirectory(
+        _ parentURL: URL,
+        homePath rawHomePath: String = SystemSafetyGuard.defaultHomePath
+    ) -> Bool {
+        let homePath = normalizedHomePath(rawHomePath)
+        let stdURL = parentURL.standardizedFileURL
+        let stdPath = stdURL.path
+        let resolvedPath = resolvedTargetPath(for: stdURL)
+
+        if isSystemProtectedPath(stdPath, homePath: homePath) || isSystemProtectedPath(resolvedPath, homePath: homePath) {
+            return false
+        }
+
+        // Exact allowlisted parent directories (e.g. ~/Library/Caches, ~/Library/LaunchAgents)
+        let allowedDirectParents = allowedUserParentDirs(for: homePath)
+        if allowedDirectParents.contains(stdPath) && allowedDirectParents.contains(resolvedPath) {
+            return true
+        }
+
+        // Exact personal folder roots (~/Downloads, ~/Documents, ~/Desktop)
+        let personalRoots = allowedPersonalRelativeDirs.map { "\(homePath)/\($0)" }
+        if personalRoots.contains(stdPath) && personalRoots.contains(resolvedPath) {
+            return true
+        }
+
+        // Nested non-hidden subdirectories inside personal roots or Big Files Library roots
+        if isSafeUserSelectedPersonalFile(stdURL, homePath: homePath) {
+            return true
+        }
+        if isSafeUserSelectedBigLibraryFile(stdURL, homePath: homePath) {
+            return true
+        }
+
+        return false
+    }
+
     static func isProtectedItemName(_ lowercasedName: String) -> Bool {
         if lowercasedName.isEmpty || lowercasedName == "." || lowercasedName == ".." {
             return true

@@ -83,6 +83,7 @@ final class AppScannerService {
     private(set) var lastSummary: UninstallSummary?
     private(set) var errorMessage: String?
     private(set) var dropFeedbackMessage: String?
+    weak var historyService: CleanupHistoryService?
 
     var searchQuery: String = ""
     var sortOrder: AppSortOrder = .size
@@ -509,6 +510,7 @@ final class AppScannerService {
 
         var trashedCount = 0
         var reclaimedBytes: UInt64 = 0
+        var recordedMoves: [RecordedTrashMove] = []
         var mainBundleEntry: (item: AssociatedFileItem, bytes: UInt64)?
         var leftoverRecycleQueue: [(item: AssociatedFileItem, bytes: UInt64)] = []
 
@@ -533,6 +535,15 @@ final class AppScannerService {
                 try fm.trashItem(at: entry.item.url, resultingItemURL: &trashedURL)
                 trashedCount += 1
                 reclaimedBytes += entry.bytes
+                recordedMoves.append(
+                    RecordedTrashMove(
+                        source: .applications,
+                        itemName: entry.item.name,
+                        originalPath: entry.item.url.path,
+                        trashedPath: trashedURL?.path,
+                        sizeBytes: entry.bytes
+                    )
+                )
             } catch {
                 leftoverRecycleQueue.append(entry)
             }
@@ -543,10 +554,12 @@ final class AppScannerService {
         var failedPaths: [String] = []
         if let mainEntry = mainBundleEntry {
             var mainTrashed = false
+            var mainTrashedPath: String?
             do {
                 var outURL: NSURL?
                 try fm.trashItem(at: mainEntry.item.url, resultingItemURL: &outURL)
                 mainTrashed = true
+                mainTrashedPath = outURL?.path
             } catch {
                 // App requires Finder Touch ID authentication (e.g. App Store or admin-owned /Applications bundle)
             }
@@ -554,9 +567,19 @@ final class AppScannerService {
             if mainTrashed || !fm.fileExists(atPath: mainEntry.item.url.path) {
                 trashedCount += 1
                 reclaimedBytes += mainEntry.bytes
+                recordedMoves.append(
+                    RecordedTrashMove(
+                        source: .applications,
+                        itemName: mainEntry.item.name,
+                        originalPath: mainEntry.item.url.path,
+                        trashedPath: mainTrashedPath,
+                        sizeBytes: mainEntry.bytes
+                    )
+                )
             } else {
                 let (recycled, cancelled) = await recycleViaFinder([mainEntry.item.url])
                 if cancelled {
+                    historyService?.recordBatch(recordedMoves)
                     return TrashOperationResult(
                         trashedCount: trashedCount,
                         reclaimedBytes: reclaimedBytes,
@@ -564,13 +587,35 @@ final class AppScannerService {
                         cancelled: true
                     )
                 }
-                if recycled.contains(mainEntry.item.url) || !fm.fileExists(atPath: mainEntry.item.url.path) {
+                if let destURL = recycled[mainEntry.item.url] {
                     trashedCount += 1
                     reclaimedBytes += mainEntry.bytes
+                    recordedMoves.append(
+                        RecordedTrashMove(
+                            source: .applications,
+                            itemName: mainEntry.item.name,
+                            originalPath: mainEntry.item.url.path,
+                            trashedPath: destURL.path,
+                            sizeBytes: mainEntry.bytes
+                        )
+                    )
+                } else if !fm.fileExists(atPath: mainEntry.item.url.path) {
+                    trashedCount += 1
+                    reclaimedBytes += mainEntry.bytes
+                    recordedMoves.append(
+                        RecordedTrashMove(
+                            source: .applications,
+                            itemName: mainEntry.item.name,
+                            originalPath: mainEntry.item.url.path,
+                            trashedPath: nil,
+                            sizeBytes: mainEntry.bytes
+                        )
+                    )
                 } else {
                     // Try Finder AppleEvent once for Touch ID prompt (never fall back to the scary osascript admin script!)
                     let finderRes = await deleteViaFinderApp([mainEntry.item.url])
                     if finderRes.cancelled {
+                        historyService?.recordBatch(recordedMoves)
                         return TrashOperationResult(
                             trashedCount: trashedCount,
                             reclaimedBytes: reclaimedBytes,
@@ -581,6 +626,15 @@ final class AppScannerService {
                     if !fm.fileExists(atPath: mainEntry.item.url.path) {
                         trashedCount += 1
                         reclaimedBytes += mainEntry.bytes
+                        recordedMoves.append(
+                            RecordedTrashMove(
+                                source: .applications,
+                                itemName: mainEntry.item.name,
+                                originalPath: mainEntry.item.url.path,
+                                trashedPath: nil,
+                                sizeBytes: mainEntry.bytes
+                            )
+                        )
                     } else {
                         failedPaths.append(mainEntry.item.displayPath)
                         errorMessage = "macOS protected \(appName) from being moved automatically. Click the folder icon to drag it to Trash in Finder."
@@ -598,12 +652,34 @@ final class AppScannerService {
             }
             let (recycled, cancelled) = await recycleViaFinder([entry.item.url])
             if cancelled { break }
-            if recycled.contains(entry.item.url) || !fm.fileExists(atPath: entry.item.url.path) {
+            if let destURL = recycled[entry.item.url] {
                 trashedCount += 1
                 reclaimedBytes += entry.bytes
+                recordedMoves.append(
+                    RecordedTrashMove(
+                        source: .applications,
+                        itemName: entry.item.name,
+                        originalPath: entry.item.url.path,
+                        trashedPath: destURL.path,
+                        sizeBytes: entry.bytes
+                    )
+                )
+            } else if !fm.fileExists(atPath: entry.item.url.path) {
+                trashedCount += 1
+                reclaimedBytes += entry.bytes
+                recordedMoves.append(
+                    RecordedTrashMove(
+                        source: .applications,
+                        itemName: entry.item.name,
+                        originalPath: entry.item.url.path,
+                        trashedPath: nil,
+                        sizeBytes: entry.bytes
+                    )
+                )
             }
         }
 
+        historyService?.recordBatch(recordedMoves)
         return TrashOperationResult(
             trashedCount: trashedCount,
             reclaimedBytes: reclaimedBytes,
@@ -654,17 +730,17 @@ final class AppScannerService {
         }
     }
 
-    private func recycleViaFinder(_ urls: [URL]) async -> (recycled: Set<URL>, cancelled: Bool) {
+    private func recycleViaFinder(_ urls: [URL]) async -> (recycled: [URL: URL], cancelled: Bool) {
         let safe = urls.filter { SystemSafetyGuard.isSafeToTrash($0) }
-        guard !safe.isEmpty else { return ([], false) }
+        guard !safe.isEmpty else { return ([:], false) }
 
         return await withCheckedContinuation { continuation in
             NSWorkspace.shared.recycle(safe) { newURLs, error in
                 if let nsErr = error as NSError?,
                    nsErr.code == NSUserCancelledError || nsErr.code == -128 {
-                    continuation.resume(returning: (Set(newURLs.keys), true))
+                    continuation.resume(returning: (newURLs, true))
                 } else {
-                    continuation.resume(returning: (Set(newURLs.keys), false))
+                    continuation.resume(returning: (newURLs, false))
                 }
             }
         }

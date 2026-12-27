@@ -10,10 +10,11 @@ enum SidebarDestination: String, CaseIterable, Identifiable {
     case junk = "System Junk"
     case bigFiles = "Big Files"
     case startup = "Startup Items"
+    case history = "History"
     case settings = "Settings"
 
     static var mainNavItems: [SidebarDestination] {
-        [.quickScan, .memory, .applications, .softwareUpdater, .junk, .bigFiles, .startup]
+        [.quickScan, .memory, .applications, .softwareUpdater, .junk, .bigFiles, .startup, .history]
     }
 
     var id: String { rawValue }
@@ -27,6 +28,7 @@ enum SidebarDestination: String, CaseIterable, Identifiable {
         case .junk: return "sparkles"
         case .bigFiles: return "doc.text.magnifyingglass"
         case .startup: return "bolt.circle"
+        case .history: return "clock.arrow.circlepath"
         case .settings: return "gearshape.fill"
         }
     }
@@ -324,6 +326,7 @@ struct ContentView: View {
     let softwareUpdater: SoftwareUpdaterService
     let junkCleaner: JunkCleanerService
     let bigFilesService: BigFilesService
+    let historyService: CleanupHistoryService
     @Bindable var updateService: UpdateService
     let actionHUD: ActionHUDService
 
@@ -983,6 +986,14 @@ struct ContentView: View {
                     background: startupService.orphanedCount > 0 ? BrimTheme.amber.opacity(0.24) : Color.primary.opacity(0.14)
                 )
             }
+        case .history:
+            if !historyService.entries.isEmpty {
+                miniCornerPill(
+                    text: "\(historyService.entries.count)",
+                    foreground: isSelected ? BrimTheme.ice : .secondary,
+                    background: Color.primary.opacity(0.14)
+                )
+            }
         case .settings:
             EmptyView()
         }
@@ -1070,6 +1081,13 @@ struct ContentView: View {
                     .foregroundStyle(isSelected ? BrimTheme.accentText : .secondary)
                     .monospacedDigit()
             }
+        case .history:
+            if !historyService.entries.isEmpty {
+                Text("\(historyService.entries.count)")
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(isSelected ? BrimTheme.accentText : .secondary)
+                    .monospacedDigit()
+            }
         case .settings:
             EmptyView()
         }
@@ -1108,12 +1126,15 @@ struct ContentView: View {
             BigFilesView(service: bigFilesService, actionHUD: actionHUD)
         case .startup:
             StartupView(startupService: startupService, actionHUD: actionHUD)
+        case .history:
+            CleanupHistoryView(history: historyService, actionHUD: actionHUD)
         case .settings:
             SettingsView(
                 settings: appSettings,
                 updateService: updateService,
                 memoryService: memoryService,
-                systemHealth: systemHealth
+                systemHealth: systemHealth,
+                historyService: historyService
             )
         }
     }

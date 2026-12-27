@@ -148,6 +148,7 @@ final class BigFilesService {
     private(set) var deniedRoots: Set<BigFilesScanRoot> = []
 
     private(set) var lastTrashResult: BigFilesTrashResult?
+    weak var historyService: CleanupHistoryService?
     var threshold: BigFilesThreshold = .mb100
     var sortOrder: BigFilesSortOrder = .largest
     var filterRoot: BigFilesScanRoot? = nil
@@ -332,6 +333,7 @@ final class BigFilesService {
             var trashedIDs = Set<String>()
             var reclaimedBytes: UInt64 = 0
             var failedPaths: [String] = []
+            var recordedMoves: [RecordedTrashMove] = []
 
             for item in targets {
                 let isSafe: Bool
@@ -356,6 +358,15 @@ final class BigFilesService {
                     try fm.trashItem(at: item.url, resultingItemURL: &resultingURL)
                     trashedIDs.insert(item.id)
                     reclaimedBytes += item.allocatedBytes
+                    recordedMoves.append(
+                        RecordedTrashMove(
+                            source: .bigFiles,
+                            itemName: item.name,
+                            originalPath: item.url.path,
+                            trashedPath: resultingURL?.path,
+                            sizeBytes: item.allocatedBytes > 0 ? item.allocatedBytes : item.logicalBytes
+                        )
+                    )
                 } catch {
                     failedPaths.append(item.displayPath(homePath: targetHome))
                 }
@@ -363,6 +374,7 @@ final class BigFilesService {
 
             return (
                 trashedIDs: trashedIDs,
+                moves: recordedMoves,
                 result: BigFilesTrashResult(
                     trashedCount: trashedIDs.count,
                     reclaimedBytes: reclaimedBytes,
@@ -371,6 +383,7 @@ final class BigFilesService {
             )
         }.value
 
+        historyService?.recordBatch(outcome.moves)
         items.removeAll { outcome.trashedIDs.contains($0.id) }
         lastTrashResult = outcome.result
         isTrashing = false

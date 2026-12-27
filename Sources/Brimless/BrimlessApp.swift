@@ -58,6 +58,7 @@ public struct BrimlessApp: App {
     @ViewState private var softwareUpdater = SoftwareUpdaterService()
     @ViewState private var junkCleaner = JunkCleanerService()
     @ViewState private var bigFilesService = BigFilesService()
+    @ViewState private var historyService = CleanupHistoryService()
     @ViewState private var updateService = UpdateService()
     @ViewState private var actionHUD = ActionHUDService()
     @ViewState private var holidayController = HolidayController()
@@ -75,12 +76,17 @@ public struct BrimlessApp: App {
                 softwareUpdater: softwareUpdater,
                 junkCleaner: junkCleaner,
                 bigFilesService: bigFilesService,
+                historyService: historyService,
                 updateService: updateService,
                 actionHUD: actionHUD
             )
             .environment(holidayController)
             .ignoresSafeArea(.container, edges: .top)
             .onAppear {
+                junkCleaner.historyService = historyService
+                appScanner.historyService = historyService
+                bigFilesService.historyService = historyService
+                startupService.historyService = historyService
                 updateService.checkOnLaunchSilently()
                 systemHealth.configureHighRAMAction {
                     Task { await memoryService.flushMemory() }

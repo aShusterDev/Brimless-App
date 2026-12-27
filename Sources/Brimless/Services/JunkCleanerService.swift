@@ -77,6 +77,7 @@ final class JunkCleanerService {
     private(set) var lastCleanedBytes: UInt64?
     private(set) var lastCleanedCount: Int = 0
     private(set) var errorMessage: String?
+    weak var historyService: CleanupHistoryService?
 
     var orphanedLeftoverCount: Int {
         groups.first(where: { $0.kind == .orphanedLeftovers })?.items.count ?? 0
@@ -187,10 +188,11 @@ final class JunkCleanerService {
         isCleaning = true
         errorMessage = nil
 
-        let result = await Task.detached(priority: .userInitiated) { () -> (UInt64, Int) in
+        let result = await Task.detached(priority: .userInitiated) { () -> (UInt64, Int, [RecordedTrashMove]) in
             let fm = FileManager.default
             var reclaimed: UInt64 = 0
             var removed = 0
+            var moves: [RecordedTrashMove] = []
 
             for item in selectedItems {
                 guard fm.fileExists(atPath: item.url.path),
@@ -200,13 +202,23 @@ final class JunkCleanerService {
                     try fm.trashItem(at: item.url, resultingItemURL: &outURL)
                     reclaimed += item.sizeBytes
                     removed += 1
+                    moves.append(
+                        RecordedTrashMove(
+                            source: .junk,
+                            itemName: item.name,
+                            originalPath: item.url.path,
+                            trashedPath: outURL?.path,
+                            sizeBytes: item.sizeBytes
+                        )
+                    )
                 } catch {
                     // Skip locked or in-use caches safely.
                 }
             }
-            return (reclaimed, removed)
+            return (reclaimed, removed, moves)
         }.value
 
+        historyService?.recordBatch(result.2)
         lastCleanedBytes = result.0
         lastCleanedCount = result.1
         isCleaning = false

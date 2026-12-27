@@ -19,6 +19,20 @@ enum SidebarDestination: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
+    var localizedTitle: String {
+        switch self {
+        case .quickScan: return BrimStrings.localized("nav.quick_scan")
+        case .memory: return BrimStrings.localized("nav.memory")
+        case .applications: return BrimStrings.localized("nav.applications")
+        case .softwareUpdater: return BrimStrings.localized("nav.software_updater")
+        case .junk: return BrimStrings.localized("nav.system_junk")
+        case .bigFiles: return BrimStrings.localized("nav.big_files")
+        case .startup: return BrimStrings.localized("nav.startup_items")
+        case .history: return BrimStrings.localized("nav.history")
+        case .settings: return BrimStrings.localized("nav.settings")
+        }
+    }
+
     var icon: String {
         switch self {
         case .quickScan: return "sparkle.magnifyingglass"
@@ -464,11 +478,11 @@ struct ContentView: View {
                         .foregroundStyle(BrimTheme.mintGradient)
                 }
 
-                Text("Drop App to Inspect & Uninstall")
+                Text(BrimStrings.localized("apps.drop_title"))
                     .font(.system(size: 16.5, weight: .semibold))
                     .tracking(-0.2)
 
-                Text("Brimless will preview its leftover files before moving anything to Trash.")
+                Text(BrimStrings.localized("apps.drop_subtitle"))
                     .font(.system(size: 12.5))
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
@@ -882,7 +896,7 @@ struct ContentView: View {
                             .foregroundStyle(isSelected ? BrimTheme.accentText : .secondary)
                             .frame(width: 18)
 
-                        Text(item.rawValue)
+                        Text(item.localizedTitle)
                             .font(.system(size: 13, weight: isSelected ? .semibold : .medium))
                             .foregroundStyle(isSelected ? .primary : .secondary)
                             .lineLimit(1)

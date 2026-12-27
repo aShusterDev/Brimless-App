@@ -149,10 +149,10 @@ struct JunkCleanerView: View {
 
     private var junkHeaderTitle: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text("System Junk")
+            Text(BrimStrings.localized("junk.title"))
                 .font(.system(size: 25, weight: .semibold))
                 .tracking(-0.45)
-            Text("Safely preview and move third-party app caches and logs to Trash.")
+            Text(BrimStrings.localized("junk.subtitle"))
                 .font(.system(size: 13))
                 .foregroundStyle(.secondary)
         }
@@ -215,7 +215,7 @@ struct JunkCleanerView: View {
                             Text(group.kind.rawValue)
                                 .font(.system(size: 13.5, weight: .semibold))
                             if group.kind.isExcludedFromQuickScan {
-                                Text("Opt-in")
+                                Text(BrimStrings.localized("junk.dev_caches_opt_in"))
                                     .font(.system(size: 10, weight: .semibold))
                                     .foregroundStyle(BrimTheme.amberText)
                                     .padding(.horizontal, 6.5)

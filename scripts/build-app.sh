@@ -152,6 +152,14 @@ fi
 echo "==> Generating minimalist macOS app icon..."
 swift "$ROOT_DIR/scripts/generate-icon.swift" "$RESOURCES_DIR/AppIcon.icns"
 
+echo "==> Copying localization resources..."
+if [ -d "$ROOT_DIR/Sources/Brimless/Resources/en.lproj" ]; then
+  ditto "$ROOT_DIR/Sources/Brimless/Resources/en.lproj" "$RESOURCES_DIR/en.lproj"
+fi
+if [ -d "$BIN_DIR/Brimless_BrimlessCore.bundle" ]; then
+  ditto "$BIN_DIR/Brimless_BrimlessCore.bundle" "$RESOURCES_DIR/Brimless_BrimlessCore.bundle"
+fi
+
 echo "==> Writing Info.plist..."
 SPARKLE_PUBLIC_KEY_PLIST=""
 if [ -n "$SPARKLE_PUBLIC_KEY" ]; then

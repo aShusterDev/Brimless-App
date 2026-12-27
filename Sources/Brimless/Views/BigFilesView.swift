@@ -203,10 +203,10 @@ struct BigFilesView: View {
 
     private var headerTitle: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text("Big Files")
+            Text(BrimStrings.localized("big_files.title"))
                 .font(.system(size: 25, weight: .semibold))
                 .tracking(-0.45)
-            Text("Spot the largest files taking up space and move what you no longer need to Trash.")
+            Text(BrimStrings.localized("big_files.subtitle"))
                 .font(.system(size: 13))
                 .foregroundStyle(.secondary)
         }
@@ -270,7 +270,7 @@ struct BigFilesView: View {
                     Image(systemName: "folder.badge.plus")
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(BrimTheme.accentText)
-                    Text("Scan More Folders")
+                    Text(BrimStrings.localized("big_files.scan_more_folders"))
                         .font(.system(size: 13, weight: .semibold))
                     Spacer()
                     Text("Never auto-selected · Trash only")
@@ -332,14 +332,14 @@ struct BigFilesView: View {
             Image(systemName: "info.circle")
                 .font(.system(size: 12, weight: .medium))
                 .foregroundStyle(BrimTheme.accentText)
-            Text("Showing big files in your scanned folders. Brimless does not scan Mail, Safari, or Photos.")
+            Text(BrimStrings.localized("big_files.coverage_notice"))
                 .font(.system(size: 11.5))
                 .foregroundStyle(.secondary)
             Spacer(minLength: 8)
             Image(systemName: "questionmark.circle")
                 .font(.system(size: 12))
                 .foregroundStyle(.tertiary)
-                .help("File sizes reflect allocated space on disk (APFS blocks), which can differ slightly from Finder's logical size for sparse or compressed files.")
+                .help(BrimStrings.localized("big_files.disk_size_tooltip"))
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 8.5)

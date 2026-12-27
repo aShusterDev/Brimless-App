@@ -3,6 +3,7 @@ import PackageDescription
 
 let package = Package(
     name: "Brimless",
+    defaultLocalization: "en",
     platforms: [
         .macOS(.v14)
     ],
@@ -19,6 +20,9 @@ let package = Package(
                 .product(name: "Sparkle", package: "Sparkle")
             ],
             path: "Sources/Brimless",
+            resources: [
+                .process("Resources")
+            ],
             linkerSettings: [
                 .linkedFramework("AppKit"),
                 .linkedFramework("IOKit"),

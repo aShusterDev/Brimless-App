@@ -591,7 +591,7 @@ struct ApplicationsView: View {
                 Image(systemName: "square.stack.3d.up")
                     .font(.system(size: 34, weight: .light))
                     .foregroundStyle(BrimTheme.mintGradient)
-                Text("Select or Drop an Application")
+                Text(BrimStrings.localized("apps.empty_title"))
                     .font(.system(size: 16.5, weight: .semibold))
                 Text("Select an app on the left — or drag any third-party app onto Brimless — to inspect its leftovers before moving everything safely to Trash.")
                     .font(.system(size: 13))

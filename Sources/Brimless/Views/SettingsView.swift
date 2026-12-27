@@ -62,10 +62,10 @@ struct SettingsView: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text("Settings")
+            Text(BrimStrings.localized("settings.title"))
                 .font(.system(size: 25, weight: .semibold))
                 .tracking(-0.45)
-            Text("Customize the macOS menu bar widget, quick actions, and app behavior.")
+            Text(BrimStrings.localized("settings.subtitle"))
                 .font(.system(size: 13))
                 .foregroundStyle(.secondary)
         }
@@ -416,14 +416,14 @@ struct SettingsView: View {
 
                 HStack(spacing: 12) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Appearance")
+                        Text(BrimStrings.localized("settings.appearance_title"))
                             .font(.system(size: 12.5, weight: .semibold))
-                        Text("Brimless uses a dedicated dark teal interface and honors macOS Reduce Motion and Increase Contrast.")
+                        Text(BrimStrings.localized("settings.appearance_subtitle"))
                             .font(.system(size: 11))
                             .foregroundStyle(.secondary)
                     }
                     Spacer()
-                    Text("Dark Only")
+                    Text(BrimStrings.localized("settings.appearance_badge"))
                         .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(BrimTheme.adaptiveAccentText(for: contrast))
                         .padding(.horizontal, 9)

@@ -91,7 +91,7 @@ private struct CleanupHistoryRowView: View {
                 HStack(spacing: 4) {
                     Image(systemName: "checkmark.circle.fill")
                         .font(.system(size: 10.5))
-                    Text("Restored")
+                    Text(BrimStrings.localized("history.restored"))
                         .font(.system(size: 11, weight: .semibold))
                 }
                 .foregroundStyle(BrimTheme.accentText)
@@ -104,7 +104,7 @@ private struct CleanupHistoryRowView: View {
                     HStack(spacing: 4) {
                         Image(systemName: "arrow.uturn.backward")
                             .font(.system(size: 10, weight: .semibold))
-                        Text("Put Back")
+                        Text(BrimStrings.localized("action.put_back"))
                             .font(.system(size: 11, weight: .semibold))
                     }
                     .foregroundStyle(BrimTheme.accentText)
@@ -117,7 +117,7 @@ private struct CleanupHistoryRowView: View {
                 .accessibilityLabel("Put back \(entry.itemName)")
                 .accessibilityHint("Restores \(entry.itemName) from Trash to \(entry.displayOriginalPath())")
             } else {
-                Text("Not in Trash")
+                Text(BrimStrings.localized("history.not_in_trash"))
                     .font(.system(size: 10.5, weight: .medium))
                     .foregroundStyle(.tertiary)
                     .padding(.horizontal, 8.5)
@@ -204,10 +204,10 @@ struct CleanupHistoryView: View {
 
     private var headerTitle: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text("Cleanup History")
+            Text(BrimStrings.localized("history.title"))
                 .font(.system(size: 25, weight: .semibold))
                 .tracking(-0.45)
-            Text("Review items Brimless moved to Trash and put any still-in-Trash item back with one click.")
+            Text(BrimStrings.localized("history.subtitle"))
                 .font(.system(size: 13))
                 .foregroundStyle(.secondary)
         }

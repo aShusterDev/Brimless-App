@@ -1,0 +1,60 @@
+/*
+  Localizable.strings (English Base)
+  Brimless — Open-source native macOS cleaner
+  Contributors may add additional .lproj localizations in future releases.
+*/
+
+/* Sidebar Navigation */
+"nav.quick_scan" = "Quick Scan";
+"nav.memory" = "Memory";
+"nav.applications" = "Applications";
+"nav.software_updater" = "Software Updater";
+"nav.system_junk" = "System Junk";
+"nav.big_files" = "Big Files";
+"nav.startup_items" = "Startup Items";
+"nav.history" = "History";
+"nav.settings" = "Settings";
+
+/* Common Actions */
+"action.rescan" = "Rescan";
+"action.cancel" = "Cancel";
+"action.close" = "Close";
+"action.clear" = "Clear";
+"action.select_all" = "Select All";
+"action.deselect_all" = "Deselect All";
+"action.move_to_trash" = "Move to Trash";
+"action.put_back" = "Put Back";
+"action.reveal_in_finder" = "Reveal in Finder";
+"action.check_for_updates" = "Check for Updates";
+
+/* Big Files */
+"big_files.title" = "Big Files";
+"big_files.subtitle" = "Spot the largest files taking up space and move what you no longer need to Trash.";
+"big_files.scan_more_folders" = "Scan More Folders";
+"big_files.coverage_notice" = "Showing big files in your scanned folders. Brimless does not scan Mail, Safari, or Photos.";
+"big_files.disk_size_tooltip" = "File sizes reflect allocated space on disk (APFS blocks), which can differ slightly from Finder's logical size for sparse or compressed files.";
+
+/* Drag-and-Drop Uninstall */
+"apps.drop_title" = "Drop App to Inspect & Uninstall";
+"apps.drop_subtitle" = "Brimless will preview its leftover files before moving anything to Trash.";
+"apps.empty_title" = "Select or Drop an Application";
+
+/* Cleanup History */
+"history.title" = "Cleanup History";
+"history.subtitle" = "Review items Brimless moved to Trash and put any still-in-Trash item back with one click.";
+"history.empty_title" = "No Cleanup History Yet";
+"history.restored" = "Restored";
+"history.not_in_trash" = "Not in Trash";
+"history.clear_button" = "Clear History";
+
+/* System Junk & Scoped Developer Caches */
+"junk.title" = "System Junk";
+"junk.subtitle" = "Safely preview and move third-party app caches and logs to Trash.";
+"junk.dev_caches_opt_in" = "Opt-in";
+
+/* Settings */
+"settings.title" = "Settings";
+"settings.subtitle" = "Customize the macOS menu bar widget, quick actions, and app behavior.";
+"settings.appearance_title" = "Appearance";
+"settings.appearance_badge" = "Dark Only";
+"settings.appearance_subtitle" = "Brimless uses a dedicated dark teal interface and honors macOS Reduce Motion and Increase Contrast.";

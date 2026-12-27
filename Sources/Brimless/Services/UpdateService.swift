@@ -122,7 +122,7 @@ final class UpdateService {
     }
 
     var currentVersion: String {
-        (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String) ?? "1.9.7.4"
+        (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String) ?? "1.9.7.5"
     }
 
     func checkOnLaunchSilently() {

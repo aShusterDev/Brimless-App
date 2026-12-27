@@ -653,9 +653,6 @@ struct ContentView: View {
         if let health = hw.healthPercent {
             parts.append("Maximum Capacity: \(health)% (\(hw.conditionLabel))")
         }
-        if let cycles = hw.cycleCount {
-            parts.append("\(cycles) cycles")
-        }
         if let watts = hw.adapterWatts, hw.isPluggedIn {
             parts.append("\(watts)W adapter")
         }
@@ -674,7 +671,7 @@ struct ContentView: View {
         let hw = systemHealth.snapshot
         if let temp = hw.temperatureC {
             let formatted = appSettings.temperatureUnit.formatted(celsius: temp)
-            return "Battery Temperature: \(formatted) · Thermal State: \(hw.thermal.rawValue)"
+            return "\(SystemInfo.chipName) Temperature: \(formatted) · Thermal State: \(hw.thermal.rawValue)"
         }
         return "Thermal State: \(hw.thermal.rawValue)"
     }

@@ -93,6 +93,8 @@ final class SystemHealthService: NSObject, UNUserNotificationCenterDelegate {
     @ObservationIgnored private var lastAlertSentAt: Date?
     @ObservationIgnored private var onNotificationFlushAction: (() -> Void)?
     @ObservationIgnored private var thermalObserverRegistered = false
+    @ObservationIgnored private var profilerMaxCapacityLoaded = false
+    @ObservationIgnored private var profilerMaxCapacity: Int?
 
     private nonisolated static let alertCategoryID = "BRIMLESS_HIGH_RAM_ALERT"
     private nonisolated static let flushActionID = "BRIMLESS_FLUSH_MEMORY_ACTION"
@@ -221,7 +223,7 @@ final class SystemHealthService: NSObject, UNUserNotificationCenterDelegate {
         pollTask?.cancel()
         pollTask = Task { [weak self] in
             while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(30))
+                try? await Task.sleep(for: .seconds(15))
                 guard !Task.isCancelled else { break }
                 self?.refresh()
             }
@@ -233,19 +235,153 @@ final class SystemHealthService: NSObject, UNUserNotificationCenterDelegate {
     }
 
     func refresh() {
+        let overrideMaxCap = profilerMaxCapacity
+        let shouldLoadProfiler = !profilerMaxCapacityLoaded
+        if shouldLoadProfiler {
+            profilerMaxCapacityLoaded = true
+        }
+
         Task.detached(priority: .utility) { [weak self] in
-            let next = Self.readHardwareSnapshot()
+            let next = Self.readHardwareSnapshot(profilerMaxCapacity: overrideMaxCap)
             await MainActor.run { [weak self] in
-                guard let self, next != self.snapshot else { return }
-                self.snapshot = next
+                guard let self else { return }
+                if next != self.snapshot {
+                    self.snapshot = next
+                }
+            }
+
+            // Read macOS System Settings' exact "Maximum Capacity: XX%" once per launch
+            // so the reported health % matches System Settings -> Battery Health 1-to-1.
+            if shouldLoadProfiler && next.hasBattery {
+                if let exactMax = Self.readSystemProfilerMaxCapacity() {
+                    let refined = Self.readHardwareSnapshot(profilerMaxCapacity: exactMax)
+                    await MainActor.run { [weak self] in
+                        guard let self else { return }
+                        self.profilerMaxCapacity = exactMax
+                        if refined != self.snapshot {
+                            self.snapshot = refined
+                        }
+                    }
+                }
             }
         }
     }
 
-    // MARK: - Public Zero-Permission IOKit Battery + Thermal Reader
+    // MARK: - Public Zero-Permission IOKit Battery + Apple Silicon HID Thermal Reader
 
-    private nonisolated static func readHardwareSnapshot() -> BatteryThermalSnapshot {
+    private nonisolated static func readSystemProfilerMaxCapacity() -> Int? {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/sbin/system_profiler")
+        process.arguments = ["SPPowerDataType"]
+        let pipe = Pipe()
+        process.standardOutput = pipe
+        process.standardError = FileHandle.nullDevice
+
+        do {
+            try process.run()
+            let data = pipe.fileHandleForReading.readDataToEndOfFile()
+            process.waitUntilExit()
+            guard let text = String(data: data, encoding: .utf8) else { return nil }
+            for line in text.components(separatedBy: .newlines) {
+                let trimmed = line.trimmingCharacters(in: .whitespaces)
+                if trimmed.hasPrefix("Maximum Capacity:") {
+                    let valuePart = trimmed
+                        .replacingOccurrences(of: "Maximum Capacity:", with: "")
+                        .replacingOccurrences(of: "%", with: "")
+                        .trimmingCharacters(in: .whitespaces)
+                    if let pct = Int(valuePart), (1...100).contains(pct) {
+                        return pct
+                    }
+                }
+            }
+        } catch {
+            return nil
+        }
+        return nil
+    }
+
+    /// Reads Apple Silicon SoC / chip die temperature sensors (`PMU tdie*`, `PMU2 tdie*`, `eACC/pACC/SOC MTR`)
+    /// via zero-permission IOKit HID Event System. Falls back to `gas gauge battery` if no die sensors exist.
+    private nonisolated static func readAppleSiliconChipTemperatureC() -> Double? {
+        guard let handle = dlopen("/System/Library/Frameworks/IOKit.framework/IOKit", RTLD_NOW) else {
+            return nil
+        }
+        defer { dlclose(handle) }
+
+        typealias CreateClientFn = @convention(c) (CFAllocator?) -> Unmanaged<CFTypeRef>?
+        typealias SetMatchingFn = @convention(c) (CFTypeRef, CFDictionary) -> Void
+        typealias CopyServicesFn = @convention(c) (CFTypeRef) -> Unmanaged<CFArray>?
+        typealias CopyEventFn = @convention(c) (CFTypeRef, Int64, Int32, Int64) -> Unmanaged<CFTypeRef>?
+        typealias CopyPropFn = @convention(c) (CFTypeRef, CFString) -> Unmanaged<CFTypeRef>?
+        typealias GetFloatFn = @convention(c) (CFTypeRef, Int32) -> Double
+
+        guard
+            let createSym = dlsym(handle, "IOHIDEventSystemClientCreate"),
+            let matchSym = dlsym(handle, "IOHIDEventSystemClientSetMatching"),
+            let servicesSym = dlsym(handle, "IOHIDEventSystemClientCopyServices"),
+            let eventSym = dlsym(handle, "IOHIDServiceClientCopyEvent"),
+            let propSym = dlsym(handle, "IOHIDServiceClientCopyProperty"),
+            let floatSym = dlsym(handle, "IOHIDEventGetFloatValue")
+        else {
+            return nil
+        }
+
+        let createClient = unsafeBitCast(createSym, to: CreateClientFn.self)
+        let setMatching = unsafeBitCast(matchSym, to: SetMatchingFn.self)
+        let copyServices = unsafeBitCast(servicesSym, to: CopyServicesFn.self)
+        let copyEvent = unsafeBitCast(eventSym, to: CopyEventFn.self)
+        let copyProperty = unsafeBitCast(propSym, to: CopyPropFn.self)
+        let getFloat = unsafeBitCast(floatSym, to: GetFloatFn.self)
+
+        guard let client = createClient(kCFAllocatorDefault)?.takeRetainedValue() else {
+            return nil
+        }
+
+        let matching: [String: Any] = [
+            "PrimaryUsagePage": 0xff00,
+            "PrimaryUsage": 5
+        ]
+        setMatching(client, matching as CFDictionary)
+
+        guard let services = copyServices(client)?.takeRetainedValue() as? [CFTypeRef] else {
+            return nil
+        }
+
+        let kIOHIDEventTypeTemperature: Int64 = 15
+        let kIOHIDEventFieldTemperatureLevel: Int32 = 15 << 16
+
+        var dieTemps: [Double] = []
+        var fallbackTemps: [Double] = []
+
+        for service in services {
+            guard let event = copyEvent(service, kIOHIDEventTypeTemperature, 0, 0)?.takeRetainedValue() else {
+                continue
+            }
+            let celsius = getFloat(event, kIOHIDEventFieldTemperatureLevel)
+            guard celsius > 10.0 && celsius < 115.0 else { continue }
+
+            let product = (copyProperty(service, "Product" as CFString)?.takeRetainedValue() as? String) ?? ""
+            let lower = product.lowercased()
+
+            if lower.contains("tdie") || lower.contains("mtr temp") || lower.contains("soc") {
+                dieTemps.append(celsius)
+            } else if lower.contains("battery") || lower.contains("tdev") {
+                fallbackTemps.append(celsius)
+            }
+        }
+
+        if !dieTemps.isEmpty {
+            return dieTemps.reduce(0, +) / Double(dieTemps.count)
+        }
+        if !fallbackTemps.isEmpty {
+            return fallbackTemps.reduce(0, +) / Double(fallbackTemps.count)
+        }
+        return nil
+    }
+
+    private nonisolated static func readHardwareSnapshot(profilerMaxCapacity: Int?) -> BatteryThermalSnapshot {
         let thermal = ThermalLevel(state: ProcessInfo.processInfo.thermalState)
+        let chipTempC = readAppleSiliconChipTemperatureC()
 
         let service = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("AppleSmartBattery"))
         guard service != IO_OBJECT_NULL else {
@@ -257,7 +393,7 @@ final class SystemHealthService: NSObject, UNUserNotificationCenterDelegate {
                 isCharging: false,
                 isPluggedIn: true,
                 adapterWatts: nil,
-                temperatureC: nil,
+                temperatureC: chipTempC,
                 thermal: thermal
             )
         }
@@ -274,32 +410,45 @@ final class SystemHealthService: NSObject, UNUserNotificationCenterDelegate {
                 isCharging: false,
                 isPluggedIn: true,
                 adapterWatts: nil,
-                temperatureC: nil,
+                temperatureC: chipTempC,
                 thermal: thermal
             )
         }
 
-        let currentCap = (props["CurrentCapacity"] as? Int) ?? 0
-        let maxCap = max(1, (props["MaxCapacity"] as? Int) ?? 100)
+        let batteryData = props["BatteryData"] as? [String: Any]
+
+        let currentCap = (props["CurrentCapacity"] as? Int)
+            ?? (batteryData?["CurrentCapacity"] as? Int)
+            ?? 0
+        let maxCap = max(1, (props["MaxCapacity"] as? Int) ?? (batteryData?["MaxCapacity"] as? Int) ?? 100)
         let chargePct = min(100, max(0, Int((Double(currentCap) / Double(maxCap) * 100.0).rounded())))
 
-        let designCap = props["DesignCapacity"] as? Int
-        // Prefer NominalChargeCapacity first to match macOS System Settings -> Battery Health -> Maximum Capacity.
-        let nominalCap = props["NominalChargeCapacity"] as? Int
-        let rawMaxCap = props["AppleRawMaxCapacity"] as? Int
+        // On Apple Silicon (M1–M4 / macOS 14–27), DesignCapacity & NominalChargeCapacity
+        // live inside the nested `BatteryData` dictionary rather than top-level properties.
+        let designCap = (props["DesignCapacity"] as? Int)
+            ?? (batteryData?["DesignCapacity"] as? Int)
+        let nominalCap = (props["NominalChargeCapacity"] as? Int)
+            ?? (batteryData?["NominalChargeCapacity"] as? Int)
+        let rawMaxCap = (props["AppleRawMaxCapacity"] as? Int)
+            ?? (batteryData?["AppleRawMaxCapacity"] as? Int)
+            ?? (batteryData?["FullChargeCapacity"] as? Int)
         let legacyMaxCap = (props["MaxCapacity"] as? Int).flatMap { $0 > 100 ? $0 : nil }
         let effectiveMaxCap = nominalCap ?? rawMaxCap ?? legacyMaxCap
-        var healthPct: Int?
-        if let design = designCap, design > 0, let maxCapacity = effectiveMaxCap, maxCapacity > 0 {
+
+        var healthPct: Int? = profilerMaxCapacity
+        if healthPct == nil,
+           let design = designCap, design > 0,
+           let maxCapacity = effectiveMaxCap, maxCapacity > 0 {
             healthPct = min(100, max(1, Int((Double(maxCapacity) / Double(design) * 100.0).rounded())))
         }
 
-        let cycles = props["CycleCount"] as? Int
+        let cycles = (props["CycleCount"] as? Int)
+            ?? (batteryData?["CycleCount"] as? Int)
         let isCharging = (props["IsCharging"] as? Bool) ?? false
         let isPluggedIn = (props["ExternalConnected"] as? Bool) ?? isCharging
 
-        var tempC: Double?
-        if let rawTemp = props["Temperature"] as? Int, rawTemp > 0 {
+        var tempC: Double? = chipTempC
+        if tempC == nil, let rawTemp = props["Temperature"] as? Int, rawTemp > 0 {
             let c = Double(rawTemp) / 100.0
             if c > 5 && c < 95 {
                 tempC = c

@@ -6,7 +6,6 @@ APP_NAME="Brimless"
 BUNDLE_ID="com.brimless.mac"
 VERSION="${VERSION:-2.0.0}"
 BUILD_NUMBER="${BUILD_NUMBER:-200}"
-ENTITLEMENTS_PATH="$ROOT_DIR/scripts/Brimless.entitlements"
 SIGNING_IDENTITY="${SIGNING_IDENTITY:-}"
 KEYCHAIN_PATH="${KEYCHAIN_PATH:-}"
 
@@ -170,19 +169,16 @@ cat > "$CONTENTS_DIR/Info.plist" <<EOF
 </plist>
 EOF
 
-# Inside-out code signing helper (never relies on codesign --deep for release builds)
+# Inside-out code signing helper (never relies on codesign --deep for release builds;
+# zero entitlements needed under Hardened Runtime).
 sign_target() {
   local target="$1"
-  local use_entitlements="${2:-false}"
   local cmd=(codesign --force --verbose=2)
 
   if [ "$SIGN_MODE" = "developer-id" ]; then
     cmd+=(--options runtime --timestamp --sign "$SIGNING_IDENTITY")
     if [ -n "$KEYCHAIN_PATH" ]; then
       cmd+=(--keychain "$KEYCHAIN_PATH")
-    fi
-    if [ "$use_entitlements" = "true" ] && [ -f "$ENTITLEMENTS_PATH" ]; then
-      cmd+=(--entitlements "$ENTITLEMENTS_PATH")
     fi
   else
     cmd+=(--sign -)
@@ -202,33 +198,33 @@ fi
 if [ -d "$FRAMEWORKS_DIR" ]; then
   # Sign nested XPC services and helper apps first
   while IFS= read -r -d '' nested; do
-    sign_target "$nested" false
+    sign_target "$nested"
   done < <(find "$FRAMEWORKS_DIR" \( -name "*.xpc" -o -name "*.app" \) -print0 | sort -z -r)
 
   # Sign nested standalone executables (e.g. Sparkle Autoupdate) and dylibs
   while IFS= read -r -d '' bin; do
     if [ -f "$bin" ] && file "$bin" | grep -q "Mach-O"; then
-      sign_target "$bin" false
+      sign_target "$bin"
     fi
   done < <(find "$FRAMEWORKS_DIR" -type f \( -perm +111 -o -name "*.dylib" \) -print0 | sort -z -r)
 
   # Sign top-level .framework bundles
   while IFS= read -r -d '' fw; do
-    sign_target "$fw" false
+    sign_target "$fw"
   done < <(find "$FRAMEWORKS_DIR" -maxdepth 1 -name "*.framework" -print0)
 fi
 
 if [ -d "$CONTENTS_DIR/Helpers" ]; then
   while IFS= read -r -d '' helper; do
-    sign_target "$helper" false
+    sign_target "$helper"
   done < <(find "$CONTENTS_DIR/Helpers" -mindepth 1 -maxdepth 1 -print0)
 fi
 
 # 2. Sign the main executable
-sign_target "$MACOS_DIR/$APP_NAME" true
+sign_target "$MACOS_DIR/$APP_NAME"
 
 # 3. Sign the outer .app bundle last
-sign_target "$APP_BUNDLE" true
+sign_target "$APP_BUNDLE"
 
 echo "==> Verifying code signature..."
 codesign --verify --deep --strict --verbose=2 "$APP_BUNDLE"
@@ -241,7 +237,7 @@ if [ "$SKIP_DMG" = false ]; then
   "$ROOT_DIR/scripts/package-dmg.sh" "$APP_BUNDLE" "$DIST_DIR/$APP_NAME.dmg"
   if [ "$SIGN_MODE" = "developer-id" ]; then
     echo "==> Signing DMG with Developer ID..."
-    sign_target "$DIST_DIR/$APP_NAME.dmg" false
+    sign_target "$DIST_DIR/$APP_NAME.dmg"
     codesign --verify --verbose=2 "$DIST_DIR/$APP_NAME.dmg"
   fi
 fi

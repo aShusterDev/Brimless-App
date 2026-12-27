@@ -8,6 +8,8 @@ VERSION="${VERSION:-2.0.0}"
 BUILD_NUMBER="${BUILD_NUMBER:-$(date -u +%Y%m%d).1}"
 SIGNING_IDENTITY="${SIGNING_IDENTITY:-}"
 KEYCHAIN_PATH="${KEYCHAIN_PATH:-}"
+SPARKLE_FEED_URL="https://github.com/aShusterDev/Brimless-App/releases/latest/download/appcast.xml"
+SPARKLE_PUBLIC_KEY_FILE="$ROOT_DIR/scripts/SparklePublicKey.txt"
 
 UNIVERSAL=false
 SKIP_DMG=false
@@ -52,6 +54,12 @@ if ! [[ "$BUILD_NUMBER" =~ ^[0-9]{8}\.[1-9][0-9]*$ ]]; then
   exit 1
 fi
 
+# Read committed Sparkle EdDSA public key (not a secret — lives in repo)
+SPARKLE_PUBLIC_KEY=""
+if [ -f "$SPARKLE_PUBLIC_KEY_FILE" ]; then
+  SPARKLE_PUBLIC_KEY="$(grep -vE '^\s*(#|$)' "$SPARKLE_PUBLIC_KEY_FILE" | head -n 1 | tr -d '[:space:]' || true)"
+fi
+
 # Resolve signing mode explicitly: never fall back to ad-hoc silently.
 if [ "$ALLOW_AD_HOC" = true ]; then
   if [ -n "$SIGNING_IDENTITY" ]; then
@@ -60,6 +68,11 @@ if [ "$ALLOW_AD_HOC" = true ]; then
   fi
   SIGN_MODE="ad-hoc"
 else
+  if [ -z "$SPARKLE_PUBLIC_KEY" ]; then
+    echo "Error: scripts/SparklePublicKey.txt does not contain a Sparkle EdDSA public key." >&2
+    echo "Generate one with Sparkle's generate_keys and commit the public key before building a release." >&2
+    exit 1
+  fi
   if [ -z "$SIGNING_IDENTITY" ]; then
     KEYCHAIN_ARGS=()
     if [ -n "$KEYCHAIN_PATH" ]; then
@@ -116,20 +129,36 @@ cp "$BIN_PATH" "$MACOS_DIR/$APP_NAME"
 chmod +x "$MACOS_DIR/$APP_NAME"
 echo "==> Built binary architectures: $(lipo -archs "$MACOS_DIR/$APP_NAME")"
 
-# Embed any dynamic frameworks (e.g. Sparkle.framework once added in Phase 2)
+# Embed Sparkle.framework (universal arm64 + x86_64 from SwiftPM artifact)
+SPARKLE_SRC=""
 if [ -d "$BIN_DIR/Sparkle.framework" ]; then
-  echo "==> Embedding Sparkle.framework..."
-  mkdir -p "$FRAMEWORKS_DIR"
-  ditto "$BIN_DIR/Sparkle.framework" "$FRAMEWORKS_DIR/Sparkle.framework"
-  if ! otool -l "$MACOS_DIR/$APP_NAME" | grep -q "@executable_path/../Frameworks"; then
-    install_name_tool -add_rpath "@executable_path/../Frameworks" "$MACOS_DIR/$APP_NAME"
-  fi
+  SPARKLE_SRC="$BIN_DIR/Sparkle.framework"
+else
+  SPARKLE_SRC="$(find "$ROOT_DIR/.build/artifacts" -path "*/Sparkle.xcframework/macos-*/Sparkle.framework" -type d 2>/dev/null | head -n 1 || true)"
+fi
+
+if [ -z "$SPARKLE_SRC" ] || [ ! -d "$SPARKLE_SRC" ]; then
+  echo "Error: Sparkle.framework not found in build outputs or .build/artifacts." >&2
+  exit 1
+fi
+
+echo "==> Embedding Sparkle.framework from $SPARKLE_SRC..."
+mkdir -p "$FRAMEWORKS_DIR"
+ditto "$SPARKLE_SRC" "$FRAMEWORKS_DIR/Sparkle.framework"
+if ! otool -l "$MACOS_DIR/$APP_NAME" | grep -q "@executable_path/../Frameworks"; then
+  install_name_tool -add_rpath "@executable_path/../Frameworks" "$MACOS_DIR/$APP_NAME"
 fi
 
 echo "==> Generating minimalist macOS app icon..."
 swift "$ROOT_DIR/scripts/generate-icon.swift" "$RESOURCES_DIR/AppIcon.icns"
 
 echo "==> Writing Info.plist..."
+SPARKLE_PUBLIC_KEY_PLIST=""
+if [ -n "$SPARKLE_PUBLIC_KEY" ]; then
+  SPARKLE_PUBLIC_KEY_PLIST="    <key>SUPublicEDKey</key>
+    <string>$SPARKLE_PUBLIC_KEY</string>"
+fi
+
 cat > "$CONTENTS_DIR/Info.plist" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -165,12 +194,30 @@ cat > "$CONTENTS_DIR/Info.plist" <<EOF
     <true/>
     <key>NSHumanReadableCopyright</key>
     <string>BSD 3-Clause License</string>
+    <key>SUFeedURL</key>
+    <string>$SPARKLE_FEED_URL</string>
+$SPARKLE_PUBLIC_KEY_PLIST
+    <key>SUEnableAutomaticChecks</key>
+    <true/>
+    <key>SUScheduledCheckInterval</key>
+    <integer>86400</integer>
+    <key>SUAllowsAutomaticUpdates</key>
+    <false/>
+    <key>SUEnableSystemProfiling</key>
+    <false/>
+    <key>SUEnableJavaScript</key>
+    <false/>
+    <key>SUVerifyUpdateBeforeExtraction</key>
+    <true/>
+    <key>SURequireSignedFeed</key>
+    <true/>
 </dict>
 </plist>
 EOF
 
 # Inside-out code signing helper (never relies on codesign --deep for release builds;
-# zero entitlements needed under Hardened Runtime).
+# zero entitlements needed under Hardened Runtime. Local --ad-hoc builds intentionally
+# skip --options runtime so library validation does not block loading an ad-hoc framework).
 sign_target() {
   local target="$1"
   local cmd=(codesign --force --verbose=2)
@@ -194,24 +241,22 @@ else
   echo "==> Signing $APP_NAME.app inside-out (explicit --ad-hoc local-dev mode)..."
 fi
 
-# 1. Sign nested frameworks, XPC services, helpers, and dylibs deepest-first
-if [ -d "$FRAMEWORKS_DIR" ]; then
-  # Sign nested XPC services and helper apps first
-  while IFS= read -r -d '' nested; do
-    sign_target "$nested"
-  done < <(find "$FRAMEWORKS_DIR" \( -name "*.xpc" -o -name "*.app" \) -print0 | sort -z -r)
-
-  # Sign nested standalone executables (e.g. Sparkle Autoupdate) and dylibs
-  while IFS= read -r -d '' bin; do
-    if [ -f "$bin" ] && file "$bin" | grep -q "Mach-O"; then
-      sign_target "$bin"
-    fi
-  done < <(find "$FRAMEWORKS_DIR" -type f \( -perm +111 -o -name "*.dylib" \) -print0 | sort -z -r)
-
-  # Sign top-level .framework bundles
-  while IFS= read -r -d '' fw; do
-    sign_target "$fw"
-  done < <(find "$FRAMEWORKS_DIR" -maxdepth 1 -name "*.framework" -print0)
+# 1. Sign nested Sparkle XPC services, helper apps, standalone binaries, and framework deepest-first
+if [ -d "$FRAMEWORKS_DIR/Sparkle.framework" ]; then
+  SPARKLE_VER="$FRAMEWORKS_DIR/Sparkle.framework/Versions/B"
+  if [ -d "$SPARKLE_VER/XPCServices/Installer.xpc" ]; then
+    sign_target "$SPARKLE_VER/XPCServices/Installer.xpc"
+  fi
+  if [ -d "$SPARKLE_VER/XPCServices/Downloader.xpc" ]; then
+    sign_target "$SPARKLE_VER/XPCServices/Downloader.xpc"
+  fi
+  if [ -f "$SPARKLE_VER/Autoupdate" ]; then
+    sign_target "$SPARKLE_VER/Autoupdate"
+  fi
+  if [ -d "$SPARKLE_VER/Updater.app" ]; then
+    sign_target "$SPARKLE_VER/Updater.app"
+  fi
+  sign_target "$FRAMEWORKS_DIR/Sparkle.framework"
 fi
 
 if [ -d "$CONTENTS_DIR/Helpers" ]; then

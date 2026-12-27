@@ -139,7 +139,7 @@ struct UpdateSheetView: View {
         case .idle, .checking:
             VStack(spacing: 14) {
                 BrimActivityLoader(task: .update, size: 54, lineWidth: 3.5, icon: "arrow.triangle.2.circlepath", showHalo: true)
-                Text("Checking GitHub for the latest Brimless release…")
+                Text("Checking signed update feed for Brimless…")
                     .font(.system(size: 13))
                     .foregroundStyle(.secondary)
             }

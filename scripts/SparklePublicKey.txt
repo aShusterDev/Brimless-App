@@ -1,0 +1,14 @@
+# Sparkle 2 EdDSA (ed25519) PUBLIC key for Brimless updates.
+#
+# This is a PUBLIC key (safe and intended to be committed so anyone can verify
+# the key shipped inside Brimless.app matches this repository).
+# NEVER put the private key here — the private key lives only in your offline
+# backup and in GitHub Actions secret `SPARKLE_PRIVATE_KEY`.
+#
+# How to populate (one-time human step before v2.0.0):
+#   1. Run: .build/artifacts/sparkle/Sparkle/bin/generate_keys
+#   2. Export and back up the private key offline:
+#        .build/artifacts/sparkle/Sparkle/bin/generate_keys -x /tmp/sparkle_private_key
+#      Copy its contents into GitHub Actions secret SPARKLE_PRIVATE_KEY, store an
+#      offline backup in your password manager, then shred/delete /tmp/sparkle_private_key.
+#   3. Paste the single-line base64 PUBLIC key below (uncommented) and commit it.

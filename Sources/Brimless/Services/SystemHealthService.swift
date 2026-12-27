@@ -49,7 +49,15 @@ struct BatteryThermalSnapshot: Sendable, Equatable {
 
     var batteryIconName: String {
         if isCharging { return "battery.100.bolt" }
-        switch chargePercent {
+        return Self.batteryLevelIcon(for: chargePercent)
+    }
+
+    var batteryHealthIconName: String {
+        Self.batteryLevelIcon(for: healthPercent ?? 100)
+    }
+
+    static func batteryLevelIcon(for percent: Int) -> String {
+        switch percent {
         case 88...: return "battery.100"
         case 63..<88: return "battery.75"
         case 38..<63: return "battery.50"
@@ -276,10 +284,14 @@ final class SystemHealthService: NSObject, UNUserNotificationCenterDelegate {
         let chargePct = min(100, max(0, Int((Double(currentCap) / Double(maxCap) * 100.0).rounded())))
 
         let designCap = props["DesignCapacity"] as? Int
-        let rawMaxCap = (props["AppleRawMaxCapacity"] as? Int) ?? (props["NominalChargeCapacity"] as? Int)
+        // Prefer NominalChargeCapacity first to match macOS System Settings -> Battery Health -> Maximum Capacity.
+        let nominalCap = props["NominalChargeCapacity"] as? Int
+        let rawMaxCap = props["AppleRawMaxCapacity"] as? Int
+        let legacyMaxCap = (props["MaxCapacity"] as? Int).flatMap { $0 > 100 ? $0 : nil }
+        let effectiveMaxCap = nominalCap ?? rawMaxCap ?? legacyMaxCap
         var healthPct: Int?
-        if let design = designCap, design > 0, let rawMax = rawMaxCap, rawMax > 0 {
-            healthPct = min(100, max(1, Int((Double(rawMax) / Double(design) * 100.0).rounded())))
+        if let design = designCap, design > 0, let maxCapacity = effectiveMaxCap, maxCapacity > 0 {
+            healthPct = min(100, max(1, Int((Double(maxCapacity) / Double(design) * 100.0).rounded())))
         }
 
         let cycles = props["CycleCount"] as? Int

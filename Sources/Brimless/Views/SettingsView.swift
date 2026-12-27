@@ -364,7 +364,7 @@ struct SettingsView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Temperature Unit")
                             .font(.system(size: 12.5, weight: .semibold))
-                        Text("Display system temperature in Celsius or Fahrenheit")
+                        Text("Follows macOS System Settings by default, or pick °C / °F")
                             .font(.system(size: 11))
                             .foregroundStyle(.secondary)
                     }
@@ -380,7 +380,7 @@ struct SettingsView: View {
                                 Text(unit.symbol)
                                     .font(.system(size: 11.5, weight: active ? .semibold : .medium))
                                     .foregroundStyle(active ? BrimTheme.accentText : .secondary)
-                                    .padding(.horizontal, 12)
+                                    .padding(.horizontal, 10)
                                     .padding(.vertical, 5)
                                     .background(
                                         RoundedRectangle(cornerRadius: 7, style: .continuous)

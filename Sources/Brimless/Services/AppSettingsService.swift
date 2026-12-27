@@ -3,6 +3,7 @@ import Observation
 import ServiceManagement
 
 enum TemperatureUnit: String, CaseIterable, Identifiable, Sendable {
+    case system = "system"
     case celsius = "celsius"
     case fahrenheit = "fahrenheit"
 
@@ -10,19 +11,30 @@ enum TemperatureUnit: String, CaseIterable, Identifiable, Sendable {
 
     var symbol: String {
         switch self {
+        case .system: return "System"
         case .celsius: return "°C"
         case .fahrenheit: return "°F"
         }
     }
 
-    func formatted(celsius: Double) -> String {
+    /// Resolves whether to display Fahrenheit or Celsius (honoring macOS System Settings when set to `.system`).
+    var usesFahrenheit: Bool {
         switch self {
-        case .celsius:
-            return String(format: "%.1f°C", celsius)
         case .fahrenheit:
+            return true
+        case .celsius:
+            return false
+        case .system:
+            return UnitTemperature(forLocale: .autoupdatingCurrent) == .fahrenheit
+        }
+    }
+
+    func formatted(celsius: Double) -> String {
+        if usesFahrenheit {
             let f = celsius * 9.0 / 5.0 + 32.0
             return String(format: "%.1f°F", f)
         }
+        return String(format: "%.1f°C", celsius)
     }
 }
 
@@ -153,7 +165,7 @@ final class AppSettingsService {
            let parsedTemp = TemperatureUnit(rawValue: rawTemp) {
             self.temperatureUnit = parsedTemp
         } else {
-            self.temperatureUnit = Locale.current.measurementSystem == .us ? .fahrenheit : .celsius
+            self.temperatureUnit = .system
         }
 
         refreshLaunchAtLoginStatus()

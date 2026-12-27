@@ -194,37 +194,51 @@ private struct AnimatedSidebarActionPill: View {
     }
 }
 
-/// Compact hover-morph hardware telemetry pill (Battery Charge/Health & System Temperature)
+/// Compact hover-morph hardware telemetry pill (Battery Charge/Maximum Capacity & System Temperature)
 /// tucked directly into the bottom-left system info block.
 private struct HardwareTelemetryMorphPill: View {
-    let icon: String
+    let restIcon: String
+    let hoverIcon: String
     let restLabel: String
     let hoverLabel: String
-    let isAlert: Bool
-    let fixedWidth: CGFloat?
+    let restAlert: Bool
+    let hoverAlert: Bool
     let helpText: String
 
     @ViewState private var isHovered = false
 
+    private var activeAlert: Bool {
+        isHovered ? hoverAlert : restAlert
+    }
+
     private var accentColor: Color {
-        isAlert ? Color.orange : BrimTheme.accentText
+        activeAlert ? Color.orange : BrimTheme.accentText
     }
 
     private var glowColor: Color {
-        isAlert ? Color.orange : BrimTheme.mint
+        activeAlert ? Color.orange : BrimTheme.mint
     }
 
     var body: some View {
         HStack(spacing: 4.5) {
-            Image(systemName: icon)
-                .font(.system(size: 10.5, weight: .semibold))
-                .foregroundStyle(isHovered ? (isAlert ? Color.orange : BrimTheme.mint) : accentColor)
-                .scaleEffect(isHovered ? 1.08 : 1.0)
+            ZStack {
+                Image(systemName: restIcon)
+                    .font(.system(size: 10.5, weight: .semibold))
+                    .foregroundStyle(restAlert ? Color.orange : BrimTheme.accentText)
+                    .opacity(isHovered ? 0 : 1)
+                    .scaleEffect(isHovered ? 0.85 : 1.0)
+
+                Image(systemName: hoverIcon)
+                    .font(.system(size: 10.5, weight: .semibold))
+                    .foregroundStyle(hoverAlert ? Color.orange : BrimTheme.mint)
+                    .opacity(isHovered ? 1 : 0)
+                    .scaleEffect(isHovered ? 1.08 : 0.85)
+            }
 
             ZStack(alignment: .center) {
                 Text(restLabel)
                     .font(.system(size: 10.5, weight: .semibold))
-                    .foregroundStyle(isAlert ? Color.orange : .primary.opacity(0.90))
+                    .foregroundStyle(restAlert ? Color.orange : .primary.opacity(0.90))
                     .monospacedDigit()
                     .lineLimit(1)
                     .minimumScaleFactor(0.82)
@@ -234,17 +248,16 @@ private struct HardwareTelemetryMorphPill: View {
 
                 Text(hoverLabel)
                     .font(.system(size: 10.5, weight: .semibold))
-                    .foregroundStyle(isAlert ? Color.orange : BrimTheme.mint)
+                    .foregroundStyle(hoverAlert ? Color.orange : BrimTheme.mint)
                     .monospacedDigit()
                     .lineLimit(1)
-                    .minimumScaleFactor(0.78)
+                    .minimumScaleFactor(0.80)
                     .opacity(isHovered ? 1 : 0)
                     .offset(y: isHovered ? 0 : 4)
                     .scaleEffect(isHovered ? 1.0 : 0.94)
             }
         }
-        .frame(maxWidth: fixedWidth == nil ? .infinity : nil)
-        .frame(width: fixedWidth)
+        .frame(maxWidth: .infinity)
         .padding(.horizontal, 8)
         .padding(.vertical, 5)
         .background(
@@ -534,16 +547,18 @@ struct ContentView: View {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack(alignment: .center, spacing: 8) {
                         VStack(alignment: .leading, spacing: 3) {
-                            HStack(spacing: 6) {
+                            HStack(spacing: 5) {
                                 Circle()
                                     .fill(BrimTheme.mint)
                                     .frame(width: 6, height: 6)
-                                Text(SystemInfo.chipName)
+                                Text(chipAndCyclesText)
                                     .font(.system(size: 11, weight: .semibold))
                                     .foregroundStyle(.secondary)
+                                    .monospacedDigit()
                                     .lineLimit(1)
+                                    .minimumScaleFactor(0.82)
                             }
-                            Text("\(ByteFormat.memoryString(memoryService.snapshot.totalBytes)) \(SystemInfo.isAppleSilicon ? "Unified Memory" : "Memory")")
+                            Text(formattedTotalMemoryLine)
                                 .font(.system(size: 10.5, weight: .medium))
                                 .foregroundStyle(.tertiary)
                                 .monospacedDigit()
@@ -599,25 +614,44 @@ struct ContentView: View {
         .animation(BrimTheme.sidebarSpring, value: isCollapsed)
     }
 
+    private var chipAndCyclesText: String {
+        let hw = systemHealth.snapshot
+        if hw.hasBattery, let cycles = hw.cycleCount {
+            return "\(SystemInfo.chipName) · \(cycles) cycles"
+        }
+        return SystemInfo.chipName
+    }
+
+    private var formattedTotalMemoryLine: String {
+        let total = memoryService.snapshot.totalBytes
+        let gbDouble = Double(total) / 1_073_741_824.0
+        let amount: String
+        if gbDouble >= 1.0 {
+            let rounded = gbDouble.rounded()
+            if abs(gbDouble - rounded) < 0.05 {
+                amount = "\(Int(rounded)) GB"
+            } else {
+                amount = String(format: "%.1f GB", gbDouble)
+            }
+        } else {
+            amount = ByteFormat.memoryString(total)
+        }
+        return "\(amount) \(SystemInfo.isAppleSilicon ? "Unified Memory" : "Memory")"
+    }
+
     private var batteryHoverLabel: String {
         let hw = systemHealth.snapshot
-        var parts: [String] = []
         if let health = hw.healthPercent {
-            parts.append("\(health)%")
-        } else {
-            parts.append(hw.conditionLabel)
+            return "\(health)% Max"
         }
-        if let cycles = hw.cycleCount {
-            parts.append("\(cycles) cyc")
-        }
-        return parts.joined(separator: " · ")
+        return hw.conditionLabel
     }
 
     private var batteryHelpText: String {
         let hw = systemHealth.snapshot
         var parts: [String] = ["Battery: \(hw.chargePercent)%"]
         if let health = hw.healthPercent {
-            parts.append("Health: \(health)% (\(hw.conditionLabel))")
+            parts.append("Maximum Capacity: \(health)% (\(hw.conditionLabel))")
         }
         if let cycles = hw.cycleCount {
             parts.append("\(cycles) cycles")
@@ -640,32 +674,35 @@ struct ContentView: View {
         let hw = systemHealth.snapshot
         if let temp = hw.temperatureC {
             let formatted = appSettings.temperatureUnit.formatted(celsius: temp)
-            return "System Temperature: \(formatted) · Thermal State: \(hw.thermal.rawValue)"
+            return "Battery Temperature: \(formatted) · Thermal State: \(hw.thermal.rawValue)"
         }
         return "Thermal State: \(hw.thermal.rawValue)"
     }
 
     private var sidebarHardwareTelemetryRow: some View {
         let hw = systemHealth.snapshot
-        let isBatteryAlert = hw.isBatteryDegraded || (!hw.isPluggedIn && hw.chargePercent <= 15)
+        let lowBattery = !hw.isPluggedIn && hw.chargePercent <= 15
+        let thermalIcon = hw.thermal.isElevated ? "flame.fill" : "thermometer.medium"
         return HStack(spacing: 6) {
             if hw.hasBattery {
                 HardwareTelemetryMorphPill(
-                    icon: hw.batteryIconName,
+                    restIcon: hw.batteryIconName,
+                    hoverIcon: hw.batteryHealthIconName,
                     restLabel: "\(hw.chargePercent)%",
                     hoverLabel: batteryHoverLabel,
-                    isAlert: isBatteryAlert,
-                    fixedWidth: nil,
+                    restAlert: lowBattery,
+                    hoverAlert: hw.isBatteryDegraded,
                     helpText: batteryHelpText
                 )
             }
 
             HardwareTelemetryMorphPill(
-                icon: hw.thermal.isElevated ? "flame.fill" : "thermometer.medium",
+                restIcon: thermalIcon,
+                hoverIcon: thermalIcon,
                 restLabel: hw.thermal.rawValue,
                 hoverLabel: thermalHoverLabel,
-                isAlert: hw.thermal.isElevated,
-                fixedWidth: hw.hasBattery ? 76 : nil,
+                restAlert: hw.thermal.isElevated,
+                hoverAlert: hw.thermal.isElevated,
                 helpText: thermalHelpText
             )
         }

@@ -61,6 +61,11 @@ struct UninstallSummary: Equatable, Sendable {
     let failedPaths: [String]
 }
 
+enum DroppedAppValidationResult: Equatable, Sendable {
+    case accepted(InstalledApp)
+    case rejected(reason: String)
+}
+
 @MainActor
 @Observable
 final class AppScannerService {
@@ -77,6 +82,7 @@ final class AppScannerService {
     private(set) var isUninstalling: Bool = false
     private(set) var lastSummary: UninstallSummary?
     private(set) var errorMessage: String?
+    private(set) var dropFeedbackMessage: String?
 
     var searchQuery: String = ""
     var sortOrder: AppSortOrder = .size
@@ -209,6 +215,7 @@ final class AppScannerService {
         associatedTask?.cancel()
         lastSummary = nil
         errorMessage = nil
+        dropFeedbackMessage = nil
 
         guard let app else {
             associatedFiles = []
@@ -228,6 +235,120 @@ final class AppScannerService {
             self.associatedFiles = items
             self.isScanningAssociated = false
         }
+    }
+
+    func clearDropFeedback() {
+        dropFeedbackMessage = nil
+    }
+
+    /// Validates a user-dropped `.app` bundle (window drag-and-drop or Dock icon drop)
+    /// against `SystemSafetyGuard`, pre-loading it into the Applications review screen when valid
+    /// or surfacing a calm explanation when rejected.
+    @discardableResult
+    func inspectDroppedApp(
+        at url: URL,
+        homePath: String = SystemSafetyGuard.defaultHomePath
+    ) -> DroppedAppValidationResult {
+        let currentBundlePath = Bundle.main.bundleURL.standardizedFileURL.path
+        let result = Self.validateDroppedApp(
+            at: url,
+            homePath: homePath,
+            excludingPath: currentBundlePath
+        )
+
+        switch result {
+        case .accepted(let droppedApp):
+            dropFeedbackMessage = nil
+            errorMessage = nil
+            searchQuery = ""
+            if let existing = apps.first(where: { $0.id == droppedApp.id }) {
+                selectApp(existing)
+            } else {
+                apps.append(droppedApp)
+                selectApp(droppedApp)
+            }
+        case .rejected(let reason):
+            dropFeedbackMessage = reason
+        }
+
+        return result
+    }
+
+    nonisolated static func validateDroppedApp(
+        at url: URL,
+        homePath: String = SystemSafetyGuard.defaultHomePath,
+        excludingPath: String = ""
+    ) -> DroppedAppValidationResult {
+        let fm = FileManager.default
+        let stdURL = url.standardizedFileURL
+        let stdPath = stdURL.path
+
+        guard stdURL.pathExtension.lowercased() == "app" else {
+            return .rejected(reason: "Only macOS applications (.app) can be dropped here to inspect and uninstall.")
+        }
+
+        // Check symlink existence too so dangling symlinks don't bypass the safety message
+        let isSymlink = (try? fm.destinationOfSymbolicLink(atPath: stdPath)) != nil
+        guard fm.fileExists(atPath: stdPath) || isSymlink else {
+            return .rejected(reason: "That application could not be found on disk.")
+        }
+
+        // Read Info.plist metadata if present
+        let plistURL = stdURL.appendingPathComponent("Contents/Info.plist")
+        var displayName = stdURL.deletingPathExtension().lastPathComponent
+        var bundleID: String?
+        var version: String?
+
+        if let data = try? Data(contentsOf: plistURL),
+           let dict = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any] {
+            if let dn = dict["CFBundleDisplayName"] as? String, !dn.isEmpty {
+                displayName = dn
+            } else if let bn = dict["CFBundleName"] as? String, !bn.isEmpty {
+                displayName = bn
+            }
+            bundleID = dict["CFBundleIdentifier"] as? String
+            version = dict["CFBundleShortVersionString"] as? String ?? dict["CFBundleVersion"] as? String
+        }
+
+        if (!excludingPath.isEmpty && stdPath == excludingPath)
+            || bundleID?.lowercased() == "com.brimless.mac" {
+            return .rejected(reason: "Brimless cannot uninstall itself while running.")
+        }
+
+        let resolvedPath = stdURL.resolvingSymlinksInPath().path
+        let rawSymlinkDest = try? fm.destinationOfSymbolicLink(atPath: stdPath)
+        if bundleID?.lowercased().hasPrefix("com.apple.") == true
+            || stdPath.hasPrefix("/System/")
+            || resolvedPath.hasPrefix("/System/")
+            || (rawSymlinkDest?.hasPrefix("/System/") == true)
+            || stdPath.hasPrefix("/Applications/Utilities/")
+            || resolvedPath.hasPrefix("/Applications/Utilities/") {
+            return .rejected(reason: "Built-in Apple and macOS system apps are protected and cannot be uninstalled.")
+        }
+
+        guard SystemSafetyGuard.isSafeThirdPartyAppBundle(
+            stdURL,
+            bundleIdentifier: bundleID,
+            homePath: homePath
+        ) else {
+            return .rejected(reason: "Only third-party apps installed in /Applications or ~/Applications can be uninstalled here.")
+        }
+
+        let sizeBytes = FileSizing.sizeOfItem(at: stdURL)
+        let lastUsed = Self.spotlightLastUsedDate(for: stdURL)
+            ?? (try? stdURL.resourceValues(forKeys: [.contentAccessDateKey]).contentAccessDate)
+
+        let app = InstalledApp(
+            id: stdPath,
+            name: displayName,
+            bundleIdentifier: bundleID,
+            version: version,
+            url: stdURL,
+            sizeBytes: sizeBytes,
+            isSizeLoaded: true,
+            lastUsedDate: lastUsed
+        )
+        return .accepted(app)
     }
 
     func toggleAssociatedFile(id: String) {

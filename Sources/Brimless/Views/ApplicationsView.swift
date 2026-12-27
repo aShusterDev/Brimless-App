@@ -340,6 +340,12 @@ struct ApplicationsView: View {
                 selectedAppHeader(app, showBackButton: showBackButton)
                 HairlineDivider()
 
+                if let dropNotice = scanner.dropFeedbackMessage {
+                    dropFeedbackBanner(dropNotice)
+                        .padding(.horizontal, 22)
+                        .padding(.top, 14)
+                }
+
                 if let error = scanner.errorMessage {
                     StatusBanner(icon: "exclamationmark.triangle.fill", text: error, tint: .red)
                         .padding(.horizontal, 22)
@@ -520,8 +526,48 @@ struct ApplicationsView: View {
         .background(Color(nsColor: .controlBackgroundColor).opacity(0.5))
     }
 
+    private func dropFeedbackBanner(_ text: String) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: "shield.lefthalf.filled")
+                .font(.system(size: 13.5, weight: .semibold))
+                .foregroundStyle(BrimTheme.amberText)
+            Text(text)
+                .font(.system(size: 12.5, weight: .medium))
+                .foregroundStyle(.primary)
+            Spacer(minLength: 6)
+            Button {
+                withAnimation(BrimTheme.snappySpring) {
+                    scanner.clearDropFeedback()
+                }
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.system(size: 10.5, weight: .semibold))
+                    .foregroundStyle(.secondary)
+                    .padding(5)
+            }
+            .buttonStyle(BrimSubtleButtonStyle(cornerRadius: 6, hoverFillOpacity: 0.12))
+            .help("Dismiss")
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .background(
+            RoundedRectangle(cornerRadius: 11, style: .continuous)
+                .fill(BrimTheme.amber.opacity(0.12))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 11, style: .continuous)
+                .strokeBorder(BrimTheme.amber.opacity(0.28), lineWidth: 1)
+        )
+    }
+
     private var emptyInspectorState: some View {
         VStack(spacing: 16) {
+            if let dropNotice = scanner.dropFeedbackMessage {
+                dropFeedbackBanner(dropNotice)
+                    .frame(maxWidth: 440)
+                    .transition(.move(edge: .top).combined(with: .opacity))
+            }
+
             if let summary = scanner.lastSummary {
                 StatusBanner(
                     icon: "checkmark.circle.fill",
@@ -536,13 +582,13 @@ struct ApplicationsView: View {
                 Image(systemName: "square.stack.3d.up")
                     .font(.system(size: 34, weight: .light))
                     .foregroundStyle(BrimTheme.mintGradient)
-                Text("Select an Application")
+                Text("Select or Drop an Application")
                     .font(.system(size: 16.5, weight: .semibold))
-                Text("Inspect any third-party app's caches, preferences, and support files before moving everything safely to Trash.")
+                Text("Select an app on the left — or drag any third-party app onto Brimless — to inspect its leftovers before moving everything safely to Trash.")
                     .font(.system(size: 13))
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
-                    .frame(maxWidth: 350)
+                    .frame(maxWidth: 360)
             }
         }
         .padding(32)

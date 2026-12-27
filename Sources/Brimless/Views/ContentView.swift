@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import UniformTypeIdentifiers
 
 enum SidebarDestination: String, CaseIterable, Identifiable {
     case quickScan = "Quick Scan"
@@ -332,6 +333,7 @@ struct ContentView: View {
     @ViewState private var hoveredNav: SidebarDestination?
     @ViewState private var userCollapsedSidebar: Bool = false
     @ViewState private var isWindowTooNarrow: Bool = false
+    @ViewState private var isDropTargeted: Bool = false
     @Namespace private var sidebarNamespace
 
     private let minWidthForExpandedSidebar: CGFloat = 680
@@ -372,6 +374,15 @@ struct ContentView: View {
                 }
 
                 ActionHUDOverlayView(hud: actionHUD)
+
+                if isDropTargeted {
+                    appDropOverlay
+                        .transition(.opacity.combined(with: .scale(scale: 0.98)))
+                }
+            }
+            .animation(BrimTheme.snappySpring, value: isDropTargeted)
+            .onDrop(of: [.fileURL], isTargeted: $isDropTargeted) { providers in
+                handleDroppedFileProviders(providers)
             }
             .background(MainWindowGlassConfigurator())
             .onChange(of: geo.size.width) { _, newWidth in
@@ -391,6 +402,10 @@ struct ContentView: View {
                 isWindowTooNarrow = narrow
                 if narrow {
                     userCollapsedSidebar = true
+                }
+                if let pendingURL = AppDelegate.pendingDroppedAppURL {
+                    AppDelegate.pendingDroppedAppURL = nil
+                    inspectDroppedAppURL(pendingURL)
                 }
             }
         }
@@ -418,6 +433,84 @@ struct ContentView: View {
                 }
             }
         }
+        .onReceive(NotificationCenter.default.publisher(for: .brimlessInspectDroppedApp)) { note in
+            guard let url = note.userInfo?["url"] as? URL else { return }
+            AppDelegate.pendingDroppedAppURL = nil
+            inspectDroppedAppURL(url)
+        }
+    }
+
+    private var appDropOverlay: some View {
+        ZStack {
+            Color.black.opacity(0.45)
+                .ignoresSafeArea()
+
+            VStack(spacing: 12) {
+                ZStack {
+                    Circle()
+                        .fill(BrimTheme.mint.opacity(0.18))
+                        .frame(width: 58, height: 58)
+                    Image(systemName: "square.and.arrow.down.on.square")
+                        .font(.system(size: 24, weight: .semibold))
+                        .foregroundStyle(BrimTheme.mintGradient)
+                }
+
+                Text("Drop App to Inspect & Uninstall")
+                    .font(.system(size: 16.5, weight: .semibold))
+                    .tracking(-0.2)
+
+                Text("Brimless will preview its leftover files before moving anything to Trash.")
+                    .font(.system(size: 12.5))
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: 300)
+            }
+            .padding(.horizontal, 34)
+            .padding(.vertical, 28)
+            .background(
+                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                    .fill(.regularMaterial)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 20, style: .continuous)
+                            .strokeBorder(
+                                BrimTheme.mint.opacity(0.65),
+                                style: StrokeStyle(lineWidth: 1.5, dash: [7, 5])
+                            )
+                    )
+                    .shadow(color: BrimTheme.mint.opacity(0.22), radius: 24, y: 8)
+            )
+        }
+        .allowsHitTesting(false)
+    }
+
+    private func handleDroppedFileProviders(_ providers: [NSItemProvider]) -> Bool {
+        guard let provider = providers.first(where: { $0.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier) }) else {
+            return false
+        }
+        provider.loadItem(forTypeIdentifier: UTType.fileURL.identifier, options: nil) { item, _ in
+            let resolvedURL: URL?
+            if let data = item as? Data {
+                resolvedURL = URL(dataRepresentation: data, relativeTo: nil)
+            } else if let url = item as? URL {
+                resolvedURL = url
+            } else if let nsurl = item as? NSURL {
+                resolvedURL = nsurl as URL
+            } else {
+                resolvedURL = nil
+            }
+            guard let fileURL = resolvedURL, fileURL.isFileURL else { return }
+            Task { @MainActor in
+                inspectDroppedAppURL(fileURL)
+            }
+        }
+        return true
+    }
+
+    private func inspectDroppedAppURL(_ url: URL) {
+        withAnimation(BrimTheme.smoothSpring) {
+            selection = .applications
+        }
+        appScanner.inspectDroppedApp(at: url)
     }
 
     private var sidebar: some View {
@@ -1029,4 +1122,5 @@ struct ContentView: View {
 extension Notification.Name {
     static let toggleBrimlessSidebar = Notification.Name("com.brimless.toggleSidebar")
     static let brimlessNavigate = Notification.Name("com.brimless.navigate")
+    static let brimlessInspectDroppedApp = Notification.Name("com.brimless.inspectDroppedApp")
 }

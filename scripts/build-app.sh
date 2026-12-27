@@ -194,6 +194,21 @@ cat > "$CONTENTS_DIR/Info.plist" <<EOF
     <true/>
     <key>NSHumanReadableCopyright</key>
     <string>BSD 3-Clause License</string>
+    <key>CFBundleDocumentTypes</key>
+    <array>
+        <dict>
+            <key>CFBundleTypeName</key>
+            <string>macOS Application</string>
+            <key>CFBundleTypeRole</key>
+            <string>Viewer</string>
+            <key>LSHandlerRank</key>
+            <string>Alternate</string>
+            <key>LSItemContentTypes</key>
+            <array>
+                <string>com.apple.application-bundle</string>
+            </array>
+        </dict>
+    </array>
     <key>SUFeedURL</key>
     <string>$SPARKLE_FEED_URL</string>
 $SPARKLE_PUBLIC_KEY_PLIST

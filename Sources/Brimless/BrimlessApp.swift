@@ -2,11 +2,30 @@ import AppKit
 import SwiftUI
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    @MainActor static var pendingDroppedAppURL: URL?
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Keep HTTP cache ultra-lean (1 MB RAM, 0 disk) so GitHub/Sparkle/Homebrew API lookups never bloat memory
         URLCache.shared = URLCache(memoryCapacity: 1 * 1024 * 1024, diskCapacity: 0)
         NSApp.setActivationPolicy(.regular)
         NSApp.activate(ignoringOtherApps: true)
+    }
+
+    func application(_ application: NSApplication, open urls: [URL]) {
+        guard let url = urls.first(where: { $0.isFileURL }) else { return }
+        Task { @MainActor in
+            Self.pendingDroppedAppURL = url
+            NSApp.activate(ignoringOtherApps: true)
+            for window in NSApp.windows where window.canBecomeMain {
+                window.makeKeyAndOrderFront(nil)
+                break
+            }
+            NotificationCenter.default.post(
+                name: .brimlessInspectDroppedApp,
+                object: nil,
+                userInfo: ["url": url]
+            )
+        }
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {

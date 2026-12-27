@@ -12,3 +12,4 @@
 #      Copy its contents into GitHub Actions secret SPARKLE_PRIVATE_KEY, store an
 #      offline backup in your password manager, then shred/delete /tmp/sparkle_private_key.
 #   3. Paste the single-line base64 PUBLIC key below (uncommented) and commit it.
+V6TPSnn8q40sLKvX5Uiwg/XS+XbKocaaqLnbstxSFAM=

@@ -88,6 +88,24 @@ enum SystemSafetyGuard {
         "com.brimless.mac"
     ]
 
+    /// Resolves a URL's real target path, including dangling or permission-restricted
+    /// symlinks where `URL.resolvingSymlinksInPath()` silently returns the unresolved path.
+    private static func resolvedTargetPath(for stdURL: URL) -> String {
+        let stdPath = stdURL.path
+        if let rawDest = try? FileManager.default.destinationOfSymbolicLink(atPath: stdPath) {
+            let destURL: URL
+            if rawDest.hasPrefix("/") {
+                destURL = URL(fileURLWithPath: rawDest).standardizedFileURL
+            } else {
+                destURL = stdURL.deletingLastPathComponent()
+                    .appendingPathComponent(rawDest)
+                    .standardizedFileURL
+            }
+            return destURL.resolvingSymlinksInPath().path
+        }
+        return stdURL.resolvingSymlinksInPath().path
+    }
+
     /// Returns `true` only if `url` is a safe, non-Apple, third-party `.app` bundle
     /// installed in `/Applications` or `~/Applications`.
     static func isSafeThirdPartyAppBundle(
@@ -104,8 +122,9 @@ enum SystemSafetyGuard {
         }
 
         let homePath = normalizedHomePath(rawHomePath)
-        let stdPath = url.standardizedFileURL.path
-        let resolvedPath = url.standardizedFileURL.resolvingSymlinksInPath().path
+        let stdURL = url.standardizedFileURL
+        let stdPath = stdURL.path
+        let resolvedPath = resolvedTargetPath(for: stdURL)
 
         // Never touch anything under /System, /Library, /usr, /private, or /Applications/Utilities
         if isSystemProtectedPath(stdPath, homePath: homePath) || isSystemProtectedPath(resolvedPath, homePath: homePath) {
@@ -143,7 +162,7 @@ enum SystemSafetyGuard {
         let allowedParents = allowedUserParentDirs(for: homePath)
         let stdURL = url.standardizedFileURL
         let stdPath = stdURL.path
-        let resolvedPath = stdURL.resolvingSymlinksInPath().path
+        let resolvedPath = resolvedTargetPath(for: stdURL)
 
         // Hard deny any system path or root/home itself
         if isSystemProtectedPath(stdPath, homePath: homePath) || isSystemProtectedPath(resolvedPath, homePath: homePath) {
@@ -204,7 +223,7 @@ enum SystemSafetyGuard {
         guard parentPath == trashPath || resolvedParentPath == trashPath else { return false }
         let name = stdURL.lastPathComponent
         guard !name.isEmpty, name != ".", name != ".." else { return false }
-        let resolved = stdURL.resolvingSymlinksInPath().path
+        let resolved = resolvedTargetPath(for: stdURL)
         return !isSystemProtectedPath(resolved, homePath: homePath)
     }
 

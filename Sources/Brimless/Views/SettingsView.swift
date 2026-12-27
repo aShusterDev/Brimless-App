@@ -416,7 +416,7 @@ struct SettingsView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Automatic Updates")
                     .font(.system(size: 12.5, weight: .semibold))
-                Text("Check for new releases every 15 minutes")
+                Text("Check daily for signed updates")
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
                     .lineLimit(1)

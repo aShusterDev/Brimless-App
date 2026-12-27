@@ -90,8 +90,6 @@ struct UpdateSheetView: View {
         case .checking: return "checking"
         case .upToDate(let v): return "upToDate-\(v)"
         case .available(let r): return "available-\(r.version)-\(r.conciseBullets.count)"
-        case .downloading(let r): return "downloading-\(r.version)"
-        case .installing(let r): return "installing-\(r.version)"
         case .error(let m): return "error-\(m.count)"
         }
     }
@@ -233,30 +231,6 @@ struct UpdateSheetView: View {
             .padding(.vertical, 4)
             .frame(maxWidth: .infinity)
 
-        case .downloading(let release):
-            VStack(spacing: 14) {
-                BrimActivityLoader(task: .update, size: 54, lineWidth: 3.5, icon: "arrow.down.circle.fill", showHalo: true)
-                Text("Downloading Brimless v\(release.version)…")
-                    .font(.system(size: 13.5, weight: .medium))
-                Text("Fetching the Universal release from GitHub.")
-                    .font(.system(size: 12))
-                    .foregroundStyle(.secondary)
-            }
-            .padding(.vertical, 18)
-            .frame(maxWidth: .infinity)
-
-        case .installing(let release):
-            VStack(spacing: 14) {
-                BrimActivityLoader(task: .update, size: 54, lineWidth: 3.5, icon: "sparkles", showHalo: true)
-                Text("Installing v\(release.version) & Relaunching…")
-                    .font(.system(size: 13.5, weight: .medium))
-                Text("Brimless will reopen automatically in a moment.")
-                    .font(.system(size: 12))
-                    .foregroundStyle(.secondary)
-            }
-            .padding(.vertical, 18)
-            .frame(maxWidth: .infinity)
-
         case .error(let message):
             VStack(spacing: 10) {
                 Image(systemName: "exclamationmark.triangle.fill")
@@ -317,9 +291,6 @@ struct UpdateSheetView: View {
                     .fixedSize()
                 }
                 .buttonStyle(BrimPrimaryButtonStyle(tint: BrimTheme.amberGradient, glowColor: BrimTheme.amber))
-
-            case .downloading, .installing:
-                EmptyView()
 
             case .error:
                 Button {

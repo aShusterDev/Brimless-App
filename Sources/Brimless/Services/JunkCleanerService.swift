@@ -214,9 +214,12 @@ final class JunkCleanerService {
         return (result.0, result.1)
     }
 
-    private nonisolated static func performScan() -> [JunkCategoryGroup] {
+    nonisolated static func performScan(
+        home: URL = FileManager.default.homeDirectoryForCurrentUser,
+        installedBundleIDs: Set<String>? = nil
+    ) -> [JunkCategoryGroup] {
         let fm = FileManager.default
-        let home = fm.homeDirectoryForCurrentUser
+        let resolvedHomePath = home.standardizedFileURL.resolvingSymlinksInPath().path
 
         var result: [JunkCategoryGroup] = []
 
@@ -226,6 +229,7 @@ final class JunkCleanerService {
             cachesURL,
             category: .userCaches,
             defaultSelected: true,
+            homePath: resolvedHomePath,
             skipPredicate: { name in
                 name.hasPrefix("com.apple.") || name.hasPrefix("CloudKit") || name == "com.brimless.mac"
             }
@@ -236,14 +240,19 @@ final class JunkCleanerService {
 
         // 2. User Logs
         let logsURL = home.appendingPathComponent("Library/Logs")
-        let logItems = scanDirectory(logsURL, category: .userLogs, defaultSelected: true)
+        let logItems = scanDirectory(logsURL, category: .userLogs, defaultSelected: true, homePath: resolvedHomePath)
         if !logItems.isEmpty {
             result.append(JunkCategoryGroup(kind: .userLogs, items: logItems))
         }
 
         // 3. Orphaned App Leftovers ("Ghost Files" from already-deleted apps — conservative opt-in)
         let existingPaths = Set(cacheItems.map(\.id) + logItems.map(\.id))
-        let orphanItems = scanOrphanedLeftovers(home: home, excludingPaths: existingPaths)
+        let orphanItems = scanOrphanedLeftovers(
+            home: home,
+            homePath: resolvedHomePath,
+            excludingPaths: existingPaths,
+            installedBundleIDs: installedBundleIDs
+        )
         if !orphanItems.isEmpty {
             result.append(JunkCategoryGroup(kind: .orphanedLeftovers, items: orphanItems))
         }
@@ -251,7 +260,7 @@ final class JunkCleanerService {
         // 4. Xcode DerivedData (if present)
         let derivedURL = home.appendingPathComponent("Library/Developer/Xcode/DerivedData")
         if fm.fileExists(atPath: derivedURL.path) {
-            let derivedItems = scanDirectory(derivedURL, category: .xcodeDerived, defaultSelected: false)
+            let derivedItems = scanDirectory(derivedURL, category: .xcodeDerived, defaultSelected: false, homePath: resolvedHomePath)
             if !derivedItems.isEmpty {
                 result.append(JunkCategoryGroup(kind: .xcodeDerived, items: derivedItems))
             }
@@ -281,9 +290,14 @@ final class JunkCleanerService {
 
     /// Conservatively detects reverse-DNS support folders, saved states, and preferences left behind
     /// by third-party apps that are no longer installed in /Applications, ~/Applications, or /System/Applications.
-    private nonisolated static func scanOrphanedLeftovers(home: URL, excludingPaths: Set<String>) -> [JunkItem] {
+    private nonisolated static func scanOrphanedLeftovers(
+        home: URL,
+        homePath: String,
+        excludingPaths: Set<String>,
+        installedBundleIDs: Set<String>? = nil
+    ) -> [JunkItem] {
         let fm = FileManager.default
-        let installedIDs = collectAllInstalledBundleIDs()
+        let installedIDs = installedBundleIDs ?? collectAllInstalledBundleIDs()
         guard !installedIDs.isEmpty else { return [] }
 
         // Conservative vendor/runtime prefixes that host shared non-app tools or helpers
@@ -317,7 +331,7 @@ final class JunkCleanerService {
 
             for entry in entries {
                 let stdPath = entry.standardizedFileURL.path
-                guard !seen.contains(stdPath), SystemSafetyGuard.isSafeToTrash(entry) else { continue }
+                guard !seen.contains(stdPath), SystemSafetyGuard.isSafeToTrash(entry, homePath: homePath) else { continue }
 
                 let fileName = entry.lastPathComponent
                 let lower = fileName.lowercased()
@@ -416,6 +430,7 @@ final class JunkCleanerService {
         _ dir: URL,
         category: JunkCategoryKind,
         defaultSelected: Bool,
+        homePath: String,
         skipPredicate: ((String) -> Bool)? = nil
     ) -> [JunkItem] {
         let fm = FileManager.default
@@ -431,7 +446,7 @@ final class JunkCleanerService {
         for entry in entries {
             let name = entry.lastPathComponent
             if let skipPredicate, skipPredicate(name) { continue }
-            guard SystemSafetyGuard.isSafeToTrash(entry) else { continue }
+            guard SystemSafetyGuard.isSafeToTrash(entry, homePath: homePath) else { continue }
             let size = FileSizing.sizeOfItem(at: entry)
             guard size > 0 else { continue }
             items.append(

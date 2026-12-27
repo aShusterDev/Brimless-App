@@ -24,10 +24,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 }
 
-@main
-struct BrimlessApp: App {
+public struct BrimlessApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @Environment(\.openWindow) private var openWindow
+
+    public init() {}
 
     @ViewState private var appSettings = AppSettingsService()
     @ViewState private var quickScanService = QuickScanService()
@@ -42,7 +43,7 @@ struct BrimlessApp: App {
     @ViewState private var holidayController = HolidayController()
     @ViewState private var menuBarController: MenuBarController?
 
-    var body: some Scene {
+    public var body: some Scene {
         Window("Brimless", id: "main") {
             ContentView(
                 appSettings: appSettings,

@@ -3,15 +3,15 @@ import Foundation
 /// Centralized, fail-closed safety guard that guarantees Brimless can never
 /// touch macOS system files, Apple built-in apps, or critical user data.
 enum SystemSafetyGuard {
-    private static let homePath: String = FileManager.default.homeDirectoryForCurrentUser
+    static let defaultHomePath: String = FileManager.default.homeDirectoryForCurrentUser
         .standardizedFileURL
         .resolvingSymlinksInPath()
         .path
 
-    /// Explicit allowlist of user-level Library subdirectories whose *direct children*
+    /// Explicit allowlist of user-level Library relative subdirectories whose *direct children*
     /// may be inspected and safely moved to Trash. System-wide `/Library` and `/System`
     /// are intentionally excluded.
-    private static let allowedUserParentDirs: [String] = [
+    private static let allowedUserRelativeParentDirs: [String] = [
         "Library/Application Support",
         "Library/Caches",
         "Library/Preferences",
@@ -25,7 +25,18 @@ enum SystemSafetyGuard {
         "Library/Application Scripts",
         "Library/LaunchAgents",
         "Library/Developer/Xcode/DerivedData"
-    ].map { "\(homePath)/\($0)" }
+    ]
+
+    private static func allowedUserParentDirs(for homePath: String) -> [String] {
+        allowedUserRelativeParentDirs.map { "\(homePath)/\($0)" }
+    }
+
+    private static func normalizedHomePath(_ rawHomePath: String) -> String {
+        URL(fileURLWithPath: rawHomePath)
+            .standardizedFileURL
+            .resolvingSymlinksInPath()
+            .path
+    }
 
     /// Protected system / Apple prefixes and sensitive directory names that must never be touched.
     private static let protectedNamePrefixes: [String] = [
@@ -79,7 +90,11 @@ enum SystemSafetyGuard {
 
     /// Returns `true` only if `url` is a safe, non-Apple, third-party `.app` bundle
     /// installed in `/Applications` or `~/Applications`.
-    static func isSafeThirdPartyAppBundle(_ url: URL, bundleIdentifier: String? = nil) -> Bool {
+    static func isSafeThirdPartyAppBundle(
+        _ url: URL,
+        bundleIdentifier: String? = nil,
+        homePath rawHomePath: String = SystemSafetyGuard.defaultHomePath
+    ) -> Bool {
         guard url.pathExtension.lowercased() == "app" else { return false }
 
         if let bid = bundleIdentifier?.lowercased() {
@@ -88,11 +103,12 @@ enum SystemSafetyGuard {
             }
         }
 
+        let homePath = normalizedHomePath(rawHomePath)
         let stdPath = url.standardizedFileURL.path
         let resolvedPath = url.standardizedFileURL.resolvingSymlinksInPath().path
 
         // Never touch anything under /System, /Library, /usr, /private, or /Applications/Utilities
-        if isSystemProtectedPath(stdPath) || isSystemProtectedPath(resolvedPath) {
+        if isSystemProtectedPath(stdPath, homePath: homePath) || isSystemProtectedPath(resolvedPath, homePath: homePath) {
             return false
         }
         if stdPath.hasPrefix("/Applications/Utilities/") || resolvedPath.hasPrefix("/Applications/Utilities/") {
@@ -118,30 +134,36 @@ enum SystemSafetyGuard {
     }
 
     /// Returns `true` only if `url` is safe to move to Trash (either a verified third-party `.app`
-    /// or a non-Apple child inside one of the explicit user Library / Trash allowlisted directories).
-    static func isSafeToTrash(_ url: URL) -> Bool {
+    /// or a non-Apple child inside one of the explicit user Library allowlisted directories).
+    static func isSafeToTrash(
+        _ url: URL,
+        homePath rawHomePath: String = SystemSafetyGuard.defaultHomePath
+    ) -> Bool {
+        let homePath = normalizedHomePath(rawHomePath)
+        let allowedParents = allowedUserParentDirs(for: homePath)
         let stdURL = url.standardizedFileURL
         let stdPath = stdURL.path
         let resolvedPath = stdURL.resolvingSymlinksInPath().path
 
         // Hard deny any system path or root/home itself
-        if isSystemProtectedPath(stdPath) || isSystemProtectedPath(resolvedPath) {
+        if isSystemProtectedPath(stdPath, homePath: homePath) || isSystemProtectedPath(resolvedPath, homePath: homePath) {
             return false
         }
 
         // Allow verified third-party .app bundles in /Applications or ~/Applications
         if stdURL.pathExtension.lowercased() == "app" {
-            return isSafeThirdPartyAppBundle(stdURL)
+            return isSafeThirdPartyAppBundle(stdURL, homePath: homePath)
         }
 
-        // Otherwise, MUST be a child inside one of our explicit user Library / Trash directories
+        // Otherwise, MUST be a child inside one of our explicit user Library directories
         let parentPath = stdURL.deletingLastPathComponent().path
-        guard allowedUserParentDirs.contains(parentPath) else {
+        let resolvedParentPath = stdURL.deletingLastPathComponent().resolvingSymlinksInPath().path
+        guard allowedParents.contains(parentPath) || allowedParents.contains(resolvedParentPath) else {
             return false
         }
 
         // Prevent deleting any of the allowlisted parent folders themselves
-        if allowedUserParentDirs.contains(stdPath) || allowedUserParentDirs.contains(resolvedPath) {
+        if allowedParents.contains(stdPath) || allowedParents.contains(resolvedPath) {
             return false
         }
 
@@ -170,15 +192,20 @@ enum SystemSafetyGuard {
 
     /// Returns `true` only for direct children inside `~/.Trash` (the ONLY location where
     /// Brimless ever calls permanent removal instead of moving to Trash).
-    static func isSafeToPermanentlyEmptyFromTrash(_ url: URL) -> Bool {
+    static func isSafeToPermanentlyEmptyFromTrash(
+        _ url: URL,
+        homePath rawHomePath: String = SystemSafetyGuard.defaultHomePath
+    ) -> Bool {
+        let homePath = normalizedHomePath(rawHomePath)
         let stdURL = url.standardizedFileURL
         let parentPath = stdURL.deletingLastPathComponent().path
+        let resolvedParentPath = stdURL.deletingLastPathComponent().resolvingSymlinksInPath().path
         let trashPath = "\(homePath)/.Trash"
-        guard parentPath == trashPath else { return false }
+        guard parentPath == trashPath || resolvedParentPath == trashPath else { return false }
         let name = stdURL.lastPathComponent
         guard !name.isEmpty, name != ".", name != ".." else { return false }
         let resolved = stdURL.resolvingSymlinksInPath().path
-        return !isSystemProtectedPath(resolved)
+        return !isSystemProtectedPath(resolved, homePath: homePath)
     }
 
     static func isProtectedItemName(_ lowercasedName: String) -> Bool {
@@ -194,10 +221,18 @@ enum SystemSafetyGuard {
         return false
     }
 
-    private static func isSystemProtectedPath(_ path: String) -> Bool {
+    private static func isSystemProtectedPath(_ path: String, homePath: String) -> Bool {
         if path.isEmpty || path == "/" || path == homePath || path == "/Applications" || path == "\(homePath)/Applications" || path == "\(homePath)/Library" {
             return true
         }
+
+        // In unit tests that inject an isolated fake home inside macOS's temp directory
+        // (/private/var/folders/... or /private/tmp/...), allow paths strictly inside that
+        // injected fake home while keeping production homePath (and all real /private, /var paths)
+        // unconditionally blocked.
+        let isInsideInjectedTempHome = homePath != defaultHomePath
+            && (homePath.hasPrefix("/private/") || homePath.hasPrefix("/var/"))
+            && path.hasPrefix("\(homePath)/")
 
         let forbiddenPrefixes = [
             "/System",
@@ -216,6 +251,9 @@ enum SystemSafetyGuard {
         ]
 
         for prefix in forbiddenPrefixes {
+            if isInsideInjectedTempHome && (prefix == "/private" || prefix == "/var") {
+                continue
+            }
             if path == prefix || path.hasPrefix(prefix + "/") {
                 return true
             }

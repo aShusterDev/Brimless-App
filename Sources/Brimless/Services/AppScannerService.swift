@@ -810,7 +810,7 @@ final class AppScannerService {
         }
     }
 
-    private nonisolated static func candidateNames(for app: InstalledApp) -> [String] {
+    nonisolated static func candidateNames(for app: InstalledApp) -> [String] {
         let genericBlocklist: Set<String> = [
             "app", "core", "data", "home", "mail", "maps", "music", "news",
             "notes", "books", "clock", "files", "media", "photo", "photos",
@@ -833,7 +833,7 @@ final class AppScannerService {
         return names
     }
 
-    private nonisolated static func matchesEntry(
+    nonisolated static func matchesEntry(
         fileName: String,
         bundleID: String?,
         appNames: [String],

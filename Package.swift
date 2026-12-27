@@ -13,8 +13,8 @@ let package = Package(
         .package(url: "https://github.com/sparkle-project/Sparkle", exact: "2.11.1")
     ],
     targets: [
-        .executableTarget(
-            name: "Brimless",
+        .target(
+            name: "BrimlessCore",
             dependencies: [
                 .product(name: "Sparkle", package: "Sparkle")
             ],
@@ -25,6 +25,16 @@ let package = Package(
                 .linkedFramework("SwiftUI"),
                 .linkedFramework("UserNotifications")
             ]
+        ),
+        .executableTarget(
+            name: "Brimless",
+            dependencies: ["BrimlessCore"],
+            path: "Sources/BrimlessMain"
+        ),
+        .testTarget(
+            name: "BrimlessTests",
+            dependencies: ["BrimlessCore"],
+            path: "Tests/BrimlessTests"
         )
     ]
 )

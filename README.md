@@ -11,6 +11,7 @@
     <a href="https://ko-fi.com/brimlessapp"><img src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-Ko--fi-1e232a?style=for-the-badge&logo=ko-fi&logoColor=3ddbb8&color=22272e&labelColor=1b2b28" alt="Support Brimless on Ko-fi" /></a>
   </p>
   <p>
+    <a href="https://github.com/aShusterDev/Brimless-App/actions/workflows/ci.yml"><img src="https://github.com/aShusterDev/Brimless-App/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
     <img src="https://img.shields.io/github/v/release/aShusterDev/Brimless-App?style=flat-square&label=Latest%20Release&color=3ddbb8&labelColor=1e232a" alt="Latest Release" />
     <img src="https://img.shields.io/badge/macOS-14%20Sonoma%2B-1e232a?style=flat-square&logo=apple&logoColor=white" alt="macOS 14 Sonoma+" />
     <img src="https://img.shields.io/badge/Universal-Apple%20Silicon%20%26%20Intel-1e232a?style=flat-square" alt="Apple Silicon & Intel" />

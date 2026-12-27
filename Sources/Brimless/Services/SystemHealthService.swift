@@ -47,6 +47,17 @@ struct BatteryThermalSnapshot: Sendable, Equatable {
         return false
     }
 
+    var batteryIconName: String {
+        if isCharging { return "battery.100.bolt" }
+        switch chargePercent {
+        case 88...: return "battery.100"
+        case 63..<88: return "battery.75"
+        case 38..<63: return "battery.50"
+        case 13..<38: return "battery.25"
+        default: return "battery.0"
+        }
+    }
+
     static let empty = BatteryThermalSnapshot(
         hasBattery: false,
         chargePercent: 100,
@@ -191,12 +202,18 @@ final class SystemHealthService: NSObject, UNUserNotificationCenterDelegate {
                 name: ProcessInfo.thermalStateDidChangeNotification,
                 object: nil
             )
+            NotificationCenter.default.addObserver(
+                self,
+                selector: #selector(handleThermalChange),
+                name: NSApplication.didBecomeActiveNotification,
+                object: nil
+            )
         }
 
         pollTask?.cancel()
         pollTask = Task { [weak self] in
             while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(60))
+                try? await Task.sleep(for: .seconds(30))
                 guard !Task.isCancelled else { break }
                 self?.refresh()
             }

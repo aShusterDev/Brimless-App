@@ -159,16 +159,17 @@ drawText("●  Apple M3", x: sbRect.minX + 18, y: winRect.minY + 82, size: 11.5,
 drawText("16.00 GB Unified Memory", x: sbRect.minX + 18, y: winRect.minY + 66, size: 10.5, weight: .medium, color: NSColor(white: 0.62, alpha: 0.85))
 drawText("macOS Sonoma+", x: sbRect.minX + 18, y: winRect.minY + 52, size: 10, weight: .regular, color: NSColor(white: 0.45, alpha: 0.85))
 
-let pillW = (sbW - 36 - 6) * 0.5
-let batPill = CGRect(x: sbRect.minX + 18, y: winRect.minY + 18, width: pillW, height: 24)
+let tempPillW: CGFloat = 76
+let batPillW = (sbW - 36 - 6) - tempPillW
+let batPill = CGRect(x: sbRect.minX + 18, y: winRect.minY + 18, width: batPillW, height: 24)
 fillRoundRect(batPill, radius: 12, color: rgba(0.24, 0.86, 0.72, 0.14))
 strokeRoundRect(batPill, radius: 12, color: rgba(0.24, 0.86, 0.72, 0.36), width: 1)
-drawText("96% Health", x: batPill.midX, y: batPill.minY + 7.5, size: 10.5, weight: .semibold, color: NSColor(calibratedRed: 0.45, green: 0.94, blue: 0.84, alpha: 1), centerX: true)
+drawText("84%  ·  96% Health", x: batPill.midX, y: batPill.minY + 7.5, size: 10, weight: .semibold, color: NSColor(calibratedRed: 0.45, green: 0.94, blue: 0.84, alpha: 1), centerX: true)
 
-let tempPill = CGRect(x: batPill.maxX + 6, y: winRect.minY + 18, width: pillW, height: 24)
+let tempPill = CGRect(x: batPill.maxX + 6, y: winRect.minY + 18, width: tempPillW, height: 24)
 fillRoundRect(tempPill, radius: 12, color: rgba(1, 1, 1, 0.055))
 strokeRoundRect(tempPill, radius: 12, color: rgba(1, 1, 1, 0.12), width: 1)
-drawText("Cool · 31.8°C", x: tempPill.midX, y: tempPill.minY + 7.5, size: 10.5, weight: .semibold, color: NSColor(calibratedRed: 0.45, green: 0.92, blue: 0.82, alpha: 0.95), centerX: true)
+drawText("Cool", x: tempPill.midX, y: tempPill.minY + 7.5, size: 10.5, weight: .semibold, color: NSColor(calibratedRed: 0.45, green: 0.92, blue: 0.82, alpha: 0.95), centerX: true)
 
 // 4. Main Detail Area: Memory + Active Applications (Morph Quit)
 let mainX = sbRect.maxX + 30

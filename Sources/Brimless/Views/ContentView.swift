@@ -194,13 +194,14 @@ private struct AnimatedSidebarActionPill: View {
     }
 }
 
-/// Compact hover-morph hardware telemetry pill (Battery Health / System Temperature)
+/// Compact hover-morph hardware telemetry pill (Battery Charge/Health & System Temperature)
 /// tucked directly into the bottom-left system info block.
 private struct HardwareTelemetryMorphPill: View {
     let icon: String
     let restLabel: String
     let hoverLabel: String
     let isAlert: Bool
+    let fixedWidth: CGFloat?
     let helpText: String
 
     @ViewState private var isHovered = false
@@ -214,17 +215,19 @@ private struct HardwareTelemetryMorphPill: View {
     }
 
     var body: some View {
-        HStack(spacing: 5) {
+        HStack(spacing: 4.5) {
             Image(systemName: icon)
                 .font(.system(size: 10.5, weight: .semibold))
                 .foregroundStyle(isHovered ? (isAlert ? Color.orange : BrimTheme.mint) : accentColor)
                 .scaleEffect(isHovered ? 1.08 : 1.0)
 
-            ZStack(alignment: .leading) {
+            ZStack(alignment: .center) {
                 Text(restLabel)
                     .font(.system(size: 10.5, weight: .semibold))
-                    .foregroundStyle(isAlert ? Color.orange : .primary.opacity(0.88))
+                    .foregroundStyle(isAlert ? Color.orange : .primary.opacity(0.90))
+                    .monospacedDigit()
                     .lineLimit(1)
+                    .minimumScaleFactor(0.82)
                     .opacity(isHovered ? 0 : 1)
                     .offset(y: isHovered ? -4 : 0)
                     .scaleEffect(isHovered ? 0.94 : 1.0)
@@ -234,13 +237,14 @@ private struct HardwareTelemetryMorphPill: View {
                     .foregroundStyle(isAlert ? Color.orange : BrimTheme.mint)
                     .monospacedDigit()
                     .lineLimit(1)
-                    .minimumScaleFactor(0.85)
+                    .minimumScaleFactor(0.78)
                     .opacity(isHovered ? 1 : 0)
                     .offset(y: isHovered ? 0 : 4)
                     .scaleEffect(isHovered ? 1.0 : 0.94)
             }
         }
-        .frame(maxWidth: .infinity)
+        .frame(maxWidth: fixedWidth == nil ? .infinity : nil)
+        .frame(width: fixedWidth)
         .padding(.horizontal, 8)
         .padding(.vertical, 5)
         .background(
@@ -597,19 +601,23 @@ struct ContentView: View {
 
     private var batteryHoverLabel: String {
         let hw = systemHealth.snapshot
+        var parts: [String] = []
         if let health = hw.healthPercent {
-            return "\(health)%"
+            parts.append("\(health)%")
+        } else {
+            parts.append(hw.conditionLabel)
         }
-        return "\(hw.chargePercent)%"
+        if let cycles = hw.cycleCount {
+            parts.append("\(cycles) cyc")
+        }
+        return parts.joined(separator: " · ")
     }
 
     private var batteryHelpText: String {
         let hw = systemHealth.snapshot
-        var parts: [String] = []
+        var parts: [String] = ["Battery: \(hw.chargePercent)%"]
         if let health = hw.healthPercent {
-            parts.append("Battery Health: \(health)% (\(hw.conditionLabel))")
-        } else {
-            parts.append("Battery: \(hw.chargePercent)%")
+            parts.append("Health: \(health)% (\(hw.conditionLabel))")
         }
         if let cycles = hw.cycleCount {
             parts.append("\(cycles) cycles")
@@ -623,7 +631,7 @@ struct ContentView: View {
     private var thermalHoverLabel: String {
         let hw = systemHealth.snapshot
         if let temp = hw.temperatureC {
-            return String(format: "%.1f°C", temp)
+            return appSettings.temperatureUnit.formatted(celsius: temp)
         }
         return hw.thermal.rawValue
     }
@@ -631,20 +639,23 @@ struct ContentView: View {
     private var thermalHelpText: String {
         let hw = systemHealth.snapshot
         if let temp = hw.temperatureC {
-            return String(format: "System Temperature: %.1f°C · Thermal State: %@", temp, hw.thermal.rawValue)
+            let formatted = appSettings.temperatureUnit.formatted(celsius: temp)
+            return "System Temperature: \(formatted) · Thermal State: \(hw.thermal.rawValue)"
         }
         return "Thermal State: \(hw.thermal.rawValue)"
     }
 
     private var sidebarHardwareTelemetryRow: some View {
         let hw = systemHealth.snapshot
+        let isBatteryAlert = hw.isBatteryDegraded || (!hw.isPluggedIn && hw.chargePercent <= 15)
         return HStack(spacing: 6) {
             if hw.hasBattery {
                 HardwareTelemetryMorphPill(
-                    icon: hw.isCharging ? "battery.100.bolt" : "battery.100",
-                    restLabel: hw.conditionLabel,
+                    icon: hw.batteryIconName,
+                    restLabel: "\(hw.chargePercent)%",
                     hoverLabel: batteryHoverLabel,
-                    isAlert: hw.isBatteryDegraded,
+                    isAlert: isBatteryAlert,
+                    fixedWidth: nil,
                     helpText: batteryHelpText
                 )
             }
@@ -654,6 +665,7 @@ struct ContentView: View {
                 restLabel: hw.thermal.rawValue,
                 hoverLabel: thermalHoverLabel,
                 isAlert: hw.thermal.isElevated,
+                fixedWidth: hw.hasBattery ? 76 : nil,
                 helpText: thermalHelpText
             )
         }
@@ -661,11 +673,12 @@ struct ContentView: View {
 
     private var collapsedHardwareTelemetryRow: some View {
         let hw = systemHealth.snapshot
+        let isBatteryAlert = hw.isBatteryDegraded || (!hw.isPluggedIn && hw.chargePercent <= 15)
         return HStack(spacing: 4) {
             if hw.hasBattery {
                 CollapsedHardwareIconBadge(
-                    icon: hw.isCharging ? "battery.100.bolt" : "battery.100",
-                    isAlert: hw.isBatteryDegraded,
+                    icon: hw.batteryIconName,
+                    isAlert: isBatteryAlert,
                     width: 20,
                     helpText: batteryHelpText
                 )

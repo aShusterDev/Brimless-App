@@ -2,6 +2,30 @@ import Foundation
 import Observation
 import ServiceManagement
 
+enum TemperatureUnit: String, CaseIterable, Identifiable, Sendable {
+    case celsius = "celsius"
+    case fahrenheit = "fahrenheit"
+
+    var id: String { rawValue }
+
+    var symbol: String {
+        switch self {
+        case .celsius: return "°C"
+        case .fahrenheit: return "°F"
+        }
+    }
+
+    func formatted(celsius: Double) -> String {
+        switch self {
+        case .celsius:
+            return String(format: "%.1f°C", celsius)
+        case .fahrenheit:
+            let f = celsius * 9.0 / 5.0 + 32.0
+            return String(format: "%.1f°F", f)
+        }
+    }
+}
+
 enum MenuBarDisplayStyle: String, CaseIterable, Identifiable, Sendable {
     case percent = "percent"
     case free = "free"
@@ -40,6 +64,7 @@ final class AppSettingsService {
     private static let showBatteryHealthKey = "brimless.menubar.showBatteryHealth"
     private static let highRamAlertEnabledKey = "brimless.alerts.highRamEnabled"
     private static let unusedAppDaysKey = "brimless.quickscan.unusedAppDays"
+    private static let temperatureUnitKey = "brimless.system.temperatureUnit"
 
     var displayStyle: MenuBarDisplayStyle {
         didSet {
@@ -89,6 +114,12 @@ final class AppSettingsService {
         }
     }
 
+    var temperatureUnit: TemperatureUnit {
+        didSet {
+            UserDefaults.standard.set(temperatureUnit.rawValue, forKey: Self.temperatureUnitKey)
+        }
+    }
+
     private(set) var launchAtLogin: Bool = false
     private(set) var launchAtLoginError: String?
 
@@ -117,6 +148,13 @@ final class AppSettingsService {
 
         let savedDays = defaults.integer(forKey: Self.unusedAppDaysKey)
         self.unusedAppDays = [30, 60, 90].contains(savedDays) ? savedDays : 30
+
+        if let rawTemp = defaults.string(forKey: Self.temperatureUnitKey),
+           let parsedTemp = TemperatureUnit(rawValue: rawTemp) {
+            self.temperatureUnit = parsedTemp
+        } else {
+            self.temperatureUnit = Locale.current.measurementSystem == .us ? .fahrenheit : .celsius
+        }
 
         refreshLaunchAtLoginStatus()
     }

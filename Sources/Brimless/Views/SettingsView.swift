@@ -358,6 +358,44 @@ struct SettingsView: View {
                     }
                 }
 
+                HairlineDivider()
+
+                HStack(spacing: 12) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Temperature Unit")
+                            .font(.system(size: 12.5, weight: .semibold))
+                        Text("Display system temperature in Celsius or Fahrenheit")
+                            .font(.system(size: 11))
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    HStack(spacing: 4) {
+                        ForEach(TemperatureUnit.allCases) { unit in
+                            let active = settings.temperatureUnit == unit
+                            Button {
+                                withAnimation(BrimTheme.snappySpring) {
+                                    settings.temperatureUnit = unit
+                                }
+                            } label: {
+                                Text(unit.symbol)
+                                    .font(.system(size: 11.5, weight: active ? .semibold : .medium))
+                                    .foregroundStyle(active ? BrimTheme.accentText : .secondary)
+                                    .padding(.horizontal, 12)
+                                    .padding(.vertical, 5)
+                                    .background(
+                                        RoundedRectangle(cornerRadius: 7, style: .continuous)
+                                            .fill(active ? BrimTheme.mint.opacity(0.18) : Color.primary.opacity(0.05))
+                                    )
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: 7, style: .continuous)
+                                            .strokeBorder(active ? BrimTheme.mint.opacity(0.40) : Color.clear, lineWidth: 1)
+                                    )
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                }
+
                 if holiday.isHolidayActive {
                     HairlineDivider()
                     toggleRow(

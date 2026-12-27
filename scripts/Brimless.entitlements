@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <!--
+      Minimal Hardened Runtime entitlements for Brimless.
+      Every key below is explicitly required and audited:
+
+      - com.apple.security.automation.apple-events:
+        Allows Brimless to send user-initiated AppleEvents (e.g. Finder Trash
+        fallback when moving an uninstalled third-party app to Trash, and
+        opening an app's native "Check for Updates" menu when requested).
+        macOS prompts the user once via Automation consent before allowing it.
+
+      Deliberately omitted:
+      - No Full Disk Access
+      - No JIT / unsigned executable memory
+      - No disable-library-validation (all embedded frameworks are signed)
+      - No DYLD environment variable exceptions
+    -->
+    <key>com.apple.security.automation.apple-events</key>
+    <true/>
+</dict>
+</plist>

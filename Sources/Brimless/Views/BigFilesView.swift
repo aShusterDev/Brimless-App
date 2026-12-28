@@ -108,6 +108,7 @@ struct BigFilesView: View {
     let actionHUD: ActionHUDService
 
     @ViewState private var showTrashConfirmation = false
+    @ViewState private var showCoveragePopover = false
 
     var body: some View {
         BrimAmbientCanvas(includeBackdrop: false) {
@@ -215,20 +216,6 @@ struct BigFilesView: View {
 
     private var headerControls: some View {
         HStack(spacing: 8) {
-            Picker("Minimum size", selection: Binding(
-                get: { service.threshold },
-                set: { service.setThreshold($0) }
-            )) {
-                ForEach(BigFilesThreshold.allCases) { option in
-                    Text(option.label).tag(option)
-                }
-            }
-            .labelsHidden()
-            .pickerStyle(.menu)
-            .controlSize(.small)
-            .frame(width: 98)
-            .help("Minimum file size to display")
-
             if service.isScanning {
                 Button {
                     service.cancelScan()
@@ -243,6 +230,7 @@ struct BigFilesView: View {
                     .padding(.vertical, 6.5)
                 }
                 .buttonStyle(BrimSubtleButtonStyle(cornerRadius: 8, hoverFillOpacity: 0.14, restingFillOpacity: 0.08, showHoverBorder: true))
+                .accessibilityLabel("Cancel Big Files scan")
             } else {
                 Button {
                     service.scan()
@@ -258,6 +246,7 @@ struct BigFilesView: View {
                     .padding(.vertical, 6.5)
                 }
                 .buttonStyle(BrimTintedPillButtonStyle(tint: BrimTheme.mint, cornerRadius: 8))
+                .accessibilityLabel("Rescan Big Files")
             }
         }
     }
@@ -326,21 +315,54 @@ struct BigFilesView: View {
         .accessibilityHint("Includes or removes \(root.rawValue) from Big Files scanning")
     }
 
-    // MARK: - Honest Coverage Bar
+    // MARK: - Honest Coverage Bar (Single Help Icon -> Popover)
 
     private var coverageInfoBar: some View {
         HStack(spacing: 8) {
-            Image(systemName: "info.circle")
-                .font(.system(size: 12, weight: .medium))
-                .foregroundStyle(BrimTheme.accentText)
             Text(BrimStrings.localized("big_files.coverage_notice"))
                 .font(.system(size: 11.5))
                 .foregroundStyle(.secondary)
             Spacer(minLength: 8)
-            Image(systemName: "questionmark.circle")
-                .font(.system(size: 12))
-                .foregroundStyle(.tertiary)
-                .help(BrimStrings.localized("big_files.disk_size_tooltip"))
+            Button {
+                showCoveragePopover.toggle()
+            } label: {
+                Image(systemName: "questionmark.circle")
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(showCoveragePopover ? BrimTheme.accentText : .secondary)
+                    .padding(3)
+            }
+            .buttonStyle(BrimSubtleButtonStyle(cornerRadius: 999, hoverFillOpacity: 0.12))
+            .accessibilityLabel("About Big Files coverage and disk sizes")
+            .accessibilityHint("Explains which folders are scanned and why Mail, Safari, and Photos are excluded")
+            .popover(isPresented: $showCoveragePopover, arrowEdge: .bottom) {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("What Big Files Scans")
+                        .font(.system(size: 13, weight: .semibold))
+
+                    Text("By default, Brimless scans App Caches, App Logs, and Xcode DerivedData with zero permission prompts. Downloads, Documents, and Desktop are only scanned when you click them above.")
+                        .font(.system(size: 11.5))
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    Text("Why Mail, Safari & Photos Are Excluded")
+                        .font(.system(size: 12, weight: .semibold))
+                        .padding(.top, 2)
+
+                    Text("Brimless never requests macOS Full Disk Access. Keeping Mail, Safari data, and Photos out of reach guarantees Brimless can never read or alter your private messages, browsing history, or photo library.")
+                        .font(.system(size: 11.5))
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    HairlineDivider()
+
+                    Text(BrimStrings.localized("big_files.disk_size_tooltip"))
+                        .font(.system(size: 11))
+                        .foregroundStyle(.tertiary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(16)
+                .frame(width: 320)
+            }
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 8.5)
@@ -473,6 +495,20 @@ struct BigFilesView: View {
                         .monospacedDigit()
 
                     Spacer()
+
+                    Picker("Minimum size", selection: Binding(
+                        get: { service.threshold },
+                        set: { service.setThreshold($0) }
+                    )) {
+                        ForEach(BigFilesThreshold.allCases) { option in
+                            Text(option.label).tag(option)
+                        }
+                    }
+                    .labelsHidden()
+                    .pickerStyle(.menu)
+                    .controlSize(.small)
+                    .frame(width: 92)
+                    .help("Minimum file size to display")
 
                     if presentRoots.count > 1 {
                         Picker("Folder", selection: $service.filterRoot) {

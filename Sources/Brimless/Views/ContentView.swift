@@ -263,7 +263,7 @@ private struct HardwareTelemetryMorphPill: View {
                     .foregroundStyle(restAlert ? Color.orange : .primary.opacity(0.90))
                     .monospacedDigit()
                     .lineLimit(1)
-                    .minimumScaleFactor(0.82)
+                    .minimumScaleFactor(0.72)
                     .opacity(isHovered ? 0 : 1)
                     .offset(y: isHovered ? -4 : 0)
                     .scaleEffect(isHovered ? 0.94 : 1.0)
@@ -273,23 +273,38 @@ private struct HardwareTelemetryMorphPill: View {
                     .foregroundStyle(hoverAlert ? Color.orange : BrimTheme.mint)
                     .monospacedDigit()
                     .lineLimit(1)
-                    .minimumScaleFactor(0.80)
+                    .minimumScaleFactor(0.75)
                     .opacity(isHovered ? 1 : 0)
                     .offset(y: isHovered ? 0 : 4)
                     .scaleEffect(isHovered ? 1.0 : 0.94)
             }
         }
         .frame(maxWidth: .infinity)
-        .padding(.horizontal, 8)
+        .padding(.horizontal, 7)
         .padding(.vertical, 5)
         .background(
             Capsule(style: .continuous)
-                .fill(isHovered ? glowColor.opacity(0.15) : Color.primary.opacity(0.055))
-                .shadow(color: glowColor.opacity(isHovered ? 0.18 : 0), radius: isHovered ? 6 : 0, y: 1.5)
+                .fill(
+                    activeAlert
+                        ? Color.orange.opacity(isHovered ? 0.22 : 0.12)
+                        : (isHovered ? glowColor.opacity(0.15) : Color.primary.opacity(0.055))
+                )
+                .shadow(
+                    color: activeAlert
+                        ? Color.orange.opacity(isHovered ? 0.28 : 0.16)
+                        : glowColor.opacity(isHovered ? 0.18 : 0),
+                    radius: activeAlert ? (isHovered ? 7 : 5) : (isHovered ? 6 : 0),
+                    y: 1.5
+                )
         )
         .overlay(
             Capsule(style: .continuous)
-                .strokeBorder(isHovered ? glowColor.opacity(0.42) : Color.white.opacity(0.095), lineWidth: 1)
+                .strokeBorder(
+                    activeAlert
+                        ? Color.orange.opacity(isHovered ? 0.52 : 0.36)
+                        : (isHovered ? glowColor.opacity(0.42) : Color.white.opacity(0.095)),
+                    lineWidth: 1
+                )
         )
         .offset(y: isHovered ? -0.5 : 0)
         .contentShape(Capsule())
@@ -322,11 +337,25 @@ private struct CollapsedHardwareIconBadge: View {
             .frame(width: width, height: 22)
             .background(
                 RoundedRectangle(cornerRadius: 6, style: .continuous)
-                    .fill(isHovered ? glowColor.opacity(0.18) : Color.primary.opacity(0.055))
+                    .fill(
+                        isAlert
+                            ? Color.orange.opacity(isHovered ? 0.24 : 0.13)
+                            : (isHovered ? glowColor.opacity(0.18) : Color.primary.opacity(0.055))
+                    )
+                    .shadow(
+                        color: isAlert ? Color.orange.opacity(isHovered ? 0.28 : 0.16) : .clear,
+                        radius: isAlert ? 5 : 0,
+                        y: 1
+                    )
             )
             .overlay(
                 RoundedRectangle(cornerRadius: 6, style: .continuous)
-                    .strokeBorder(isHovered ? glowColor.opacity(0.45) : Color.white.opacity(0.10), lineWidth: 1)
+                    .strokeBorder(
+                        isAlert
+                            ? Color.orange.opacity(isHovered ? 0.55 : 0.38)
+                            : (isHovered ? glowColor.opacity(0.45) : Color.white.opacity(0.10)),
+                        lineWidth: 1
+                    )
             )
             .contentShape(Rectangle())
             .help(helpText)
@@ -771,11 +800,11 @@ struct ContentView: View {
 
     private var batteryHelpText: String {
         let hw = systemHealth.snapshot
-        var parts: [String] = ["Battery: \(hw.chargePercent)%"]
+        var parts: [String] = ["Battery: \(hw.batteryReadoutLabel)"]
         if let health = hw.healthPercent {
             parts.append("Maximum Capacity: \(health)% (\(hw.conditionLabel))")
         }
-        if let watts = hw.adapterWatts, hw.isPluggedIn {
+        if let watts = hw.adapterWatts, watts > 0, hw.isPluggedIn && !hw.isCharging {
             parts.append("\(watts)W adapter")
         }
         return parts.joined(separator: " · ")
@@ -800,17 +829,16 @@ struct ContentView: View {
 
     private var sidebarHardwareTelemetryRow: some View {
         let hw = systemHealth.snapshot
-        let lowBattery = !hw.isPluggedIn && hw.chargePercent <= 15
-        let thermalIcon = hw.thermal.isElevated ? "flame.fill" : "thermometer.medium"
-        return HStack(spacing: 6) {
+        let thermalIcon = hw.isThermalAlert ? "flame.fill" : "thermometer.medium"
+        return HStack(spacing: 5) {
             if hw.hasBattery {
                 HardwareTelemetryMorphPill(
                     restIcon: hw.batteryIconName,
                     hoverIcon: hw.batteryHealthIconName,
-                    restLabel: "\(hw.chargePercent)%",
+                    restLabel: hw.batteryReadoutLabel,
                     hoverLabel: batteryHoverLabel,
-                    restAlert: lowBattery,
-                    hoverAlert: hw.isBatteryDegraded,
+                    restAlert: hw.isBatteryLow,
+                    hoverAlert: !hw.isCharging && !hw.isPluggedIn && hw.isBatteryDegraded,
                     helpText: batteryHelpText
                 )
             }
@@ -820,8 +848,8 @@ struct ContentView: View {
                 hoverIcon: thermalIcon,
                 restLabel: hw.thermal.rawValue,
                 hoverLabel: thermalHoverLabel,
-                restAlert: hw.thermal.isElevated,
-                hoverAlert: hw.thermal.isElevated,
+                restAlert: hw.isThermalAlert,
+                hoverAlert: hw.isThermalAlert,
                 helpText: thermalHelpText
             )
         }
@@ -829,20 +857,19 @@ struct ContentView: View {
 
     private var collapsedHardwareTelemetryRow: some View {
         let hw = systemHealth.snapshot
-        let isBatteryAlert = hw.isBatteryDegraded || (!hw.isPluggedIn && hw.chargePercent <= 15)
         return HStack(spacing: 4) {
             if hw.hasBattery {
                 CollapsedHardwareIconBadge(
                     icon: hw.batteryIconName,
-                    isAlert: isBatteryAlert,
+                    isAlert: hw.isBatteryLow,
                     width: 20,
                     helpText: batteryHelpText
                 )
             }
 
             CollapsedHardwareIconBadge(
-                icon: hw.thermal.isElevated ? "flame.fill" : "thermometer.medium",
-                isAlert: hw.thermal.isElevated,
+                icon: hw.isThermalAlert ? "flame.fill" : "thermometer.medium",
+                isAlert: hw.isThermalAlert,
                 width: hw.hasBattery ? 20 : 44,
                 helpText: thermalHelpText
             )

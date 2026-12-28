@@ -27,6 +27,9 @@ enum ThermalLevel: String, Sendable, Equatable {
 }
 
 struct BatteryThermalSnapshot: Sendable, Equatable {
+    static let lowBatteryThresholdPercent: Int = 10
+    static let highTemperatureThresholdC: Double = 70.0
+
     let hasBattery: Bool
     let chargePercent: Int
     let healthPercent: Int?
@@ -45,6 +48,33 @@ struct BatteryThermalSnapshot: Sendable, Equatable {
     var isBatteryDegraded: Bool {
         if let health = healthPercent { return health < 80 }
         return false
+    }
+
+    /// Battery turns amber only when unplugged (not charging) and strictly below 10%.
+    var isBatteryLow: Bool {
+        hasBattery && !isPluggedIn && !isCharging && chargePercent < Self.lowBatteryThresholdPercent
+    }
+
+    /// CPU / chip temperature turns amber strictly above 70°C.
+    var isTemperatureHigh: Bool {
+        guard let temp = temperatureC else { return false }
+        return temp > Self.highTemperatureThresholdC
+    }
+
+    var isThermalAlert: Bool {
+        thermal.isElevated || isTemperatureHigh
+    }
+
+    /// Battery pill label: when charging, displays percentage, dot, and adapter wattage (e.g. "85% · 35W"),
+    /// falling back to "85% · Charging" when system wattage is unavailable (never a guessed value).
+    var batteryReadoutLabel: String {
+        if isCharging {
+            if let watts = adapterWatts, watts > 0 {
+                return "\(chargePercent)% · \(watts)W"
+            }
+            return "\(chargePercent)% · Charging"
+        }
+        return "\(chargePercent)%"
     }
 
     var batteryIconName: String {

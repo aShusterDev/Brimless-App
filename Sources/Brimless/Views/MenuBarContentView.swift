@@ -191,21 +191,23 @@ struct MenuBarContentView: View {
 
             // Optional Battery & Thermal Health Micro-Strip (zero permissions via IOKit)
             if settings.showBatteryHealth {
+                let batteryAmber = hw.isBatteryLow
+                let thermalAmber = hw.isThermalAlert
+                let anyAmber = batteryAmber || thermalAmber
+
                 HStack(spacing: 8) {
                     if hw.hasBattery {
                         HStack(spacing: 5) {
-                            Image(systemName: hw.isCharging ? "battery.100.bolt" : "battery.100")
+                            Image(systemName: hw.batteryIconName)
                                 .font(.system(size: 10.5, weight: .semibold))
-                                .foregroundStyle(hw.isBatteryDegraded ? BrimTheme.amberText : BrimTheme.accentText)
-                            if let health = hw.healthPercent {
-                                Text("Battery \(health)%")
-                                    .font(.system(size: 11, weight: .medium))
-                                    .foregroundStyle(.secondary)
-                                    .monospacedDigit()
-                                    .lineLimit(1)
-                            }
-                            if let cycles = hw.cycleCount {
-                                Text("· \(cycles) cyc")
+                                .foregroundStyle(batteryAmber ? Color.orange : BrimTheme.accentText)
+                            Text(hw.batteryReadoutLabel)
+                                .font(.system(size: 11, weight: .semibold))
+                                .foregroundStyle(batteryAmber ? Color.orange : .primary.opacity(0.90))
+                                .monospacedDigit()
+                                .lineLimit(1)
+                            if !hw.isCharging, let health = hw.healthPercent {
+                                Text("· \(health)% max")
                                     .font(.system(size: 10.5))
                                     .foregroundStyle(.tertiary)
                                     .monospacedDigit()
@@ -227,24 +229,33 @@ struct MenuBarContentView: View {
                     Spacer(minLength: 4)
 
                     HStack(spacing: 4) {
-                        Image(systemName: hw.thermal.isElevated ? "flame.fill" : "thermometer.medium")
+                        Image(systemName: thermalAmber ? "flame.fill" : "thermometer.medium")
                             .font(.system(size: 10, weight: .semibold))
-                            .foregroundStyle(hw.thermal.isElevated ? Color.orange : BrimTheme.accentText)
-                        Text(hw.thermal.rawValue)
-                            .font(.system(size: 11, weight: .semibold))
-                            .foregroundStyle(hw.thermal.isElevated ? Color.orange : BrimTheme.accentText)
-                            .lineLimit(1)
+                            .foregroundStyle(thermalAmber ? Color.orange : BrimTheme.accentText)
+                        if let tempC = hw.temperatureC {
+                            Text(settings.temperatureUnit.formatted(celsius: tempC))
+                                .font(.system(size: 11, weight: .semibold))
+                                .foregroundStyle(thermalAmber ? Color.orange : BrimTheme.accentText)
+                                .monospacedDigit()
+                                .lineLimit(1)
+                        } else {
+                            Text(hw.thermal.rawValue)
+                                .font(.system(size: 11, weight: .semibold))
+                                .foregroundStyle(thermalAmber ? Color.orange : BrimTheme.accentText)
+                                .lineLimit(1)
+                        }
                     }
                 }
                 .padding(.horizontal, 10)
                 .padding(.vertical, 6.5)
                 .background(
                     RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .fill(Color.primary.opacity(0.045))
+                        .fill(anyAmber ? Color.orange.opacity(0.11) : Color.primary.opacity(0.045))
+                        .shadow(color: anyAmber ? Color.orange.opacity(0.16) : .clear, radius: anyAmber ? 5 : 0, y: 1)
                 )
                 .overlay(
                     RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .strokeBorder(Color.primary.opacity(0.07), lineWidth: 1)
+                        .strokeBorder(anyAmber ? Color.orange.opacity(0.36) : Color.primary.opacity(0.07), lineWidth: 1)
                 )
             }
 

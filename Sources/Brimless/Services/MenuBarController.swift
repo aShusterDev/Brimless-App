@@ -105,7 +105,7 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
     func popoverWillShow(_ notification: Notification) {
         statusItem.button?.highlight(true)
         memoryService.setPopoverVisible(true, showTopApps: settings.showTopApps)
-        systemHealth.refresh(includeChipTemperature: false)
+        systemHealth.refresh(includeChipTemperature: settings.showBatteryHealth)
     }
 
     func popoverDidClose(_ notification: Notification) {

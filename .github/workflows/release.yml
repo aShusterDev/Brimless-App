@@ -204,6 +204,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="${{ steps.version.outputs.tag }}"
+          VER="${{ steps.version.outputs.ver }}"
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" \
               dist/Brimless.dmg \
@@ -211,7 +212,19 @@ jobs:
               dist/appcast.xml \
               dist/checksums.txt \
               --clobber
+          elif [[ "$VER" == *-* ]]; then
+            echo "Publishing pre-release ${TAG} (--prerelease; Latest release unchanged)"
+            gh release create "$TAG" \
+              dist/Brimless.dmg \
+              dist/Brimless-macOS.zip \
+              dist/appcast.xml \
+              dist/checksums.txt \
+              --target "${{ github.sha }}" \
+              --title "Brimless ${TAG}" \
+              --generate-notes \
+              --prerelease
           else
+            echo "Publishing stable release ${TAG} (Latest)"
             gh release create "$TAG" \
               dist/Brimless.dmg \
               dist/Brimless-macOS.zip \

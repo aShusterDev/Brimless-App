@@ -29,7 +29,7 @@
 "action.refresh_caches" = "Refresh Caches";
 
 /* Memory */
-"memory.subtitle" = "Live memory pressure and active apps. Quit heavy apps to free RAM — macOS manages cached files automatically.";
+"memory.subtitle" = "Monitor live memory pressure and quit heavy apps to free RAM.";
 
 /* Big Files */
 "big_files.title" = "Big Files";

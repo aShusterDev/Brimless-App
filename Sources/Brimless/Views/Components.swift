@@ -245,6 +245,36 @@ struct StatusBanner: View {
     }
 }
 
+struct BrimHelpPopoverButton<Content: View>: View {
+    let label: String
+    var hint: String = "Opens detailed explanation"
+    var width: CGFloat = 310
+    @ViewBuilder let content: () -> Content
+
+    @ViewState private var isPresented = false
+
+    var body: some View {
+        Button {
+            isPresented.toggle()
+        } label: {
+            Image(systemName: "questionmark.circle")
+                .font(.system(size: 13.5, weight: .medium))
+                .foregroundStyle(isPresented ? BrimTheme.accentText : .secondary)
+                .padding(3)
+        }
+        .buttonStyle(BrimSubtleButtonStyle(cornerRadius: 999, hoverFillOpacity: 0.12))
+        .accessibilityLabel(label)
+        .accessibilityHint(hint)
+        .popover(isPresented: $isPresented, arrowEdge: .bottom) {
+            VStack(alignment: .leading, spacing: 10) {
+                content()
+            }
+            .padding(16)
+            .frame(width: width)
+        }
+    }
+}
+
 extension View {
     /// Insets scrollbars inside the rounded window corners so indicators never clip at the chrome edge.
     func brimScrollIndicatorInset() -> some View {

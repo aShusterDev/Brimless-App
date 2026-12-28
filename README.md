@@ -19,7 +19,7 @@
     <img src="https://img.shields.io/badge/License-BSD%203--Clause-1e232a?style=flat-square" alt="BSD 3-Clause License" />
   </p>
   <br />
-  <img src="assets/app-preview.png" alt="Brimless macOS App Preview" width="840" />
+  <img src="assets/app-preview.png" alt="Brimless Quick Scan for macOS" width="840" />
 </div>
 
 <br />
@@ -64,6 +64,61 @@ Most Mac cleaners are expensive, bloated, or full of upsells. **Brimless** is a 
     </td>
   </tr>
 </table>
+
+<br />
+
+<details>
+  <summary><strong>More Screenshots</strong> — Memory, Uninstaller, System Junk, Big Files, Startup Items, History, Settings &amp; Menu Bar</summary>
+  <br />
+  <table>
+    <tr>
+      <td align="center" width="50%">
+        <strong>Memory &amp; Active Applications</strong><br />
+        <img src="assets/screenshots/memory.png" alt="Brimless Memory View" width="420" />
+      </td>
+      <td align="center" width="50%">
+        <strong>Clean App Uninstaller</strong><br />
+        <img src="assets/screenshots/applications.png" alt="Brimless Applications Uninstaller" width="420" />
+      </td>
+    </tr>
+    <tr>
+      <td align="center" width="50%">
+        <strong>System Junk (Unchecked by Default)</strong><br />
+        <img src="assets/screenshots/system-junk.png" alt="Brimless System Junk" width="420" />
+      </td>
+      <td align="center" width="50%">
+        <strong>Big Files (Zero-Prompt Defaults)</strong><br />
+        <img src="assets/screenshots/big-files.png" alt="Brimless Big Files" width="420" />
+      </td>
+    </tr>
+    <tr>
+      <td align="center" width="50%">
+        <strong>Software Updater</strong><br />
+        <img src="assets/screenshots/software-updater.png" alt="Brimless Software Updater" width="420" />
+      </td>
+      <td align="center" width="50%">
+        <strong>Startup Items &amp; Login Items Shortcut</strong><br />
+        <img src="assets/screenshots/startup-items.png" alt="Brimless Startup Items" width="420" />
+      </td>
+    </tr>
+    <tr>
+      <td align="center" width="50%">
+        <strong>Cleanup History &amp; Put Back</strong><br />
+        <img src="assets/screenshots/cleanup-history.png" alt="Brimless Cleanup History" width="420" />
+      </td>
+      <td align="center" width="50%">
+        <strong>Settings &amp; Live Menu Bar Preview</strong><br />
+        <img src="assets/screenshots/settings.png" alt="Brimless Settings" width="420" />
+      </td>
+    </tr>
+    <tr>
+      <td align="center" colspan="2">
+        <strong>Menu Bar Popover (RAM, Charging Wattage &amp; Chip Temperature)</strong><br />
+        <img src="assets/screenshots/menu-bar.png" alt="Brimless Menu Bar Popover" width="320" />
+      </td>
+    </tr>
+  </table>
+</details>
 
 ---
 

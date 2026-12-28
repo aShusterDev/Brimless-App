@@ -70,8 +70,10 @@ struct JunkScannerTests {
         #expect(logsGroup?.items.map(\.name) == ["AcmeTool"])
         #expect(xcodeGroup?.items.map(\.name) == ["Demo-abc"])
 
-        // Xcode DerivedData defaults to opt-in (unselected)
-        #expect(xcodeGroup?.items.first?.isSelected == false)
+        // Every discovered junk category defaults to opt-in (unchecked) everywhere
+        for item in allItems {
+            #expect(item.isSelected == false, "Expected \(item.category.rawValue)/\(item.name) to default to unchecked")
+        }
 
         // Byte sizes are computed accurately (allocated size >= written bytes)
         #expect((cachesGroup?.totalBytes ?? 0) >= 16_384)

@@ -954,7 +954,7 @@ struct ContentView: View {
         case .quickScan:
             if quickScanService.hasScanned {
                 let attention = memoryService.snapshot.pressure != .normal
-                    || junkCleaner.quickScanSelectedBytes >= QuickScanService.elevatedCacheBytes
+                    || junkCleaner.quickScanTotalBytes >= QuickScanService.elevatedCacheBytes
                     || !softwareUpdater.updates.isEmpty
                 collapsedStatusDot(
                     color: memoryService.snapshot.pressure == .critical
@@ -982,8 +982,8 @@ struct ContentView: View {
                 collapsedStatusDot(color: BrimTheme.mint)
             }
         case .junk:
-            if junkCleaner.totalSelectedBytes > 0 {
-                let elevated = junkCleaner.totalSelectedBytes >= QuickScanService.elevatedCacheBytes
+            if junkCleaner.totalFoundBytes > 0 {
+                let elevated = junkCleaner.totalFoundBytes >= QuickScanService.elevatedCacheBytes
                 collapsedStatusDot(color: elevated ? BrimTheme.amber : BrimTheme.mint)
             }
         case .bigFiles:
@@ -1020,7 +1020,7 @@ struct ContentView: View {
                 BrimActivityLoader(task: .scan, size: 12, lineWidth: 1.8)
             } else if quickScanService.hasScanned {
                 let attention = memoryService.snapshot.pressure != .normal
-                    || junkCleaner.totalSelectedBytes >= QuickScanService.elevatedCacheBytes
+                    || junkCleaner.quickScanTotalBytes >= QuickScanService.elevatedCacheBytes
                     || !softwareUpdater.updates.isEmpty
                 Circle()
                     .fill(memoryService.snapshot.pressure == .critical ? Color.red : (attention ? BrimTheme.amber : BrimTheme.mint))
@@ -1054,8 +1054,8 @@ struct ContentView: View {
                     .foregroundStyle(BrimTheme.mint)
             }
         case .junk:
-            if junkCleaner.totalSelectedBytes > 0 {
-                Text(ByteFormat.string(junkCleaner.totalSelectedBytes))
+            if junkCleaner.totalFoundBytes > 0 {
+                Text(ByteFormat.string(junkCleaner.totalFoundBytes))
                     .font(.system(size: 10.5, weight: .medium))
                     .foregroundStyle(isSelected ? BrimTheme.accentText : .secondary)
                     .monospacedDigit()

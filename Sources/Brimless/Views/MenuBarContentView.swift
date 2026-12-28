@@ -132,7 +132,7 @@ struct MenuBarContentView: View {
             // Optional Junk & Update Quick-Jump Badges
             if settings.showHealthBadges {
                 HStack(spacing: 8) {
-                    let junkBytes = junkCleaner.totalSelectedBytes
+                    let junkBytes = junkCleaner.totalFoundBytes
                     let junkElevated = junkBytes >= QuickScanService.elevatedCacheBytes
                     Button {
                         openMain(destination: .junk)

@@ -36,7 +36,7 @@ struct QuickScanView: View {
 
     /// Cache hue turns warm orange when above normal (>= 2 GB), never red.
     private var junkIsElevated: Bool {
-        junkCleaner.quickScanSelectedBytes >= QuickScanService.elevatedCacheBytes
+        junkCleaner.quickScanTotalBytes >= QuickScanService.elevatedCacheBytes
     }
 
     private var junkTint: Color {
@@ -348,7 +348,7 @@ struct QuickScanView: View {
                     Circle()
                         .fill(overallGlowTint.opacity(0.18))
                         .frame(width: 46, height: 46)
-                    Image(systemName: hasAnythingToClean || updateCount > 0 ? "sparkle.magnifyingglass" : "checkmark.seal.fill")
+                    Image(systemName: hasAnythingToClean || junkCleaner.quickScanTotalBytes > 0 || updateCount > 0 ? "sparkle.magnifyingglass" : "checkmark.seal.fill")
                         .font(.system(size: 20, weight: .semibold))
                         .foregroundStyle(overallGlowTint)
                 }
@@ -376,7 +376,7 @@ struct QuickScanView: View {
         if snap.pressure == .warning || junkIsElevated {
             return "Cleanup Recommended"
         }
-        if hasAnythingToClean || !softwareUpdater.updates.isEmpty {
+        if hasAnythingToClean || junkCleaner.quickScanTotalBytes > 0 || !softwareUpdater.updates.isEmpty || !unusedApps.isEmpty {
             return "Quick Scan Complete"
         }
         return "Your Mac Looks Fresh & Clean"
@@ -523,10 +523,24 @@ struct QuickScanView: View {
 
                     Spacer()
 
-                    Text(junkCleaner.quickScanSelectedBytes > 0 ? ByteFormat.string(junkCleaner.quickScanSelectedBytes) : "Clean")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(junkLabelColor)
-                        .monospacedDigit()
+                    if junkCleaner.quickScanTotalBytes == 0 {
+                        Text("Clean")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(BrimTheme.accentText)
+                    } else {
+                        VStack(alignment: .trailing, spacing: 1) {
+                            Text(ByteFormat.string(junkCleaner.quickScanTotalBytes))
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundStyle(junkLabelColor)
+                                .monospacedDigit()
+                            if junkCleaner.quickScanSelectedBytes > 0 {
+                                Text("\(ByteFormat.string(junkCleaner.quickScanSelectedBytes)) selected")
+                                    .font(.system(size: 10.5))
+                                    .foregroundStyle(.secondary)
+                                    .monospacedDigit()
+                            }
+                        }
+                    }
 
                     chevronButton(for: .junk, isExpanded: isExpanded)
                 }

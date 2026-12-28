@@ -120,18 +120,15 @@ final class QuickScanService {
         completedSteps.insert(.unusedApps)
         activeStep = nil
 
-        // Pre-configure safe defaults:
-        // - macOS manages cached files automatically, so only suggest Refresh Caches when pressure is Elevated/High
-        // - Keep Unused Apps UNCHECKED by default so nothing is uninstalled without explicit opt-in
-        includeMemoryFlush = memoryService.snapshot.pressure != .normal
-        selectedUnusedAppIDs = []
+        // Everything starts unchecked by default — the user explicitly opts in per category.
+        resetDefaultsAfterScan(junkCleaner: junkCleaner)
 
         // Open cards that have notable findings so results are immediately scannable
         var defaultOpen: Set<QuickScanStep> = []
         if memoryService.snapshot.pressure != .normal {
             defaultOpen.insert(.memory)
         }
-        if junkCleaner.quickScanSelectedBytes >= Self.elevatedCacheBytes {
+        if junkCleaner.quickScanTotalBytes >= Self.elevatedCacheBytes {
             defaultOpen.insert(.junk)
         }
         if !softwareUpdater.updates.isEmpty {
@@ -142,6 +139,12 @@ final class QuickScanService {
         lastScanDate = Date()
         hasScanned = true
         isScanning = false
+    }
+
+    func resetDefaultsAfterScan(junkCleaner: JunkCleanerService) {
+        includeMemoryFlush = false
+        selectedUnusedAppIDs = []
+        junkCleaner.setAllSelected(false, excludingCategories: [.developerCaches])
     }
 
     func runCleanup(

@@ -102,6 +102,10 @@ final class JunkCleanerService {
         groups.first(where: { $0.kind == .orphanedLeftovers })?.totalBytes ?? 0
     }
 
+    var totalFoundBytes: UInt64 {
+        groups.reduce(0) { $0 + $1.totalBytes }
+    }
+
     var totalSelectedBytes: UInt64 {
         groups.reduce(0) { $0 + $1.selectedBytes }
     }
@@ -113,6 +117,10 @@ final class JunkCleanerService {
     /// Groups eligible for Quick Scan (strictly excludes opt-in Developer Caches).
     var quickScanGroups: [JunkCategoryGroup] {
         groups.filter { !$0.kind.isExcludedFromQuickScan }
+    }
+
+    var quickScanTotalBytes: UInt64 {
+        quickScanGroups.reduce(0) { $0 + $1.totalBytes }
     }
 
     var quickScanSelectedBytes: UInt64 {
@@ -280,7 +288,7 @@ final class JunkCleanerService {
         let cacheItems = scanDirectory(
             cachesURL,
             category: .userCaches,
-            defaultSelected: true,
+            defaultSelected: false,
             homePath: resolvedHomePath,
             skipPredicate: { name in
                 name.hasPrefix("com.apple.")
@@ -295,7 +303,7 @@ final class JunkCleanerService {
 
         // 2. User Logs
         let logsURL = home.appendingPathComponent("Library/Logs")
-        let logItems = scanDirectory(logsURL, category: .userLogs, defaultSelected: true, homePath: resolvedHomePath)
+        let logItems = scanDirectory(logsURL, category: .userLogs, defaultSelected: false, homePath: resolvedHomePath)
         if !logItems.isEmpty {
             result.append(JunkCategoryGroup(kind: .userLogs, items: logItems))
         }

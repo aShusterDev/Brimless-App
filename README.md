@@ -2,7 +2,7 @@
   <br />
   <img src="assets/logo.png" alt="Brimless Logo" width="128" height="128" />
   <h1>Brimless</h1>
-  <p><strong>A clean, modern, minimalist macOS utility to flush memory, uninstall apps cleanly, update software, and clear safe clutter.</strong></p>
+  <p><strong>A clean, modern, minimalist macOS utility to monitor memory pressure, uninstall apps cleanly, inspect big files, update software, and clear safe clutter.</strong></p>
   <p>
     <a href="https://github.com/aShusterDev/Brimless-App/releases/latest/download/Brimless.dmg"><img src="https://img.shields.io/github/v/release/aShusterDev/Brimless-App?style=for-the-badge&logo=apple&logoColor=0b1f1c&label=Download%20for%20macOS&color=3ddbb8&labelColor=22272e" alt="Download Brimless for macOS" /></a>
     &nbsp;
@@ -40,13 +40,13 @@ Most Mac cleaners are expensive, bloated, or full of upsells. **Brimless** is a 
     </td>
     <td width="50%" valign="middle">
       <strong>Memory, Battery &amp; Menu Bar</strong><br /><br />
-      Live memory telemetry matching Activity Monitor, hover-to-quit active apps, zero-password cache flush, optional high-RAM notifications, and a customizable menu bar widget with battery health &amp; thermal status.
+      Live memory pressure matching Activity Monitor, hover-to-quit heavy apps, optional purgeable cache refresh, opt-in high-RAM alerts, and a customizable menu bar widget with battery health &amp; thermal status.
     </td>
   </tr>
   <tr>
     <td width="50%" valign="middle">
-      <strong>Clean App Uninstaller</strong><br /><br />
-      Inspect any installed third-party app alongside its leftover caches, preferences, containers, logs, and support files in <code>~/Library</code>, then move everything safely to Trash.
+      <strong>Clean App Uninstaller (with Drag &amp; Drop)</strong><br /><br />
+      Select or drag any installed third-party app onto Brimless or its Dock icon to inspect its caches, preferences, containers, logs, and support files in <code>~/Library</code> before moving everything safely to Trash.
     </td>
     <td width="50%" valign="middle">
       <strong>Software Updater</strong><br /><br />
@@ -55,12 +55,12 @@ Most Mac cleaners are expensive, bloated, or full of upsells. **Brimless** is a 
   </tr>
   <tr>
     <td width="50%" valign="middle">
-      <strong>Safe System Junk &amp; Ghost Files</strong><br /><br />
-      Preview and move third-party app caches, logs, orphaned leftovers from deleted apps, and Xcode Derived Data safely to Trash — plus optional Trash inspection.
+      <strong>Safe System Junk, Ghost Files &amp; Opt-In Dev Caches</strong><br /><br />
+      Preview and move third-party app caches, logs, orphaned leftovers from deleted apps, Xcode Derived Data, and opt-in scoped developer caches (Homebrew, npm, Yarn, pnpm, pip, Gradle, Cargo — excluded from Quick Scan) safely to Trash.
     </td>
     <td width="50%" valign="middle">
-      <strong>Startup Items &amp; Auto-Updates</strong><br /><br />
-      Pause or remove third-party login agents in <code>~/Library/LaunchAgents</code> (highlighting orphaned helpers), and stay current with built-in one-click automatic updates.
+      <strong>Big Files, Startup Items &amp; Cleanup History</strong><br /><br />
+      Spot big files in your scanned folders (personal folders strictly opt-in; never scans Mail, Safari, or Photos), manage <code>~/Library/LaunchAgents</code>, and restore still-in-Trash items with one-click <strong>Put Back</strong> (local log auto-pruned at 90 days or 500 entries).
     </td>
   </tr>
 </table>
@@ -74,7 +74,8 @@ Most Mac cleaners are expensive, bloated, or full of upsells. **Brimless** is a 
 
 - **Native Universal Binary** — Runs natively on **macOS 14 Sonoma or later** across both **Apple Silicon (M1–M4 `arm64`)** and **Intel (`x86_64`)** Macs with dynamic VM page-size telemetry (16 KB on Apple Silicon, 4 KB on Intel).
 - **Native Swift & SwiftUI** — Built natively for macOS with only Sparkle 2 as an external dependency for signed updates.
-- **No Accounts, No Tracking** — No analytics, no telemetry, no background daemons. Brimless only contacts the network to check for its own signed updates and to look up app updates you asked about. See the full list on the [privacy page](https://ashusterdev.github.io/Brimless-App/privacy.html).
+- **Measured Idle Footprint** — Measured on Apple M3 over 30-second `/usr/bin/top -l 16 -s 2` delta windows: **0.23% avg CPU** (0.00% median) and **44 MB** physical footprint with the main window open, **0.38% avg CPU** (0.00% median) and **44 MB** hidden in the menu bar.
+- **No Accounts, No Tracking** — No analytics, no telemetry, no background daemons. Cleanup History is stored locally on your Mac (`0600`, auto-pruned at 90 days / 500 items, clearable anytime in Settings). Brimless only contacts the network to check for its own signed updates and to look up app updates you asked about. See the full list on the [privacy page](https://ashusterdev.github.io/Brimless-App/privacy.html).
 
 ---
 

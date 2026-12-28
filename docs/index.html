@@ -732,13 +732,13 @@
           <button class="story-step glow-card" data-step="memory" type="button">
             <div class="step-progress-track"><div class="step-progress-fill"></div></div>
             <div class="story-step-top"><div class="story-ico cyan">&#9635;</div><h3>Memory, Battery &amp; Menu Bar</h3></div>
-            <p>Live RAM &amp; battery health in your menu bar, hover-to-quit heavy apps, and zero-password cache flush.</p>
+            <p>Live memory pressure &amp; battery health in your menu bar, hover-to-quit heavy apps, and optional cache refresh.</p>
           </button>
 
           <button class="story-step glow-card" data-step="apps" type="button">
             <div class="step-progress-track"><div class="step-progress-fill"></div></div>
             <div class="story-step-top"><div class="story-ico">&#9638;</div><h3>Clean App Uninstaller</h3></div>
-            <p>Inspect an app alongside every hidden leftover in <code>~/Library</code>, then move it all safely to Trash.</p>
+            <p>Select or drag any third-party app onto Brimless to inspect its leftovers in <code>~/Library</code>, then move it all safely to Trash.</p>
           </button>
 
           <button class="story-step glow-card" data-step="updater" type="button">
@@ -750,7 +750,7 @@
           <button class="story-step glow-card" data-step="junk" type="button">
             <div class="step-progress-track"><div class="step-progress-fill"></div></div>
             <div class="story-step-top"><div class="story-ico cyan">&#10023;</div><h3>Safe Junk &amp; Ghost Files</h3></div>
-            <p>Preview caches, logs, and orphaned leftovers from already-deleted apps before moving them safely to Trash.</p>
+            <p>Preview caches, logs, orphaned leftovers, big files, and opt-in developer caches — with one-click Put Back from Trash.</p>
           </button>
 
           <button class="story-step glow-card" data-step="startup" type="button">
@@ -845,7 +845,7 @@
               <!-- Pane 2: Memory, Battery & Morph Quit + Flush -->
               <div class="tab-pane" data-pane="memory">
                 <div class="pane-head">
-                  <div><h3>Memory</h3><p>Live RAM, battery health &amp; zero-password cache flush.</p></div>
+                  <div><h3>Memory</h3><p>Live memory pressure, active apps &amp; optional cache refresh.</p></div>
                   <div class="hw-pill"><span>Battery <strong>96%</strong> &middot; 118 cyc</span><span>&middot;</span><strong>Cool</strong></div>
                 </div>
 
@@ -872,7 +872,7 @@
                     </div>
                   </div>
                   <div style="display:flex; justify-content:flex-end; margin-top:11px; padding-top:10px; border-top:1px solid rgba(255,255,255,0.07);">
-                    <div class="demo-btn" id="demo-flush">&#8613; Flush Memory</div>
+                    <div class="demo-btn" id="demo-flush">&#8635; Refresh Caches</div>
                   </div>
                 </div>
 
@@ -1045,14 +1045,14 @@
             <div class="safety-check">&#10003;</div>
             <div>
               <h4>Never Requires Full Disk Access</h4>
-              <p>Works cleanly inside standard user folders — no invasive macOS privacy permissions needed.</p>
+              <p>Works cleanly inside standard user folders — Brimless never scans Mail, Safari, or Photos, and only checks Downloads, Documents, or Desktop when you click to include them.</p>
             </div>
           </div>
           <div class="safety-item glow-card">
             <div class="safety-check">&#10003;</div>
             <div>
-              <h4>Trash-First Cleanup</h4>
-              <p>Nothing is permanently deleted except when you explicitly empty the Trash inside Brimless, which always asks first.</p>
+              <h4>Trash-First Cleanup &amp; Put Back</h4>
+              <p>Nothing is permanently deleted except when you explicitly empty the Trash inside Brimless, which always asks first. Local Cleanup History (kept up to 90 days / 500 items) lets you put still-in-Trash items back in one click.</p>
             </div>
           </div>
           <div class="safety-item glow-card">
@@ -1419,7 +1419,7 @@
         }));
 
       } else if (step.key === 'memory') {
-        // Show Menu Bar Popover briefly -> Hover & Quit Chrome -> Flush Memory
+        // Show Menu Bar Popover briefly -> Hover & Quit Chrome -> Refresh Caches
         after(250, () => { mbPopover.classList.add('open'); mbTrigger.classList.add('lit'); });
         after(1550, () => {
           mbPopover.classList.remove('open');
@@ -1434,7 +1434,7 @@
             document.getElementById('spotify-bar').style.width = '48%';
             after(550, () => clickCursorAt(document.getElementById('demo-flush'), () => {
               updateRamUI(49, '1.12 GB');
-              showHud('Memory Flushed · Cleared 1.98 GB', 1900);
+              showHud('Caches Refreshed · Released 1.98 GB', 1900);
             }));
           }));
         });

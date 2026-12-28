@@ -21,9 +21,9 @@ Only the **latest published release** receives security fixes.
 
 Brimless is designed around a small set of non-negotiable rules enforced in code (`Sources/Brimless/Utilities/SystemSafetyGuard.swift`):
 
-1. **Never requires Full Disk Access.** Brimless operates within standard user-accessible locations. Personal folders (Desktop, Documents, Downloads) are only scanned when you explicitly ask and are never auto-selected.
-2. **Trash-first deletion.** Everything Brimless removes moves to the macOS Trash via `FileManager.trashItem` so you can put it back. Nothing is permanently deleted except when you explicitly empty the Trash inside Brimless, which always requires confirmation.
-3. **Hard-blocked paths.** `/System`, `/Library`, `/usr`, `/private`, `/Volumes`, Apple built-in apps (`com.apple.*`), Brimless itself (`com.brimless.mac`), Keychains, and symlink escapes outside allowed user locations are blocked fail-closed.
+1. **Never requires Full Disk Access.** Brimless operates within standard user-accessible locations and never scans Mail, Safari, or Photos. Personal folders (Downloads, Documents, Desktop) sit behind an explicit opt-in bar in Big Files and are never auto-selected or included in Quick Scan.
+2. **Trash-first deletion with local Put Back.** Everything Brimless removes moves to the macOS Trash via `FileManager.trashItem` (or Finder recycle for protected `/Applications` bundles) so you can put it back. Local Cleanup History is stored at `~/Library/Application Support/Brimless/cleanup-history.json` (`0600`, auto-pruned at 90 days or 500 items, clearable in Settings). Nothing is permanently deleted except when you explicitly empty the Trash inside Brimless, which always requires confirmation.
+3. **Hard-blocked paths & narrow opt-in guards.** `/System`, `/Library`, `/usr`, `/private`, `/Volumes`, Apple built-in apps (`com.apple.*`), Brimless itself (`com.brimless.mac`), Keychains, dotfiles, project `node_modules`, `~/.npm` root, `~/.cargo/bin`, `~/.gradle` root, and symlink escapes at any depth are blocked fail-closed. Scoped opt-in Developer Caches are confined to 8 specific cache subdirectories and excluded from Quick Scan.
 4. **Zero telemetry or accounts.** No analytics, no crash-reporting SDKs, no tracking identifiers, and no user accounts. Every outbound network call is documented on the [Privacy Page](https://ashusterdev.github.io/Brimless-App/privacy.html).
 5. **Zero entitlements under Hardened Runtime.** Release builds ship with Hardened Runtime enabled and zero special entitlements.
 

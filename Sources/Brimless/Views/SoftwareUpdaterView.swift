@@ -113,6 +113,7 @@ struct SoftwareUpdaterView: View {
                 .animation(BrimTheme.smoothSpring, value: updater.statusMessage)
                 .animation(BrimTheme.smoothSpring, value: uninstallBanner)
             }
+            .brimScrollIndicatorInset()
         }
         .onAppear {
             if updater.lastChecked == nil && !updater.isChecking {

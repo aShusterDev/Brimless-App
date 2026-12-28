@@ -143,6 +143,7 @@ struct BigFilesView: View {
                     .animation(BrimTheme.smoothSpring, value: service.lastTrashResult)
                     .animation(BrimTheme.smoothSpring, value: service.deniedRoots)
                 }
+                .brimScrollIndicatorInset()
 
                 if !service.items.isEmpty {
                     HairlineDivider()

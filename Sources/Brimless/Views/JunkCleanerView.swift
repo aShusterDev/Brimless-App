@@ -66,6 +66,7 @@ struct JunkCleanerView: View {
                     .padding(28)
                     .animation(BrimTheme.smoothSpring, value: cleaner.lastCleanedBytes)
                 }
+                .brimScrollIndicatorInset()
 
                 if !cleaner.groups.isEmpty {
                     HairlineDivider()

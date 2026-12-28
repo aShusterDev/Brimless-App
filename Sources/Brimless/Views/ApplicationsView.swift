@@ -333,6 +333,7 @@ struct ApplicationsView: View {
                     }
                     .padding(8)
                 }
+                .brimScrollIndicatorInset()
             }
         }
     }
@@ -491,6 +492,7 @@ struct ApplicationsView: View {
                 .padding(.horizontal, 16)
                 .padding(.bottom, 16)
             }
+            .brimScrollIndicatorInset()
         }
     }
 

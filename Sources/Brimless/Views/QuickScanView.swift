@@ -109,6 +109,7 @@ struct QuickScanView: View {
                     .animation(BrimTheme.smoothSpring, value: quickScan.hasScanned)
                     .animation(BrimTheme.smoothSpring, value: quickScan.lastCleanupBanner)
                 }
+                .brimScrollIndicatorInset()
 
                 if quickScan.hasScanned && !quickScan.isScanning {
                     HairlineDivider()

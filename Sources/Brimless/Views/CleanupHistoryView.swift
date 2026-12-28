@@ -170,6 +170,7 @@ struct CleanupHistoryView: View {
                 .animation(BrimTheme.smoothSpring, value: history.statusBanner)
                 .animation(BrimTheme.smoothSpring, value: history.errorBanner)
             }
+            .brimScrollIndicatorInset()
         }
         .onAppear {
             history.clearBanners()

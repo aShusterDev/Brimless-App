@@ -60,6 +60,7 @@ struct MemoryView: View {
                     .animation(BrimTheme.smoothSpring, value: memoryService.lastFlush)
                     .animation(BrimTheme.smoothSpring, value: memoryService.errorMessage)
                 }
+                .brimScrollIndicatorInset()
             }
         }
     }

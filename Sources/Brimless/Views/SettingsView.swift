@@ -42,6 +42,7 @@ struct SettingsView: View {
                 .animation(BrimTheme.smoothSpring, value: settings.pressureColorAlert)
                 .animation(BrimTheme.smoothSpring, value: settings.launchAtLoginError)
             }
+            .brimScrollIndicatorInset()
         }
         .onAppear {
             settings.refreshLaunchAtLoginStatus()

@@ -244,3 +244,12 @@ struct StatusBanner: View {
         )
     }
 }
+
+extension View {
+    /// Insets scrollbars inside the rounded window corners so indicators never clip at the chrome edge.
+    func brimScrollIndicatorInset() -> some View {
+        self
+            .contentMargins(.vertical, 12, for: .scrollIndicators)
+            .contentMargins(.trailing, 4, for: .scrollIndicators)
+    }
+}

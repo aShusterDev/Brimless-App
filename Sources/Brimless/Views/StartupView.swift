@@ -95,6 +95,7 @@ struct StartupView: View {
                 .animation(BrimTheme.smoothSpring, value: startupService.statusMessage)
                 .animation(BrimTheme.smoothSpring, value: startupService.errorMessage)
             }
+            .brimScrollIndicatorInset()
         }
         .onAppear {
             if startupService.items.isEmpty && !startupService.isScanning {

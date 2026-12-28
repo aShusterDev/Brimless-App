@@ -12,6 +12,7 @@ struct StartupView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     header
+                    loginItemsSettingsBar
 
                     if let status = startupService.statusMessage {
                         StatusBanner(
@@ -166,6 +167,44 @@ struct StartupView: View {
             .buttonStyle(BrimTintedPillButtonStyle(tint: BrimTheme.mint, cornerRadius: 8))
             .disabled(startupService.isScanning)
         }
+    }
+
+    private var loginItemsSettingsBar: some View {
+        HStack(spacing: 10) {
+            Text("Brimless manages LaunchAgents directly; open-at-login apps are adjusted in System Settings.")
+                .font(.system(size: 11.5))
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 8)
+            Button {
+                startupService.openSystemLoginItemsSettings()
+            } label: {
+                HStack(spacing: 5) {
+                    Text("Login Items")
+                        .font(.system(size: 11.5, weight: .semibold))
+                    Image(systemName: "arrow.up.right")
+                        .font(.system(size: 9.5, weight: .semibold))
+                }
+                .foregroundStyle(.primary.opacity(0.9))
+                .padding(.horizontal, 10)
+                .padding(.vertical, 5.5)
+                .fixedSize()
+            }
+            .buttonStyle(BrimSubtleButtonStyle(cornerRadius: 7, hoverFillOpacity: 0.12, restingFillOpacity: 0.06, showHoverBorder: true))
+            .help("Open Login Items in macOS System Settings")
+            .accessibilityLabel("Open Login Items in System Settings")
+            .accessibilityHint("Opens macOS System Settings to adjust open-at-login apps")
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 9)
+        .background(
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .fill(Color.primary.opacity(0.04))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .strokeBorder(Color.white.opacity(0.08), lineWidth: 1)
+        )
     }
 
     private var summaryStrip: some View {

@@ -20,12 +20,21 @@ struct StartupAgentItem: Identifiable, Sendable, Equatable {
 @MainActor
 @Observable
 final class StartupItemsService {
+    /// Public macOS System Settings deep link for Login Items & Extensions (zero private APIs, zero Full Disk Access).
+    nonisolated static let loginItemsSettingsURL = URL(
+        string: "x-apple.systempreferences:com.apple.LoginItems-Settings.extension"
+    )!
+
     private(set) var items: [StartupAgentItem] = []
     private(set) var isScanning: Bool = false
     private(set) var togglingIDs: Set<String> = []
     private(set) var statusMessage: String?
     private(set) var errorMessage: String?
     weak var historyService: CleanupHistoryService?
+
+    func openSystemLoginItemsSettings() {
+        NSWorkspace.shared.open(Self.loginItemsSettingsURL)
+    }
 
     var orphanedCount: Int {
         items.filter(\.isOrphaned).count

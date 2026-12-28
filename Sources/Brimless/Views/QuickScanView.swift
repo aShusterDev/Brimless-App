@@ -1070,10 +1070,10 @@ struct QuickScanView: View {
     }
 
     private var cleanupButtonLabel: String {
-        if !selectedUnusedApps.isEmpty || junkCleaner.quickScanSelectedCount > 0 {
-            return "Clean Up"
+        if quickScan.includeMemoryFlush && selectedUnusedApps.isEmpty && junkCleaner.quickScanSelectedCount == 0 {
+            return BrimStrings.localized("action.refresh_caches")
         }
-        return BrimStrings.localized("action.refresh_caches")
+        return "Clean Up"
     }
 
     private var bottomSummarySubtitle: String {

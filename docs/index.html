@@ -697,6 +697,60 @@
     }
 
     /* Install Section */
+    .dl-meta-bar {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    .dl-meta-item {
+      padding: 13px 16px;
+      border-radius: 14px;
+      background: var(--card);
+      border: 1px solid var(--border);
+    }
+    .dl-meta-label {
+      display: block;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-tertiary);
+      margin-bottom: 3px;
+    }
+    .dl-meta-val {
+      font-size: 13.5px;
+      font-weight: 650;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+    .dl-meta-val a { color: var(--mint); text-decoration: underline; }
+    .dl-links-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .dl-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6.5px 12px;
+      border-radius: 9px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ice);
+      background: rgba(61, 219, 184, 0.12);
+      border: 1px solid rgba(61, 219, 184, 0.30);
+      transition: background 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+    }
+    .dl-chip:hover { background: rgba(61, 219, 184, 0.22); border-color: rgba(61, 219, 184, 0.52); transform: translateY(-1px); }
+    .dl-chip.subtle {
+      color: var(--text-secondary);
+      background: rgba(255, 255, 255, 0.05);
+      border-color: rgba(255, 255, 255, 0.12);
+    }
+    .dl-chip.subtle:hover { color: var(--text); border-color: rgba(61, 219, 184, 0.38); }
     .install-grid { display: grid; grid-template-columns: 1.12fr 0.88fr; gap: 26px; align-items: center; }
     .install-img-card {
       border-radius: 20px; overflow: hidden;
@@ -792,6 +846,7 @@
       .story-grid { grid-template-columns: 1fr; }
       .story-stage { order: -1; }
       .install-grid, .safety-grid { grid-template-columns: 1fr; }
+      .dl-meta-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
     @media (max-width: 660px) {
       .nav-links a:not(.nav-gh) { display: none; }
@@ -1416,9 +1471,28 @@
     <!-- Install Section -->
     <section id="install" class="reveal">
       <div class="sec-head">
-        <span class="sec-kicker">Install in Seconds</span>
+        <span class="sec-kicker">Download &amp; Install</span>
         <h2>Two clean ways to get Brimless.</h2>
         <p>Universal Binary for Apple Silicon (M1–M4) &amp; Intel Macs on macOS 14 Sonoma or newer.</p>
+      </div>
+
+      <div class="dl-meta-bar">
+        <div class="dl-meta-item glow-card">
+          <span class="dl-meta-label">Version</span>
+          <span class="dl-meta-val">v2.0.0 &middot; Universal</span>
+        </div>
+        <div class="dl-meta-item glow-card">
+          <span class="dl-meta-label">Release Date</span>
+          <span class="dl-meta-val">December 2026</span>
+        </div>
+        <div class="dl-meta-item glow-card">
+          <span class="dl-meta-label">File Size</span>
+          <span class="dl-meta-val">7.4 MB DMG &middot; 6.4 MB ZIP</span>
+        </div>
+        <div class="dl-meta-item glow-card">
+          <span class="dl-meta-label">Verification</span>
+          <span class="dl-meta-val"><a href="https://github.com/aShusterDev/Brimless-App/releases/latest/download/checksums.txt">SHA-256 checksums.txt</a></span>
+        </div>
       </div>
 
       <div class="install-grid">
@@ -1428,8 +1502,13 @@
 
         <div class="install-steps">
           <div class="step-card glow-card">
-            <h4><span class="step-num">1</span> Direct Installer (DMG)</h4>
-            <p>Download <a href="https://github.com/aShusterDev/Brimless-App/releases/latest/download/Brimless.dmg" style="color:var(--mint); text-decoration:underline;">Brimless.dmg</a> and drag <strong>Brimless.app</strong> into <strong>Applications</strong>.</p>
+            <h4><span class="step-num">1</span> Direct Download (DMG or ZIP)</h4>
+            <p>Download the notarized <code>v2.0.0</code> installer and drag <strong>Brimless.app</strong> into <strong>Applications</strong>.</p>
+            <div class="dl-links-row">
+              <a class="dl-chip" href="https://github.com/aShusterDev/Brimless-App/releases/latest/download/Brimless.dmg">Brimless.dmg (7.4 MB)</a>
+              <a class="dl-chip subtle" href="https://github.com/aShusterDev/Brimless-App/releases/latest/download/Brimless-macOS.zip">Brimless-macOS.zip (6.4 MB)</a>
+              <a class="dl-chip subtle" href="https://github.com/aShusterDev/Brimless-App/releases/latest/download/checksums.txt">checksums.txt</a>
+            </div>
           </div>
           <div class="step-card glow-card">
             <h4><span class="step-num">2</span> Or Install via Homebrew</h4>
@@ -1440,8 +1519,8 @@
             </div>
           </div>
           <div class="step-card glow-card">
-            <h4><span class="step-num">3</span> Built-in Auto-Updates</h4>
-            <p>Once installed, Brimless checks for new releases and updates itself in one click from Settings.</p>
+            <h4><span class="step-num">3</span> Signed Sparkle Updates</h4>
+            <p>Starting with <code>v2.0.0</code>, Brimless checks daily for EdDSA-verified updates and installs them cleanly from Settings.</p>
           </div>
         </div>
       </div>

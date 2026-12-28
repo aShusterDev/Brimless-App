@@ -83,30 +83,8 @@ struct MenuBarContentView: View {
                     .lineLimit(2)
             }
 
-            // Primary Actions: Flush Memory + optional Quick Scan
+            // Actions: Quick Scan (primary when enabled) + secondary Refresh Caches
             HStack(spacing: 8) {
-                Button {
-                    Task { await memoryService.flushMemory() }
-                } label: {
-                    HStack(spacing: 5) {
-                        Spacer(minLength: 0)
-                        if memoryService.isFlushing {
-                            BrimActivityLoader(task: .flush, size: 13, lineWidth: 1.9)
-                        } else {
-                            Image(systemName: "arrow.up.to.line.compact")
-                                .font(.system(size: 11, weight: .bold))
-                        }
-                        Text(memoryService.isFlushing ? "Flushing…" : "Flush Memory")
-                            .font(.system(size: 12, weight: .semibold))
-                            .lineLimit(1)
-                            .fixedSize(horizontal: true, vertical: false)
-                        Spacer(minLength: 0)
-                    }
-                    .padding(.vertical, 7.5)
-                }
-                .buttonStyle(BrimPrimaryButtonStyle())
-                .disabled(memoryService.isFlushing)
-
                 if settings.showQuickScanButton {
                     Button {
                         openMain(destination: .quickScan, autoStartScan: true)
@@ -121,11 +99,34 @@ struct MenuBarContentView: View {
                                 .fixedSize(horizontal: true, vertical: false)
                             Spacer(minLength: 0)
                         }
-                        .foregroundStyle(BrimTheme.accentText)
                         .padding(.vertical, 7.5)
                     }
-                    .buttonStyle(BrimTintedPillButtonStyle(tint: BrimTheme.mint, cornerRadius: 9))
+                    .buttonStyle(BrimPrimaryButtonStyle())
                 }
+
+                Button {
+                    Task { await memoryService.flushMemory() }
+                } label: {
+                    HStack(spacing: 5) {
+                        Spacer(minLength: 0)
+                        if memoryService.isFlushing {
+                            BrimActivityLoader(task: .flush, size: 13, lineWidth: 1.9)
+                        } else {
+                            Image(systemName: "arrow.triangle.2.circlepath")
+                                .font(.system(size: 10.5, weight: .semibold))
+                        }
+                        Text(memoryService.isFlushing ? "Refreshing…" : BrimStrings.localized("action.refresh_caches"))
+                            .font(.system(size: 12, weight: .semibold))
+                            .lineLimit(1)
+                            .fixedSize(horizontal: true, vertical: false)
+                        Spacer(minLength: 0)
+                    }
+                    .foregroundStyle(BrimTheme.accentText)
+                    .padding(.vertical, 7.5)
+                }
+                .buttonStyle(BrimTintedPillButtonStyle(tint: BrimTheme.mint, cornerRadius: 9))
+                .disabled(memoryService.isFlushing)
+                .help("Nudges macOS to release purgeable file caches")
             }
 
             // Optional Junk & Update Quick-Jump Badges

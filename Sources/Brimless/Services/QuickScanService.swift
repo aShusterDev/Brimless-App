@@ -43,7 +43,7 @@ final class QuickScanService {
     private(set) var lastScanDate: Date?
     private(set) var lastCleanupBanner: String?
 
-    var includeMemoryFlush: Bool = true
+    var includeMemoryFlush: Bool = false
     var selectedUnusedAppIDs: Set<String> = []
     var expandedSections: Set<QuickScanStep> = []
 
@@ -121,10 +121,9 @@ final class QuickScanService {
         activeStep = nil
 
         // Pre-configure safe defaults:
-        // - Include Memory Flush if pressure is elevated/high or purgeable cache >= 500 MB
+        // - macOS manages cached files automatically, so only suggest Refresh Caches when pressure is Elevated/High
         // - Keep Unused Apps UNCHECKED by default so nothing is uninstalled without explicit opt-in
         includeMemoryFlush = memoryService.snapshot.pressure != .normal
-            || memoryService.snapshot.cachedFilesBytes >= 500 * 1024 * 1024
         selectedUnusedAppIDs = []
 
         // Open cards that have notable findings so results are immediately scannable
@@ -166,15 +165,15 @@ final class QuickScanService {
         if includeMemoryFlush {
             actionHUD.begin(
                 title: "Running Quick Cleanup…",
-                subtitle: "Flushing inactive & purgeable memory caches",
+                subtitle: "Refreshing purgeable file caches",
                 icon: "arrow.up.to.line.compact",
                 task: .flush
             )
             if let flushRes = await memoryService.flushMemory() {
                 if flushRes.bestReclaimedBytes >= 5_242_880 {
-                    parts.append("flushed \(ByteFormat.memoryString(flushRes.bestReclaimedBytes)) RAM")
+                    parts.append("released \(ByteFormat.memoryString(flushRes.bestReclaimedBytes)) of file caches")
                 } else {
-                    parts.append("refreshed memory caches")
+                    parts.append("refreshed purgeable caches")
                 }
             }
         }

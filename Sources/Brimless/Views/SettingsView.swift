@@ -318,7 +318,7 @@ struct SettingsView: View {
                 VStack(alignment: .leading, spacing: 6) {
                     toggleRow(
                         title: "High RAM Pressure Alert",
-                        subtitle: "Send a quiet notification with 1-click Flush if RAM stays above 90% for 60s",
+                        subtitle: "Send a quiet notification if RAM stays above 90% for 60s so you can quit heavy apps or refresh caches",
                         isOn: Binding(
                             get: { settings.highRamAlertEnabled },
                             set: { enabled in

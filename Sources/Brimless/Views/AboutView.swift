@@ -83,7 +83,7 @@ struct AboutView: View {
                     .monospacedDigit()
             }
 
-            Text("A lightweight macOS utility to flush memory, uninstall apps cleanly, and keep your Mac clutter-free.")
+            Text("A lightweight macOS utility to monitor memory pressure, uninstall apps cleanly, and keep your Mac clutter-free.")
                 .font(.system(size: 12.5))
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)

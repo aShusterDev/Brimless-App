@@ -26,6 +26,10 @@
 "action.put_back" = "Put Back";
 "action.reveal_in_finder" = "Reveal in Finder";
 "action.check_for_updates" = "Check for Updates";
+"action.refresh_caches" = "Refresh Caches";
+
+/* Memory */
+"memory.subtitle" = "Live memory pressure and active apps. Quit heavy apps to free RAM — macOS manages cached files automatically.";
 
 /* Big Files */
 "big_files.title" = "Big Files";

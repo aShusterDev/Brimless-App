@@ -69,7 +69,7 @@ struct MemoryView: View {
             Text("Memory")
                 .font(.system(size: 25, weight: .semibold))
                 .tracking(-0.45)
-            Text("Live physical memory usage and one-click cache flush.")
+            Text(BrimStrings.localized("memory.subtitle"))
                 .font(.system(size: 13))
                 .foregroundStyle(.secondary)
         }
@@ -306,12 +306,12 @@ struct MemoryView: View {
                 .monospacedDigit()
                 .contentTransition(.numericText())
             if snap.swapUsedBytes > 0 {
-                Text("Swap in use: \(ByteFormat.memoryString(snap.swapUsedBytes))")
+                Text("Swap in use: \(ByteFormat.memoryString(snap.swapUsedBytes)) · Quit heavy apps below to relieve pressure.")
                     .font(.system(size: 11.5))
                     .foregroundStyle(.secondary)
                     .monospacedDigit()
             } else {
-                Text("Flushing releases purgeable disk & inactive caches.")
+                Text("macOS manages RAM and drops cached files on demand. Quitting heavy apps is the real lever.")
                     .font(.system(size: 11.5))
                     .foregroundStyle(.secondary)
             }
@@ -322,40 +322,44 @@ struct MemoryView: View {
         Button {
             Task {
                 actionHUD.begin(
-                    title: "Flushing Memory…",
-                    subtitle: "Releasing inactive & purgeable caches",
+                    title: "Refreshing Caches…",
+                    subtitle: "Asking macOS to release purgeable file caches",
                     icon: "arrow.up.to.line.compact"
                 )
                 if let result = await memoryService.flushMemory() {
-                    actionHUD.succeed(title: "Memory Flushed", detail: result.shortDetail)
+                    actionHUD.succeed(title: "Caches Refreshed", detail: result.shortDetail)
                 } else {
                     actionHUD.dismissImmediately()
                 }
             }
         } label: {
-            HStack(spacing: 7) {
+            HStack(spacing: 6.5) {
                 if memoryService.isFlushing {
-                    BrimActivityLoader(task: .flush, size: 14, lineWidth: 2.0)
+                    BrimActivityLoader(task: .flush, size: 13.5, lineWidth: 1.9)
                 } else {
-                    Image(systemName: "arrow.up.to.line.compact")
-                        .font(.system(size: 12.5, weight: .bold))
+                    Image(systemName: "arrow.triangle.2.circlepath")
+                        .font(.system(size: 11.5, weight: .semibold))
                 }
-                Text(memoryService.isFlushing ? "Flushing…" : "Flush Memory")
-                    .font(.system(size: 13, weight: .semibold))
+                Text(memoryService.isFlushing ? "Refreshing…" : BrimStrings.localized("action.refresh_caches"))
+                    .font(.system(size: 12.5, weight: .semibold))
             }
-            .padding(.horizontal, 17)
-            .padding(.vertical, 9.5)
+            .foregroundStyle(BrimTheme.accentText)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 8)
             .fixedSize()
         }
-        .buttonStyle(BrimPrimaryButtonStyle())
+        .buttonStyle(BrimTintedPillButtonStyle(tint: BrimTheme.mint, cornerRadius: 9))
         .disabled(memoryService.isFlushing)
-        .opacity(memoryService.isFlushing ? 0.78 : 1)
+        .opacity(memoryService.isFlushing ? 0.72 : 1)
+        .help("Nudges macOS to drop purgeable file caches. macOS already drops these automatically when apps need RAM.")
+        .accessibilityLabel("Refresh Caches")
+        .accessibilityHint("Nudges macOS to release purgeable file caches; quitting heavy apps frees active RAM")
     }
 
     private var topConsumersSection: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text("Active Applications")
+                Text("Active Applications · Quit Heavy Apps to Free RAM")
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(.secondary)
                 Spacer()

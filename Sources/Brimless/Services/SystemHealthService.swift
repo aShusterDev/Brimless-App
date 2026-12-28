@@ -116,7 +116,7 @@ final class SystemHealthService: NSObject, UNUserNotificationCenterDelegate {
         center.delegate = self
         let flushAction = UNNotificationAction(
             identifier: Self.flushActionID,
-            title: "Flush Memory",
+            title: "Refresh Caches",
             options: []
         )
         let category = UNNotificationCategory(
@@ -170,7 +170,7 @@ final class SystemHealthService: NSObject, UNUserNotificationCenterDelegate {
         guard Bundle.main.bundleURL.pathExtension.lowercased() == "app" else { return }
         let content = UNMutableNotificationContent()
         content.title = "High Memory Pressure (\(usagePercent)% RAM)"
-        content.body = "Only \(ByteFormat.memoryString(available)) free. Click Flush Memory to release inactive caches."
+        content.body = "Only \(ByteFormat.memoryString(available)) available. Quit heavy apps in Brimless or refresh purgeable caches."
         content.sound = .default
         content.categoryIdentifier = Self.alertCategoryID
 

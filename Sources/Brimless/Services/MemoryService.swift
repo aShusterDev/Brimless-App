@@ -81,16 +81,16 @@ struct FlushResult: Equatable, Sendable {
 
     var headline: String {
         if bestReclaimedBytes >= 5_242_880 {
-            return "Reclaimed \(ByteFormat.memoryString(bestReclaimedBytes)) of cached & inactive memory"
+            return "Released \(ByteFormat.memoryString(bestReclaimedBytes)) of purgeable file caches"
         }
-        return "Inactive & purgeable memory caches refreshed"
+        return "Purgeable file caches refreshed"
     }
 
     var shortDetail: String {
         if bestReclaimedBytes >= 5_242_880 {
-            return "Cleared \(ByteFormat.memoryString(bestReclaimedBytes))"
+            return "Released \(ByteFormat.memoryString(bestReclaimedBytes)) of file caches"
         }
-        return "Memory caches refreshed"
+        return "Purgeable caches refreshed"
     }
 }
 

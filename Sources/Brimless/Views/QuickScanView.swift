@@ -483,8 +483,8 @@ struct QuickScanView: View {
 
                         HStack {
                             Text(quickScan.includeMemoryFlush
-                                ? "Will release inactive & purgeable caches during cleanup."
-                                : "Check Memory above to include a cache flush during cleanup.")
+                                ? "Will ask macOS to refresh purgeable file caches. Quit heavy apps in Memory to free active RAM."
+                                : "macOS drops cached files on demand. Check Memory above only if you want to refresh purgeable caches.")
                                 .font(.system(size: 11.5))
                                 .foregroundStyle(.secondary)
                             Spacer()
@@ -1067,13 +1067,13 @@ struct QuickScanView: View {
         if !selectedUnusedApps.isEmpty || junkCleaner.quickScanSelectedCount > 0 {
             return "Clean Up"
         }
-        return "Flush Memory"
+        return BrimStrings.localized("action.refresh_caches")
     }
 
     private var bottomSummarySubtitle: String {
         var items: [String] = []
         if quickScan.includeMemoryFlush {
-            items.append("Flush memory")
+            items.append("Refresh caches")
         }
         if junkCleaner.quickScanSelectedCount > 0 {
             items.append("Move \(ByteFormat.string(junkCleaner.quickScanSelectedBytes)) junk to Trash")
@@ -1087,7 +1087,7 @@ struct QuickScanView: View {
     private var cleanupConfirmationMessage: String {
         var lines: [String] = []
         if quickScan.includeMemoryFlush {
-            lines.append("• Release inactive and purgeable memory caches")
+            lines.append("• Ask macOS to release purgeable file caches")
         }
         if junkCleaner.quickScanSelectedCount > 0 {
             lines.append("• Move \(junkCleaner.quickScanSelectedCount) safe cache/log items (\(ByteFormat.string(junkCleaner.quickScanSelectedBytes))) to Trash")

@@ -32,6 +32,8 @@ enum BrimStrings {
         "action.move_to_trash",
         "action.put_back",
         "action.check_for_updates",
+        "action.refresh_caches",
+        "memory.subtitle",
         "big_files.title",
         "big_files.scan_more_folders",
         "big_files.coverage_notice",

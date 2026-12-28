@@ -23,10 +23,12 @@ struct LocalizationTests {
             #expect(!value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, "Empty localization for key: \(key)")
         }
 
-        // Spot-check naming discipline: Big Files, never Large Files
+        // Spot-check naming discipline: Big Files (never Large Files) and Refresh Caches (never Flush Memory)
         #expect(BrimStrings.localized("nav.big_files") == "Big Files")
         #expect(BrimStrings.localized("big_files.title") == "Big Files")
         #expect(!BrimStrings.localized("big_files.coverage_notice").contains("Large Files"))
+        #expect(BrimStrings.localized("action.refresh_caches") == "Refresh Caches")
+        #expect(!BrimStrings.localized("memory.subtitle").localizedCaseInsensitiveContains("flush memory"))
     }
 
     @Test("Only English base localization is bundled (no machine-translated locales)")

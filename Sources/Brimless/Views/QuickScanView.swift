@@ -340,36 +340,28 @@ struct QuickScanView: View {
     // MARK: - Results Summary Card
 
     private var resultsSummaryCard: some View {
-        let totalDiskCleanable = junkCleaner.quickScanSelectedBytes + selectedUnusedBytes
         let updateCount = softwareUpdater.updates.count
 
-        return SubtleCard(padding: 20, accentGlow: true, glowTint: overallGlowTint) {
-            HStack(spacing: 18) {
+        return SubtleCard(padding: 18, accentGlow: true, glowTint: overallGlowTint) {
+            HStack(spacing: 14) {
                 ZStack {
                     Circle()
                         .fill(overallGlowTint.opacity(0.18))
-                        .frame(width: 56, height: 56)
+                        .frame(width: 46, height: 46)
                     Image(systemName: hasAnythingToClean || updateCount > 0 ? "sparkle.magnifyingglass" : "checkmark.seal.fill")
-                        .font(.system(size: 24, weight: .semibold))
+                        .font(.system(size: 20, weight: .semibold))
                         .foregroundStyle(overallGlowTint)
                 }
 
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(summaryHeadline)
-                        .font(.system(size: 16, weight: .semibold))
-                        .tracking(-0.2)
-
-                    Text(summaryDetailLine(diskBytes: totalDiskCleanable, updates: updateCount))
-                        .font(.system(size: 12.5))
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+                Text(summaryHeadline)
+                    .font(.system(size: 16, weight: .semibold))
+                    .tracking(-0.2)
 
                 Spacer(minLength: 10)
 
                 if let date = quickScan.lastScanDate {
                     Text("Scanned \(date.formatted(date: .omitted, time: .shortened))")
-                        .font(.system(size: 11))
+                        .font(.system(size: 11.5))
                         .foregroundStyle(.tertiary)
                         .monospacedDigit()
                 }
@@ -388,27 +380,6 @@ struct QuickScanView: View {
             return "Quick Scan Complete"
         }
         return "Your Mac Looks Fresh & Clean"
-    }
-
-    private func summaryDetailLine(diskBytes: UInt64, updates: Int) -> String {
-        var bits: [String] = []
-        bits.append("\(snap.usagePercent)% RAM (\(snap.pressure.rawValue))")
-        if diskBytes > 0 {
-            bits.append("\(ByteFormat.string(diskBytes)) ready to clear")
-        }
-        if updates > 0 {
-            bits.append("\(updates) app update\(updates == 1 ? "" : "s")")
-        }
-        if !unusedApps.isEmpty {
-            bits.append("\(unusedApps.count) rarely used app\(unusedApps.count == 1 ? "" : "s")")
-        }
-        let hw = systemHealth.snapshot
-        if hw.hasBattery, let health = hw.healthPercent {
-            bits.append("Battery \(health)% · \(hw.thermal.rawValue)")
-        } else {
-            bits.append("Thermal: \(hw.thermal.rawValue)")
-        }
-        return bits.joined(separator: " · ")
     }
 
     // MARK: - 4 Coherent Color-Coded Expandable Category Cards

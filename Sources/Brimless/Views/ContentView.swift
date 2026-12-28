@@ -353,6 +353,7 @@ struct ContentView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @ViewState private var selection: SidebarDestination = .quickScan
+    @ViewState private var previousSelection: SidebarDestination = .quickScan
     @ViewState private var hoveredNav: SidebarDestination?
     @ViewState private var userCollapsedSidebar: Bool = false
     @ViewState private var isWindowTooNarrow: Bool = false
@@ -432,7 +433,12 @@ struct ContentView: View {
                     inspectDroppedAppURL(pendingURL)
                 }
             }
-            .onChange(of: selection) { _, newSelection in
+            .onChange(of: selection) { oldValue, newSelection in
+                if oldValue != .settings && newSelection == .settings {
+                    previousSelection = oldValue
+                } else if newSelection != .settings {
+                    previousSelection = newSelection
+                }
                 memoryService.setMemoryTabVisible(newSelection == .memory)
             }
         }
@@ -531,6 +537,17 @@ struct ContentView: View {
             }
         }
         return true
+    }
+
+    private func toggleSettingsView() {
+        withAnimation(reduceMotion ? nil : BrimTheme.smoothSpring) {
+            if selection == .settings {
+                selection = previousSelection == .settings ? .quickScan : previousSelection
+            } else {
+                previousSelection = selection
+                selection = .settings
+            }
+        }
     }
 
     private func inspectDroppedAppURL(_ url: URL) {
@@ -634,18 +651,6 @@ struct ContentView: View {
                 }
 
                 AnimatedSidebarActionPill(
-                    title: "Submit Feedback",
-                    icon: "bubble.left.and.text.bubble.right",
-                    trailingIcon: "arrow.up.right",
-                    accent: .neutral,
-                    isCollapsed: isCollapsed,
-                    showDot: false,
-                    helpText: "Submit Feedback"
-                ) {
-                    NSWorkspace.shared.open(UpdateService.feedbackURL)
-                }
-
-                AnimatedSidebarActionPill(
                     title: "Buy Me a Coffee",
                     icon: "cup.and.saucer.fill",
                     trailingIcon: "heart.fill",
@@ -692,9 +697,7 @@ struct ContentView: View {
                         Spacer(minLength: 4)
 
                         AnimatedSettingsIconButton(isActive: selection == .settings) {
-                            withAnimation(BrimTheme.smoothSpring) {
-                                selection = .settings
-                            }
+                            toggleSettingsView()
                         }
                     }
 
@@ -708,9 +711,7 @@ struct ContentView: View {
                     collapsedHardwareTelemetryRow
 
                     AnimatedSettingsIconButton(isActive: selection == .settings, compactWidth: 44) {
-                        withAnimation(BrimTheme.smoothSpring) {
-                            selection = .settings
-                        }
+                        toggleSettingsView()
                     }
                 }
                 .padding(.bottom, 12)

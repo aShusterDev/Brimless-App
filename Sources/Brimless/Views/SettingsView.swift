@@ -18,6 +18,8 @@ struct SettingsView: View {
     @ViewState private var isCheckingInline = false
     @ViewState private var resetIconTask: Task<Void, Never>?
     @ViewState private var showClearHistoryConfirmation = false
+    @ViewState private var showFeedbackSheet = false
+    @ViewState private var copiedFeedbackTemplate = false
 
     private var snap: MemorySnapshot { memoryService.snapshot }
 
@@ -36,6 +38,7 @@ struct SettingsView: View {
                     header
                     menuBarCard
                     generalCard
+                    versionFooter
                 }
                 .padding(26)
                 .animation(BrimTheme.smoothSpring, value: settings.displayStyle)
@@ -58,6 +61,9 @@ struct SettingsView: View {
             Button("Cancel", role: .cancel) {}
         } message: {
             Text("This deletes Brimless's local cleanup history file. Items currently in Trash are untouched.")
+        }
+        .sheet(isPresented: $showFeedbackSheet) {
+            feedbackSheet
         }
     }
 
@@ -417,27 +423,6 @@ struct SettingsView: View {
 
                 HStack(spacing: 12) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(BrimStrings.localized("settings.appearance_title"))
-                            .font(.system(size: 12.5, weight: .semibold))
-                        Text(BrimStrings.localized("settings.appearance_subtitle"))
-                            .font(.system(size: 11))
-                            .foregroundStyle(.secondary)
-                    }
-                    Spacer()
-                    Text(BrimStrings.localized("settings.appearance_badge"))
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(BrimTheme.adaptiveAccentText(for: contrast))
-                        .padding(.horizontal, 9)
-                        .padding(.vertical, 4.5)
-                        .background(Capsule().fill(BrimTheme.mint.opacity(0.14)))
-                        .fixedSize()
-                }
-                .accessibilityElement(children: .combine)
-
-                HairlineDivider()
-
-                HStack(spacing: 12) {
-                    VStack(alignment: .leading, spacing: 2) {
                         Text("Cleanup History")
                             .font(.system(size: 12.5, weight: .semibold))
                         Text("Local log of Trash moves (kept up to \(CleanupHistoryService.maxAgeDays) days or \(CleanupHistoryService.maxEntries) items)")
@@ -457,6 +442,36 @@ struct SettingsView: View {
                     .buttonStyle(BrimSubtleButtonStyle(cornerRadius: 8, hoverFillOpacity: 0.12, restingFillOpacity: 0.06, showHoverBorder: true))
                     .disabled(historyService.entries.isEmpty)
                     .opacity(historyService.entries.isEmpty ? 0.5 : 1)
+                }
+
+                HairlineDivider()
+
+                HStack(spacing: 12) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(BrimStrings.localized("settings.feedback_title"))
+                            .font(.system(size: 12.5, weight: .semibold))
+                        Text("Report a bug on GitHub or copy a plain feedback template to your clipboard")
+                            .font(.system(size: 11))
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Button {
+                        copiedFeedbackTemplate = false
+                        showFeedbackSheet = true
+                    } label: {
+                        HStack(spacing: 5) {
+                            Image(systemName: "bubble.left.and.text.bubble.right")
+                                .font(.system(size: 10.5, weight: .semibold))
+                            Text("Send Feedback…")
+                                .font(.system(size: 11.5, weight: .medium))
+                        }
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 5.5)
+                        .fixedSize()
+                    }
+                    .buttonStyle(BrimSubtleButtonStyle(cornerRadius: 8, hoverFillOpacity: 0.12, restingFillOpacity: 0.06, showHoverBorder: true))
+                    .accessibilityLabel("Send Feedback")
+                    .accessibilityHint("Opens options to file a GitHub issue or copy a feedback template")
                 }
 
                 if holiday.isHolidayActive {
@@ -603,6 +618,165 @@ struct SettingsView: View {
             default:
                 break
             }
+        }
+    }
+
+    private var versionFooter: some View {
+        HStack {
+            Text("Brimless v\(updateService.currentVersion)")
+                .font(.system(size: 11.5, weight: .medium))
+                .foregroundStyle(.tertiary)
+                .monospacedDigit()
+            Text("·")
+                .foregroundStyle(.quaternary)
+            Text("BSD 3-Clause License")
+                .font(.system(size: 11.5))
+                .foregroundStyle(.tertiary)
+            Spacer()
+            Button {
+                openWindow(id: "about")
+                NSApp.activate(ignoringOtherApps: true)
+            } label: {
+                Text("About Brimless")
+                    .font(.system(size: 11.5, weight: .medium))
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 4)
+            }
+            .buttonStyle(BrimSubtleButtonStyle(cornerRadius: 6, hoverFillOpacity: 0.10))
+        }
+        .padding(.horizontal, 4)
+    }
+
+    private var feedbackSheet: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            HStack(spacing: 10) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 9, style: .continuous)
+                        .fill(BrimTheme.mint.opacity(0.14))
+                        .frame(width: 34, height: 34)
+                    Image(systemName: "bubble.left.and.text.bubble.right")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(BrimTheme.accentText)
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(BrimStrings.localized("settings.feedback_title"))
+                        .font(.system(size: 16, weight: .semibold))
+                    Text("Choose whichever option is easiest for you.")
+                        .font(.system(size: 12))
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
+            }
+
+            HairlineDivider()
+
+            VStack(spacing: 10) {
+                Button {
+                    NSWorkspace.shared.open(UpdateService.feedbackURL)
+                    showFeedbackSheet = false
+                } label: {
+                    HStack(spacing: 12) {
+                        Image(systemName: "chevron.left.forwardslash.chevron.right")
+                            .font(.system(size: 13.5, weight: .semibold))
+                            .foregroundStyle(BrimTheme.accentText)
+                            .frame(width: 24)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(BrimStrings.localized("feedback.github_route"))
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundStyle(.primary)
+                            Text("Best for bug reports and feature requests if you have a GitHub account.")
+                                .font(.system(size: 11.5))
+                                .foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        Image(systemName: "arrow.up.right")
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundStyle(.tertiary)
+                    }
+                    .padding(13)
+                    .background(
+                        RoundedRectangle(cornerRadius: 11, style: .continuous)
+                            .fill(Color.primary.opacity(0.05))
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 11, style: .continuous)
+                            .strokeBorder(Color.white.opacity(0.10), lineWidth: 1)
+                    )
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+
+                Button {
+                    copyFeedbackTemplateToClipboard()
+                } label: {
+                    HStack(spacing: 12) {
+                        Image(systemName: copiedFeedbackTemplate ? "checkmark.circle.fill" : "doc.on.clipboard")
+                            .font(.system(size: 13.5, weight: .semibold))
+                            .foregroundStyle(copiedFeedbackTemplate ? BrimTheme.mint : BrimTheme.accentText)
+                            .frame(width: 24)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(copiedFeedbackTemplate ? "Copied to Clipboard" : BrimStrings.localized("feedback.copy_template"))
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundStyle(.primary)
+                            Text("Copies Brimless v\(updateService.currentVersion), \(SystemInfo.macOSVersionString), and a blank feedback template — no account needed.")
+                                .font(.system(size: 11.5))
+                                .foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                    }
+                    .padding(13)
+                    .background(
+                        RoundedRectangle(cornerRadius: 11, style: .continuous)
+                            .fill(copiedFeedbackTemplate ? BrimTheme.mint.opacity(0.14) : Color.primary.opacity(0.05))
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 11, style: .continuous)
+                            .strokeBorder(copiedFeedbackTemplate ? BrimTheme.mint.opacity(0.36) : Color.white.opacity(0.10), lineWidth: 1)
+                    )
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+
+            HStack {
+                Spacer()
+                Button {
+                    showFeedbackSheet = false
+                } label: {
+                    Text(BrimStrings.localized("action.close"))
+                        .font(.system(size: 12.5, weight: .medium))
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 6.5)
+                }
+                .buttonStyle(BrimSubtleButtonStyle(cornerRadius: 8, hoverFillOpacity: 0.12, restingFillOpacity: 0.06, showHoverBorder: true))
+                .keyboardShortcut(.cancelAction)
+            }
+        }
+        .padding(22)
+        .frame(width: 440)
+        .preferredColorScheme(.dark)
+    }
+
+    private func copyFeedbackTemplateToClipboard() {
+        let arch = SystemInfo.isAppleSilicon ? "Apple Silicon" : "Intel"
+        let template = """
+        Brimless Feedback
+        -----------------
+        Brimless Version: v\(updateService.currentVersion)
+        macOS: \(SystemInfo.macOSVersionString)
+        Mac: \(SystemInfo.chipName) (\(arch))
+
+        What happened or what would you like improved?
+
+
+        Steps to reproduce (if reporting a bug):
+        1.
+        2.
+        """
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(template, forType: .string)
+        withAnimation(reduceMotion ? nil : BrimTheme.snappySpring) {
+            copiedFeedbackTemplate = true
         }
     }
 

@@ -56,9 +56,9 @@
 "junk.subtitle" = "Safely preview and move third-party app caches and logs to Trash.";
 "junk.dev_caches_opt_in" = "Opt-in";
 
-/* Settings */
+/* Settings & Feedback */
 "settings.title" = "Settings";
 "settings.subtitle" = "Customize the macOS menu bar widget, quick actions, and app behavior.";
-"settings.appearance_title" = "Appearance";
-"settings.appearance_badge" = "Dark Only";
-"settings.appearance_subtitle" = "Brimless uses a dedicated dark teal interface and honors macOS Reduce Motion and Increase Contrast.";
+"settings.feedback_title" = "Submit Feedback";
+"feedback.github_route" = "Open a GitHub Issue";
+"feedback.copy_template" = "Copy Feedback Template";

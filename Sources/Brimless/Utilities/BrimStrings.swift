@@ -43,6 +43,8 @@ enum BrimStrings {
         "history.not_in_trash",
         "junk.title",
         "settings.title",
-        "settings.appearance_badge"
+        "settings.feedback_title",
+        "feedback.github_route",
+        "feedback.copy_template"
     ]
 }

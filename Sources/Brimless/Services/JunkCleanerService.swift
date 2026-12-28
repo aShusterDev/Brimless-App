@@ -25,7 +25,7 @@ enum JunkCategoryKind: String, CaseIterable, Identifiable, Sendable {
         case .xcodeDerived:
             return "Re-buildable Xcode build intermediates"
         case .developerCaches:
-            return "Opt-in package caches (Homebrew, npm, Yarn, pnpm, pip, Gradle, Cargo) — rebuilt on next install. Excluded from Quick Scan."
+            return "Opt-in developer package caches rebuilt on next install"
         }
     }
 

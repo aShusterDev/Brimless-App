@@ -60,7 +60,7 @@ struct SettingsView: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("This deletes Brimless's local cleanup history file. Items currently in Trash are untouched.")
+            Text("Deletes Brimless's local cleanup history file without touching items currently in Trash.")
         }
         .sheet(isPresented: $showFeedbackSheet) {
             feedbackSheet
@@ -128,7 +128,7 @@ struct SettingsView: View {
 
                     toggleRow(
                         title: "One-Click Quick Scan",
-                        subtitle: "Show a Quick Scan button in the menu bar that opens Brimless and scans immediately",
+                        subtitle: "Show a Quick Scan button in the menu bar popover",
                         isOn: $settings.showQuickScanButton
                     )
 
@@ -136,7 +136,7 @@ struct SettingsView: View {
 
                     toggleRow(
                         title: "Top 3 Memory Apps",
-                        subtitle: "Show your top 3 active apps inside the menu bar with hover-to-quit",
+                        subtitle: "Show your top 3 active apps in the menu bar with hover-to-quit",
                         isOn: $settings.showTopApps
                     )
 
@@ -152,7 +152,7 @@ struct SettingsView: View {
 
                     toggleRow(
                         title: "Battery & Thermal Health",
-                        subtitle: "Show battery max capacity, cycles, and thermal state in the menu bar",
+                        subtitle: "Show battery charge, wattage, capacity, and chip temperature in the menu bar",
                         isOn: $settings.showBatteryHealth
                     )
                 }
@@ -325,7 +325,7 @@ struct SettingsView: View {
                 VStack(alignment: .leading, spacing: 6) {
                     toggleRow(
                         title: "High RAM Pressure Alert",
-                        subtitle: "Send a quiet notification if RAM stays above 90% for 60s so you can quit heavy apps or refresh caches",
+                        subtitle: "Notify quietly if RAM stays above 90% for 60 seconds",
                         isOn: Binding(
                             get: { settings.highRamAlertEnabled },
                             set: { enabled in

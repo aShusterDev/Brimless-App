@@ -103,7 +103,7 @@ struct JunkCleanerView: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("All selected third-party caches and logs are moved safely to Trash. No system files are ever touched.")
+            Text("Selected third-party caches and logs will be moved safely to Trash without touching system files.")
         }
         .confirmationDialog(
             "Empty Trash (\(ByteFormat.string(cleaner.trashBytes)))?",
@@ -130,7 +130,7 @@ struct JunkCleanerView: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("Items currently inside your Trash (\(cleaner.trashItemCount) item\(cleaner.trashItemCount == 1 ? "" : "s")) will be permanently removed. This cannot be undone.")
+            Text("Permanently removes \(cleaner.trashItemCount) item\(cleaner.trashItemCount == 1 ? "" : "s") currently in Trash — this cannot be undone.")
         }
     }
 
@@ -222,6 +222,18 @@ struct JunkCleanerView: View {
                                     .padding(.horizontal, 6.5)
                                     .padding(.vertical, 2)
                                     .background(Capsule().fill(BrimTheme.amber.opacity(0.16)))
+
+                                BrimHelpPopoverButton(
+                                    label: "About Developer Caches",
+                                    hint: "Explains which developer package caches are included and why they stay opt-in"
+                                ) {
+                                    Text("Scoped Developer Caches")
+                                        .font(.system(size: 13, weight: .semibold))
+                                    Text("Includes Homebrew, npm, Yarn, pnpm, pip, Gradle, and Cargo caches. Every item moves safely to Trash and is excluded from Quick Scan so active builds are never disrupted unexpectedly.")
+                                        .font(.system(size: 11.5))
+                                        .foregroundStyle(.secondary)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
                             }
                         }
                         Text(group.kind.subtitle)

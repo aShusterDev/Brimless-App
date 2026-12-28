@@ -108,7 +108,6 @@ struct BigFilesView: View {
     let actionHUD: ActionHUDService
 
     @ViewState private var showTrashConfirmation = false
-    @ViewState private var showCoveragePopover = false
 
     var body: some View {
         BrimAmbientCanvas(includeBackdrop: false) {
@@ -183,7 +182,7 @@ struct BigFilesView: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("Selected files (\(ByteFormat.string(service.selectedBytes))) will be moved to your Trash. Nothing is permanently deleted — you can restore them from Trash anytime.")
+            Text("Selected files (\(ByteFormat.string(service.selectedBytes))) will be moved safely to Trash and can be restored anytime.")
         }
     }
 
@@ -268,7 +267,7 @@ struct BigFilesView: View {
                         .foregroundStyle(.tertiary)
                 }
 
-                Text("By default, Big Files checks App Caches, App Logs, and Xcode DerivedData with zero permission prompts. Click a personal folder below if you want to inspect it too.")
+                Text("Click a personal folder below to include it in this scan.")
                     .font(.system(size: 11.5))
                     .foregroundStyle(.secondary)
 
@@ -323,45 +322,34 @@ struct BigFilesView: View {
                 .font(.system(size: 11.5))
                 .foregroundStyle(.secondary)
             Spacer(minLength: 8)
-            Button {
-                showCoveragePopover.toggle()
-            } label: {
-                Image(systemName: "questionmark.circle")
-                    .font(.system(size: 13, weight: .medium))
-                    .foregroundStyle(showCoveragePopover ? BrimTheme.accentText : .secondary)
-                    .padding(3)
-            }
-            .buttonStyle(BrimSubtleButtonStyle(cornerRadius: 999, hoverFillOpacity: 0.12))
-            .accessibilityLabel("About Big Files coverage and disk sizes")
-            .accessibilityHint("Explains which folders are scanned and why Mail, Safari, and Photos are excluded")
-            .popover(isPresented: $showCoveragePopover, arrowEdge: .bottom) {
-                VStack(alignment: .leading, spacing: 10) {
-                    Text("What Big Files Scans")
-                        .font(.system(size: 13, weight: .semibold))
+            BrimHelpPopoverButton(
+                label: "About Big Files coverage and disk sizes",
+                hint: "Explains which folders are scanned and why Mail, Safari, and Photos are excluded",
+                width: 320
+            ) {
+                Text("What Big Files Scans")
+                    .font(.system(size: 13, weight: .semibold))
 
-                    Text("By default, Brimless scans App Caches, App Logs, and Xcode DerivedData with zero permission prompts. Downloads, Documents, and Desktop are only scanned when you click them above.")
-                        .font(.system(size: 11.5))
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
+                Text("By default, Brimless scans App Caches, App Logs, and Xcode DerivedData with zero permission prompts. Downloads, Documents, and Desktop are only scanned when you click them above.")
+                    .font(.system(size: 11.5))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
 
-                    Text("Why Mail, Safari & Photos Are Excluded")
-                        .font(.system(size: 12, weight: .semibold))
-                        .padding(.top, 2)
+                Text("Why Mail, Safari & Photos Are Excluded")
+                    .font(.system(size: 12, weight: .semibold))
+                    .padding(.top, 2)
 
-                    Text("Brimless never requests macOS Full Disk Access. Keeping Mail, Safari data, and Photos out of reach guarantees Brimless can never read or alter your private messages, browsing history, or photo library.")
-                        .font(.system(size: 11.5))
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
+                Text("Brimless never requests macOS Full Disk Access. Keeping Mail, Safari data, and Photos out of reach guarantees Brimless can never read or alter your private messages, browsing history, or photo library.")
+                    .font(.system(size: 11.5))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
 
-                    HairlineDivider()
+                HairlineDivider()
 
-                    Text(BrimStrings.localized("big_files.disk_size_tooltip"))
-                        .font(.system(size: 11))
-                        .foregroundStyle(.tertiary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .padding(16)
-                .frame(width: 320)
+                Text(BrimStrings.localized("big_files.disk_size_tooltip"))
+                    .font(.system(size: 11))
+                    .foregroundStyle(.tertiary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
         .padding(.horizontal, 12)
@@ -387,7 +375,7 @@ struct BigFilesView: View {
                 .font(.system(size: 14, weight: .semibold))
                 .foregroundStyle(BrimTheme.amberText)
 
-            Text("macOS permission wasn't granted for \(names), so Brimless skipped \(service.deniedRoots.count == 1 ? "it" : "them"). You can allow access anytime in System Settings.")
+            Text("macOS skipped \(names) without folder permission — allow access anytime in System Settings.")
                 .font(.system(size: 12))
                 .foregroundStyle(.primary.opacity(0.90))
 

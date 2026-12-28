@@ -185,7 +185,7 @@ struct CleanupHistoryView: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("This clears Brimless's local cleanup log. Files already in your Trash are not affected.")
+            Text("Clears Brimless's local cleanup log without touching items already in Trash.")
         }
     }
 
@@ -236,10 +236,7 @@ struct CleanupHistoryView: View {
 
     private var retentionInfoBar: some View {
         HStack(spacing: 8) {
-            Image(systemName: "lock.doc")
-                .font(.system(size: 12, weight: .medium))
-                .foregroundStyle(BrimTheme.accentText)
-            Text("Stored only on this Mac. Older entries are automatically pruned after \(CleanupHistoryService.maxAgeDays) days or \(CleanupHistoryService.maxEntries) items.")
+            Text("Stored only on this Mac and auto-pruned after \(CleanupHistoryService.maxAgeDays) days or \(CleanupHistoryService.maxEntries) items.")
                 .font(.system(size: 11.5))
                 .foregroundStyle(.secondary)
             Spacer(minLength: 8)
@@ -248,6 +245,17 @@ struct CleanupHistoryView: View {
                     .font(.system(size: 11.5, weight: .semibold))
                     .foregroundStyle(BrimTheme.accentText)
                     .monospacedDigit()
+            }
+            BrimHelpPopoverButton(
+                label: "About Cleanup History storage and Put Back",
+                hint: "Explains how the local history log works and how Put Back restores files"
+            ) {
+                Text("Local Cleanup Log & Put Back")
+                    .font(.system(size: 13, weight: .semibold))
+                Text("Brimless records each Trash move locally in ~/Library/Application Support/Brimless with private permissions (0600). Nothing is ever uploaded, and any item still in Trash can be restored to its original folder in one click.")
+                    .font(.system(size: 11.5))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
         .padding(.horizontal, 12)

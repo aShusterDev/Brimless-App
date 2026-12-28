@@ -29,6 +29,21 @@ struct LocalizationTests {
         #expect(!BrimStrings.localized("big_files.coverage_notice").contains("Large Files"))
         #expect(BrimStrings.localized("action.refresh_caches") == "Refresh Caches")
         #expect(!BrimStrings.localized("memory.subtitle").localizedCaseInsensitiveContains("flush memory"))
+
+        // One-sentence copy discipline across main view subtitles and banners
+        let singleSentenceKeys = [
+            "memory.subtitle",
+            "big_files.subtitle",
+            "big_files.coverage_notice",
+            "apps.drop_subtitle",
+            "history.subtitle",
+            "junk.subtitle",
+            "settings.subtitle"
+        ]
+        for key in singleSentenceKeys {
+            let text = BrimStrings.localized(key)
+            #expect(!text.contains(". "), "Expected single-sentence copy for \(key), got: \(text)")
+        }
     }
 
     @Test("Only English base localization is bundled (no machine-translated locales)")

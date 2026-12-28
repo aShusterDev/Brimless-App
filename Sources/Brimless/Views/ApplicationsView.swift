@@ -229,9 +229,9 @@ struct ApplicationsView: View {
             Button("Cancel", role: .cancel) {}
         } message: {
             let runningNote = (scanner.selectedApp.map { scanner.isAppRunning($0) } == true)
-                ? " It is currently running and will be quit first."
+                ? " after quitting the app"
                 : ""
-            Text("Selected files (\(ByteFormat.string(scanner.selectedAssociatedSize))) will be moved safely to your Trash.\(runningNote)")
+            Text("Selected files (\(ByteFormat.string(scanner.selectedAssociatedSize))) will be moved safely to Trash\(runningNote).")
         }
     }
 
@@ -606,7 +606,7 @@ struct ApplicationsView: View {
                     .foregroundStyle(BrimTheme.mintGradient)
                 Text(BrimStrings.localized("apps.empty_title"))
                     .font(.system(size: 16.5, weight: .semibold))
-                Text("Select an app on the left — or drag any third-party app onto Brimless — to inspect its leftovers before moving everything safely to Trash.")
+                Text("Select or drag a third-party app to inspect its Library leftovers before moving them to Trash.")
                     .font(.system(size: 13))
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)

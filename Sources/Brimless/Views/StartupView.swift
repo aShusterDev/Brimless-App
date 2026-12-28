@@ -134,7 +134,7 @@ struct StartupView: View {
                 trashTarget = nil
             }
         } message: {
-            Text("The launch agent will be unloaded and its .plist file moved safely to Trash. You can restore it anytime.")
+            Text("Unloads the launch agent and moves its .plist file safely to Trash where you can restore it anytime.")
         }
     }
 

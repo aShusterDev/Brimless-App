@@ -215,11 +215,31 @@ struct QuickScanView: View {
                 }
 
                 VStack(spacing: 6) {
-                    Text("Ready to Check Your Mac")
-                        .font(.system(size: 18, weight: .semibold))
-                        .tracking(-0.2)
+                    HStack(spacing: 6) {
+                        Text("Ready to Check Your Mac")
+                            .font(.system(size: 18, weight: .semibold))
+                            .tracking(-0.2)
+                        BrimHelpPopoverButton(
+                            label: "About Quick Scan coverage and safety",
+                            hint: "Explains what Quick Scan checks and what stays untouched"
+                        ) {
+                            Text("What Quick Scan Checks")
+                                .font(.system(size: 13, weight: .semibold))
+                            Text("Quick Scan reviews memory pressure, third-party app caches and logs, available app updates, and rarely used apps.")
+                                .font(.system(size: 11.5))
+                                .foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Text("Safe & Opt-In by Default")
+                                .font(.system(size: 12, weight: .semibold))
+                                .padding(.top, 2)
+                            Text("Everything starts unchecked so you review before cleaning. Personal folders, browser history, logins, and macOS system files are never touched.")
+                                .font(.system(size: 11.5))
+                                .foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
 
-                    Text("Safely reviews memory pressure, temporary app caches, outdated apps, and apps not opened in \(appSettings.unusedAppDays)+ days. Personal history, logins, and system files are never touched.")
+                    Text("Reviews memory pressure, safe caches, outdated apps, and apps unused for \(appSettings.unusedAppDays)+ days.")
                         .font(.system(size: 12.5))
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
@@ -455,8 +475,8 @@ struct QuickScanView: View {
 
                         HStack {
                             Text(quickScan.includeMemoryFlush
-                                ? "Will ask macOS to refresh purgeable file caches. Quit heavy apps in Memory to free active RAM."
-                                : "macOS drops cached files on demand. Check Memory above only if you want to refresh purgeable caches.")
+                                ? "Asks macOS to drop purgeable file caches — quit heavy apps in Memory to free active RAM."
+                                : "macOS drops cached files on demand; check Memory only to refresh purgeable caches.")
                                 .font(.system(size: 11.5))
                                 .foregroundStyle(.secondary)
                             Spacer()
@@ -515,7 +535,7 @@ struct QuickScanView: View {
                                     .background(Capsule().fill(Color.orange.opacity(0.16)))
                             }
                         }
-                        Text("Safe temporary caches & logs — browsing history, logins, and system files stay untouched")
+                        Text("Safe temporary caches and logs; personal data stays untouched.")
                             .font(.system(size: 11.5))
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
@@ -802,8 +822,8 @@ struct QuickScanView: View {
                         Text("Unused Applications")
                             .font(.system(size: 13.5, weight: .semibold))
                         Text(stale.isEmpty
-                            ? "All installed third-party apps have been opened recently"
-                            : "Not opened in \(appSettings.unusedAppDays)+ days — check any app you'd like to move to Trash")
+                            ? "All installed third-party apps have been opened recently."
+                            : "Not opened in \(appSettings.unusedAppDays)+ days — opt in below to move to Trash.")
                             .font(.system(size: 11.5))
                             .foregroundStyle(.secondary)
                     }

@@ -187,13 +187,11 @@ final class UpdateService {
 
         delegateProxy.onDidAbortWithError = { [weak self] error in
             guard let self else { return }
-            let nsError = error as NSError
-            // Sparkle uses SUNoUpdateError (code 1001) when already on the latest version.
-            if nsError.domain == SUSparkleErrorDomain && nsError.code == 1001 {
+            if Self.isNoUpdateError(error) {
                 self.availableUpdate = nil
                 self.status = .upToDate(latestVersion: self.currentVersion)
             } else {
-                self.status = .error(error.localizedDescription)
+                self.status = .error(Self.friendlyErrorMessage(for: error))
             }
             self.finishActiveCheck()
         }
@@ -252,14 +250,74 @@ final class UpdateService {
         }
 
         guard controller.updater.canCheckForUpdates else {
-            controller.checkForUpdates(nil)
             return
         }
 
+        // Use Sparkle's informational probe check so feed verification runs natively via Sparkle
+        // without popping up Sparkle's modal error alert ("Cancel Update") when offline or unreachable.
+        // Verified installs still hand off to Sparkle's standard driver via `installUpdate(_:)`.
         await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
             finishActiveCheck()
             activeCheckContinuation = continuation
-            controller.checkForUpdates(nil)
+            controller.updater.checkForUpdateInformation()
+        }
+    }
+
+    nonisolated static func isNoUpdateError(_ error: Error) -> Bool {
+        let nsError = error as NSError
+        return nsError.domain == SUSparkleErrorDomain && nsError.code == Int(SUError.noUpdateError.rawValue)
+    }
+
+    /// Maps raw Sparkle / NSURL errors (including wrapped underlying network errors) into
+    /// calm, human-friendly explanations without exposing scary low-level codes.
+    nonisolated static func friendlyErrorMessage(for error: Error) -> String {
+        let nsError = error as NSError
+
+        if let underlying = nsError.userInfo[NSUnderlyingErrorKey] as? NSError {
+            if let networkMsg = friendlyNetworkErrorMessage(for: underlying) {
+                return networkMsg
+            }
+        }
+        if let networkMsg = friendlyNetworkErrorMessage(for: nsError) {
+            return networkMsg
+        }
+
+        if nsError.domain == SUSparkleErrorDomain {
+            switch nsError.code {
+            case Int(SUError.signatureError.rawValue), Int(SUError.validationError.rawValue):
+                return "The update signature could not be verified, so Brimless stopped for your safety. You can check GitHub Releases directly."
+            case Int(SUError.runningFromDiskImageError.rawValue), Int(SUError.runningTranslocated.rawValue):
+                return "Move Brimless.app into your Applications folder first so macOS can install updates cleanly."
+            case Int(SUError.appcastError.rawValue), Int(SUError.appcastParseError.rawValue), Int(SUError.downloadError.rawValue):
+                return "Couldn't reach the signed Brimless update feed right now. Try again in a moment, or check GitHub Releases directly."
+            default:
+                break
+            }
+        }
+
+        return "Couldn't complete the update check right now. You can try again or check GitHub Releases directly."
+    }
+
+    private nonisolated static func friendlyNetworkErrorMessage(for nsError: NSError) -> String? {
+        guard nsError.domain == NSURLErrorDomain else { return nil }
+        switch nsError.code {
+        case NSURLErrorNotConnectedToInternet,
+             NSURLErrorNetworkConnectionLost,
+             NSURLErrorCannotFindHost,
+             NSURLErrorCannotConnectToHost,
+             NSURLErrorDNSLookupFailed,
+             NSURLErrorDataNotAllowed,
+             NSURLErrorInternationalRoamingOff:
+            return "You appear to be offline. Connect to the internet and try again, or check GitHub Releases later."
+        case NSURLErrorTimedOut:
+            return "The update check timed out while contacting GitHub. Please try again in a moment."
+        case NSURLErrorServerCertificateUntrusted,
+             NSURLErrorSecureConnectionFailed,
+             NSURLErrorServerCertificateHasBadDate,
+             NSURLErrorServerCertificateHasUnknownRoot:
+            return "A secure connection to GitHub couldn't be verified right now. Check your network or try again shortly."
+        default:
+            return nil
         }
     }
 

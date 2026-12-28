@@ -559,16 +559,20 @@ struct SettingsView: View {
                 .help("Brimless v\(updateService.currentVersion) is up to date")
                 .transition(.scale(scale: 0.85).combined(with: .opacity))
         } else if showErrorIcon {
-            Image(systemName: "exclamationmark.triangle.fill")
-                .font(.system(size: 12.5, weight: .semibold))
-                .foregroundStyle(.orange)
-                .frame(width: 30, height: 26)
-                .background(
-                    RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .fill(Color.orange.opacity(0.14))
-                )
-                .help("Couldn't reach GitHub — try again shortly")
-                .transition(.scale(scale: 0.85).combined(with: .opacity))
+            Button {
+                openWindow(id: "updates")
+                NSApp.activate(ignoringOtherApps: true)
+            } label: {
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .font(.system(size: 12.5, weight: .semibold))
+                    .foregroundStyle(.orange)
+                    .frame(width: 30, height: 26)
+            }
+            .buttonStyle(BrimTintedPillButtonStyle(tint: .orange, cornerRadius: 8))
+            .help("Couldn't reach the update feed — click for details or to retry")
+            .accessibilityLabel("Update check failed")
+            .accessibilityHint("Opens the Software Update sheet with details and retry options")
+            .transition(.scale(scale: 0.85).combined(with: .opacity))
         } else {
             Button {
                 runInlineUpdateCheck()

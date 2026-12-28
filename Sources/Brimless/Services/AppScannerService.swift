@@ -90,6 +90,7 @@ final class AppScannerService {
 
     private var sizeTask: Task<Void, Never>?
     private var associatedTask: Task<Void, Never>?
+    private var associatedFilesCache: [String: [AssociatedFileItem]] = [:]
 
     init() {
         refreshRunningApps()
@@ -191,6 +192,7 @@ final class AppScannerService {
     func scanInstalledAppsAndWait() async {
         sizeTask?.cancel()
         associatedTask?.cancel()
+        associatedFilesCache.removeAll()
         isScanning = true
         errorMessage = nil
 
@@ -211,7 +213,11 @@ final class AppScannerService {
         self.computeSizesInBackground(for: discovered)
     }
 
-    func selectApp(_ app: InstalledApp?) {
+    func selectApp(_ app: InstalledApp?, forceRescan: Bool = false) {
+        if let previousID = selectedAppID, !isScanningAssociated, !associatedFiles.isEmpty {
+            associatedFilesCache[previousID] = associatedFiles
+        }
+
         selectedAppID = app?.id
         associatedTask?.cancel()
         lastSummary = nil
@@ -220,6 +226,12 @@ final class AppScannerService {
 
         guard let app else {
             associatedFiles = []
+            isScanningAssociated = false
+            return
+        }
+
+        if !forceRescan, let cached = associatedFilesCache[app.id] {
+            associatedFiles = cached
             isScanningAssociated = false
             return
         }
@@ -233,9 +245,34 @@ final class AppScannerService {
             }.value
 
             guard !Task.isCancelled, self.selectedAppID == app.id else { return }
+            self.associatedFilesCache[app.id] = items
             self.associatedFiles = items
             self.isScanningAssociated = false
         }
+    }
+
+    func stepSelection(by delta: Int) {
+        let list = filteredApps
+        guard !list.isEmpty else { return }
+        guard let currentID = selectedAppID,
+              let idx = list.firstIndex(where: { $0.id == currentID }) else {
+            selectApp(delta >= 0 ? list.first : list.last)
+            return
+        }
+        let nextIndex = max(0, min(list.count - 1, idx + delta))
+        if nextIndex != idx {
+            selectApp(list[nextIndex])
+        }
+    }
+
+    /// Testing helper to populate cached associated files without scanning the host's live `~/Library`.
+    func seedAssociatedFilesCache(_ items: [AssociatedFileItem], for appID: String) {
+        associatedFilesCache[appID] = items
+    }
+
+    /// Testing helper to inspect whether an app has cached leftover selections.
+    func cachedAssociatedFiles(for appID: String) -> [AssociatedFileItem]? {
+        associatedFilesCache[appID]
     }
 
     func clearDropFeedback() {
@@ -355,11 +392,17 @@ final class AppScannerService {
     func toggleAssociatedFile(id: String) {
         guard let index = associatedFiles.firstIndex(where: { $0.id == id }) else { return }
         associatedFiles[index].isSelected.toggle()
+        if let selectedAppID {
+            associatedFilesCache[selectedAppID] = associatedFiles
+        }
     }
 
     func setAllAssociatedFilesSelected(_ selected: Bool) {
         for idx in associatedFiles.indices {
             associatedFiles[idx].isSelected = selected
+        }
+        if let selectedAppID {
+            associatedFilesCache[selectedAppID] = associatedFiles
         }
     }
 
@@ -395,11 +438,13 @@ final class AppScannerService {
         if trashResult.cancelled {
             isUninstalling = false
             if trashResult.trashedCount > 0 {
-                selectApp(apps.first { $0.id == app.id })
+                associatedFilesCache.removeValue(forKey: app.id)
+                selectApp(apps.first { $0.id == app.id }, forceRescan: true)
             }
             return nil
         }
 
+        associatedFilesCache.removeValue(forKey: app.id)
         let fm = FileManager.default
         let mainRemoved = !fm.fileExists(atPath: app.url.path)
         if mainRemoved {
@@ -408,7 +453,7 @@ final class AppScannerService {
             associatedFiles = []
         } else {
             // Re-scan remaining items if user unchecked the main .app bundle
-            selectApp(app)
+            selectApp(app, forceRescan: true)
         }
 
         let summary = UninstallSummary(
@@ -467,6 +512,7 @@ final class AppScannerService {
             return nil
         }
 
+        associatedFilesCache.removeValue(forKey: targetApp.id)
         let fm = FileManager.default
         if !fm.fileExists(atPath: targetApp.url.path) {
             apps.removeAll { $0.id == targetApp.id }

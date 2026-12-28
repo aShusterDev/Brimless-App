@@ -144,6 +144,8 @@ private struct AssociatedFileRowView: View {
             RoundedRectangle(cornerRadius: 9, style: .continuous)
                 .fill(isHovered ? BrimTheme.mint.opacity(0.05) : Color.clear)
         )
+        .contentShape(Rectangle())
+        .onTapGesture(perform: onToggle)
         .onHover { hovering in
             isHovered = hovering
         }
@@ -158,7 +160,7 @@ struct ApplicationsView: View {
     var body: some View {
         BrimAmbientCanvas(includeBackdrop: false) {
             GeometryReader { geo in
-                let isCompact = geo.size.width < 600
+                let isCompact = geo.size.width < 460
 
                 if isCompact {
                     ZStack {
@@ -174,7 +176,7 @@ struct ApplicationsView: View {
                 } else {
                     HStack(spacing: 0) {
                         appListPane
-                            .frame(width: min(312, max(240, geo.size.width * 0.40)))
+                            .frame(width: min(296, max(206, geo.size.width * 0.37)))
 
                         Rectangle()
                             .fill(Color.white.opacity(0.08))
@@ -185,6 +187,16 @@ struct ApplicationsView: View {
                     }
                 }
             }
+        }
+        .focusable()
+        .focusEffectDisabled()
+        .onKeyPress(.upArrow) {
+            scanner.stepSelection(by: -1)
+            return .handled
+        }
+        .onKeyPress(.downArrow) {
+            scanner.stepSelection(by: 1)
+            return .handled
         }
         .onAppear {
             if scanner.apps.isEmpty && !scanner.isScanning {
@@ -375,7 +387,6 @@ struct ApplicationsView: View {
                 HairlineDivider()
                 uninstallActionBar(for: app)
             }
-            .transition(.opacity.combined(with: .offset(y: 4)))
         } else {
             emptyInspectorState
         }

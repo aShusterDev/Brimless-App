@@ -641,6 +641,61 @@
     .safety-item p { font-size: 13px; color: var(--text-secondary); }
     .safety-item code { font-family: var(--mono); font-size: 11.5px; color: var(--ice); background: rgba(61,219,184,0.10); padding: 1px 5px; border-radius: 5px; }
 
+    /* Comparison Table */
+    .compare-wrap {
+      border-radius: 22px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      overflow-x: auto;
+      box-shadow: 0 20px 58px rgba(0, 0, 0, 0.34);
+    }
+    table.compare-table {
+      width: 100%;
+      min-width: 720px;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 13px;
+    }
+    .compare-table th, .compare-table td {
+      padding: 15px 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+      vertical-align: top;
+      line-height: 1.48;
+    }
+    .compare-table tbody tr:last-child td,
+    .compare-table tbody tr:last-child th { border-bottom: none; }
+    .compare-table thead th {
+      font-size: 13.5px;
+      font-weight: 650;
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.025);
+      white-space: nowrap;
+    }
+    .compare-table tbody th {
+      font-weight: 600;
+      color: var(--text);
+      white-space: nowrap;
+      width: 17%;
+    }
+    .compare-table td { color: var(--text-secondary); width: 16.6%; }
+    .compare-table th.col-brimless,
+    .compare-table td.col-brimless {
+      background: rgba(61, 219, 184, 0.065);
+      border-left: 1px solid rgba(61, 219, 184, 0.22);
+      border-right: 1px solid rgba(61, 219, 184, 0.22);
+      color: var(--text);
+    }
+    .compare-table thead th.col-brimless {
+      color: var(--ice);
+      background: rgba(61, 219, 184, 0.13);
+    }
+    .compare-note {
+      margin-top: 14px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--text-tertiary);
+    }
+
     /* Install Section */
     .install-grid { display: grid; grid-template-columns: 1.12fr 0.88fr; gap: 26px; align-items: center; }
     .install-img-card {
@@ -758,6 +813,7 @@
       <div class="nav-links">
         <a href="#features">Features</a>
         <a href="#safety">Safety</a>
+        <a href="#compare">Compare</a>
         <a href="#install">Install</a>
         <a href="#faq">FAQ</a>
         <a class="nav-gh" href="https://github.com/aShusterDev/Brimless-App" target="_blank" rel="noopener">
@@ -1272,6 +1328,89 @@
           </div>
         </div>
       </div>
+    </section>
+
+    <!-- Comparison Section -->
+    <section id="compare" class="reveal">
+      <div class="sec-head">
+        <span class="sec-kicker">How Brimless Compares</span>
+        <h2>Side by side on the details that matter.</h2>
+        <p>Verified feature and permission differences across popular Mac cleaners.</p>
+      </div>
+
+      <div class="compare-wrap">
+        <table class="compare-table">
+          <thead>
+            <tr>
+              <th>Feature</th>
+              <th class="col-brimless">Brimless (v2.0)</th>
+              <th>Pearcleaner</th>
+              <th>PureMac</th>
+              <th>Mole</th>
+              <th>CleanMyMac</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th>Price</th>
+              <td class="col-brimless"><strong>Free</strong> (optional Ko-fi tips)</td>
+              <td>Free</td>
+              <td>Free</td>
+              <td>Free CLI (paid desktop app)</td>
+              <td>~US$40/yr or ~US$120 one-time</td>
+            </tr>
+            <tr>
+              <th>License</th>
+              <td class="col-brimless"><strong>BSD 3-Clause</strong> (open source)</td>
+              <td>Apache 2.0 + Commons Clause (source-available)</td>
+              <td>MIT (open source)</td>
+              <td>GPL-3.0 (CLI)</td>
+              <td>Proprietary (closed source)</td>
+            </tr>
+            <tr>
+              <th>Full Disk Access</th>
+              <td class="col-brimless"><strong>Never required</strong> (opt-in per-folder only in Big Files)</td>
+              <td>Required</td>
+              <td>Required</td>
+              <td>Required for deep scans</td>
+              <td>Required (direct edition)</td>
+            </tr>
+            <tr>
+              <th>Apple Notarized</th>
+              <td class="col-brimless"><strong>Yes</strong> (starting v2.0.0)</td>
+              <td>No (Gatekeeper bypass)</td>
+              <td>Yes</td>
+              <td>CLI via Homebrew</td>
+              <td>Yes</td>
+            </tr>
+            <tr>
+              <th>Deletion Safety</th>
+              <td class="col-brimless"><strong>Trash-first + Put Back</strong> (only explicit Empty Trash is permanent)</td>
+              <td>Trash-first options</td>
+              <td>Trash-first + confirmed deep cache cleans</td>
+              <td>Trash default; supports permanent delete (<code>--permanent</code>)</td>
+              <td>Trash or permanent depending on module</td>
+            </tr>
+            <tr>
+              <th>Interface</th>
+              <td class="col-brimless">Native SwiftUI + Menu Bar</td>
+              <td>Native GUI</td>
+              <td>Native GUI + CLI</td>
+              <td>Terminal CLI (paid GUI)</td>
+              <td>Native GUI + Menu Bar</td>
+            </tr>
+            <tr>
+              <th>Telemetry / Accounts</th>
+              <td class="col-brimless"><strong>None</strong></td>
+              <td>None</td>
+              <td>None</td>
+              <td>None (CLI)</td>
+              <td>Account / license activation</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="compare-note">Pricing and capabilities reflect public documentation as of December 2026.</p>
     </section>
 
     <!-- Install Section -->

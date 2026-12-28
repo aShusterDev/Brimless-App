@@ -542,38 +542,36 @@ struct ContentView: View {
 
     private var sidebar: some View {
         VStack(alignment: isCollapsed ? .center : .leading, spacing: 0) {
-            // Top Brand Header + Collapse Toggle (spaced cleanly below traffic lights)
+            // Top Brand Header + Collapse Toggle (spaced cleanly below traffic lights; version lives in Settings)
             if isCollapsed {
-                VStack(spacing: 10) {
+                VStack(spacing: 12) {
                     BrimlessLogoView(size: 30, showHolidayHat: true)
                         .shadow(color: BrimTheme.mint.opacity(0.28), radius: 8, y: 2)
 
                     sidebarToggleButton
                 }
-                .padding(.top, 36)
-                .padding(.bottom, 18)
+                .id("sidebar-header-collapsed")
+                .transition(.opacity)
+                .padding(.top, 38)
+                .padding(.bottom, 16)
             } else {
                 HStack(spacing: 10) {
                     BrimlessLogoView(size: 30, showHolidayHat: true)
                         .shadow(color: BrimTheme.mint.opacity(0.28), radius: 8, y: 2)
 
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text("Brimless")
-                            .font(.system(size: 15.5, weight: .semibold))
-                            .tracking(-0.3)
-                        Text("v\(updateService.currentVersion)")
-                            .font(.system(size: 10, weight: .medium))
-                            .foregroundStyle(BrimTheme.accentText.opacity(0.9))
-                            .monospacedDigit()
-                    }
+                    Text("Brimless")
+                        .font(.system(size: 16, weight: .semibold))
+                        .tracking(-0.3)
 
                     Spacer(minLength: 4)
 
                     sidebarToggleButton
                 }
+                .id("sidebar-header-expanded")
+                .transition(.opacity)
                 .padding(.horizontal, 15)
-                .padding(.top, 36)
-                .padding(.bottom, 20)
+                .padding(.top, 38)
+                .padding(.bottom, 18)
             }
 
             // Navigation items
@@ -891,8 +889,10 @@ struct ContentView: View {
                             .frame(width: 54, height: 40)
 
                         collapsedBadge(for: item, isSelected: isSelected)
-                            .offset(x: -2, y: 2)
+                            .padding(.top, 6)
+                            .padding(.trailing, 9)
                     }
+                    .clipped()
                 } else {
                     HStack(spacing: 10) {
                         Image(systemName: item.icon)
@@ -953,91 +953,62 @@ struct ContentView: View {
         case .quickScan:
             if quickScanService.hasScanned {
                 let attention = memoryService.snapshot.pressure != .normal
-                    || junkCleaner.totalSelectedBytes >= QuickScanService.elevatedCacheBytes
+                    || junkCleaner.quickScanSelectedBytes >= QuickScanService.elevatedCacheBytes
                     || !softwareUpdater.updates.isEmpty
-                Circle()
-                    .fill(memoryService.snapshot.pressure == .critical ? Color.red : (attention ? BrimTheme.amber : BrimTheme.mint))
-                    .frame(width: 7, height: 7)
-                    .padding(.top, 3)
-                    .padding(.trailing, 4)
+                collapsedStatusDot(
+                    color: memoryService.snapshot.pressure == .critical
+                        ? Color.red
+                        : (attention ? BrimTheme.amber : BrimTheme.mint)
+                )
             }
         case .memory:
-            miniCornerPill(
-                text: "\(memoryService.snapshot.usagePercent)%",
-                foreground: isSelected ? BrimTheme.ice : BrimTheme.accentText,
-                background: BrimTheme.mint.opacity(isSelected ? 0.30 : 0.20)
-            )
+            let color: Color = {
+                switch memoryService.snapshot.pressure {
+                case .normal: return BrimTheme.mint
+                case .warning: return BrimTheme.amber
+                case .critical: return Color.red
+                }
+            }()
+            collapsedStatusDot(color: color)
         case .applications:
-            if !appScanner.apps.isEmpty {
-                miniCornerPill(
-                    text: "\(appScanner.apps.count)",
-                    foreground: isSelected ? BrimTheme.ice : .secondary,
-                    background: Color.primary.opacity(0.14)
-                )
+            if appScanner.dropFeedbackMessage != nil {
+                collapsedStatusDot(color: BrimTheme.amber)
             }
         case .softwareUpdater:
             if !softwareUpdater.updates.isEmpty {
-                Circle()
-                    .fill(BrimTheme.amber)
-                    .frame(width: 7.5, height: 7.5)
-                    .shadow(color: BrimTheme.amber.opacity(0.55), radius: 3)
-                    .padding(.top, 3)
-                    .padding(.trailing, 4)
+                collapsedStatusDot(color: BrimTheme.amber, glow: true)
             } else if softwareUpdater.lastChecked != nil {
-                Image(systemName: "checkmark.circle.fill")
-                    .font(.system(size: 9.5, weight: .bold))
-                    .foregroundStyle(BrimTheme.mint)
-                    .padding(.top, 2)
-                    .padding(.trailing, 3)
+                collapsedStatusDot(color: BrimTheme.mint)
             }
         case .junk:
             if junkCleaner.totalSelectedBytes > 0 {
-                miniCornerPill(
-                    text: ByteFormat.compactShort(junkCleaner.totalSelectedBytes),
-                    foreground: isSelected ? BrimTheme.ice : BrimTheme.accentText,
-                    background: BrimTheme.mint.opacity(isSelected ? 0.30 : 0.18)
-                )
+                let elevated = junkCleaner.totalSelectedBytes >= QuickScanService.elevatedCacheBytes
+                collapsedStatusDot(color: elevated ? BrimTheme.amber : BrimTheme.mint)
             }
         case .bigFiles:
             if bigFilesService.totalFoundBytes > 0 {
-                miniCornerPill(
-                    text: ByteFormat.compactShort(bigFilesService.totalFoundBytes),
-                    foreground: isSelected ? BrimTheme.ice : BrimTheme.accentText,
-                    background: BrimTheme.mint.opacity(isSelected ? 0.30 : 0.18)
-                )
+                collapsedStatusDot(color: BrimTheme.mint)
             }
         case .startup:
-            if startupService.enabledCount > 0 || startupService.orphanedCount > 0 {
-                let count = startupService.enabledCount > 0 ? startupService.enabledCount : startupService.orphanedCount
-                miniCornerPill(
-                    text: "\(count)",
-                    foreground: startupService.orphanedCount > 0 ? BrimTheme.amberText : (isSelected ? BrimTheme.ice : .secondary),
-                    background: startupService.orphanedCount > 0 ? BrimTheme.amber.opacity(0.24) : Color.primary.opacity(0.14)
-                )
+            if startupService.orphanedCount > 0 {
+                collapsedStatusDot(color: BrimTheme.amber)
+            } else if startupService.enabledCount > 0 {
+                collapsedStatusDot(color: BrimTheme.mint.opacity(0.75))
             }
         case .history:
             if !historyService.entries.isEmpty {
-                miniCornerPill(
-                    text: "\(historyService.entries.count)",
-                    foreground: isSelected ? BrimTheme.ice : .secondary,
-                    background: Color.primary.opacity(0.14)
-                )
+                collapsedStatusDot(color: BrimTheme.mint.opacity(0.75))
             }
         case .settings:
             EmptyView()
         }
     }
 
-    private func miniCornerPill(text: String, foreground: Color, background: Color) -> some View {
-        Text(text)
-            .font(.system(size: 8.5, weight: .bold, design: .rounded))
-            .foregroundStyle(foreground)
-            .monospacedDigit()
-            .contentTransition(.numericText())
-            .padding(.horizontal, 4.5)
-            .padding(.vertical, 1.5)
-            .background(Capsule().fill(background))
-            .fixedSize()
+    private func collapsedStatusDot(color: Color, glow: Bool = false) -> some View {
+        Circle()
+            .fill(color)
+            .frame(width: 6, height: 6)
+            .shadow(color: glow ? color.opacity(0.55) : .clear, radius: glow ? 3 : 0)
     }
 
     @ViewBuilder

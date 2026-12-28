@@ -237,8 +237,15 @@ final class CleanupHistoryService {
             persist()
             statusBanner = "Restored \(entry.itemName) back to \(entries[index].displayOriginalPath(homePath: homePath))."
             return .restored(toPath: originalURL.path)
-        } catch {
-            let msg = "Couldn't restore \(entry.itemName): \(error.localizedDescription)"
+        } catch let error as NSError {
+            let isPermError = (error.domain == NSCocoaErrorDomain && error.code == NSFileWriteNoPermissionError)
+                || (error.domain == NSPOSIXErrorDomain && (error.code == Int(EACCES) || error.code == Int(EPERM)))
+            let msg: String
+            if isPermError && originalURL.path.hasPrefix("/Applications/") {
+                msg = "macOS requires Finder permission to restore \(entry.itemName) to /Applications. Click the folder icon to reveal it in Trash and drag it back."
+            } else {
+                msg = "Couldn't restore \(entry.itemName): \(error.localizedDescription)"
+            }
             errorBanner = msg
             return .failed(reason: msg)
         }

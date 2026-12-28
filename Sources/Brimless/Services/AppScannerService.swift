@@ -587,7 +587,7 @@ final class AppScannerService {
                         cancelled: true
                     )
                 }
-                if let destURL = recycled[mainEntry.item.url] {
+                if let destURL = Self.matchRecycledURL(for: mainEntry.item.url, in: recycled) {
                     trashedCount += 1
                     reclaimedBytes += mainEntry.bytes
                     recordedMoves.append(
@@ -595,11 +595,12 @@ final class AppScannerService {
                             source: .applications,
                             itemName: mainEntry.item.name,
                             originalPath: mainEntry.item.url.path,
-                            trashedPath: destURL.path,
+                            trashedPath: destURL.standardizedFileURL.path,
                             sizeBytes: mainEntry.bytes
                         )
                     )
                 } else if !fm.fileExists(atPath: mainEntry.item.url.path) {
+                    let fallbackTrashPath = Self.locateInUserTrash(named: mainEntry.item.url.lastPathComponent)
                     trashedCount += 1
                     reclaimedBytes += mainEntry.bytes
                     recordedMoves.append(
@@ -607,7 +608,7 @@ final class AppScannerService {
                             source: .applications,
                             itemName: mainEntry.item.name,
                             originalPath: mainEntry.item.url.path,
-                            trashedPath: nil,
+                            trashedPath: fallbackTrashPath,
                             sizeBytes: mainEntry.bytes
                         )
                     )
@@ -624,6 +625,8 @@ final class AppScannerService {
                         )
                     }
                     if !fm.fileExists(atPath: mainEntry.item.url.path) {
+                        let resolvedTrashPath = finderRes.trashedURL?.standardizedFileURL.path
+                            ?? Self.locateInUserTrash(named: mainEntry.item.url.lastPathComponent)
                         trashedCount += 1
                         reclaimedBytes += mainEntry.bytes
                         recordedMoves.append(
@@ -631,7 +634,7 @@ final class AppScannerService {
                                 source: .applications,
                                 itemName: mainEntry.item.name,
                                 originalPath: mainEntry.item.url.path,
-                                trashedPath: nil,
+                                trashedPath: resolvedTrashPath,
                                 sizeBytes: mainEntry.bytes
                             )
                         )
@@ -652,7 +655,7 @@ final class AppScannerService {
             }
             let (recycled, cancelled) = await recycleViaFinder([entry.item.url])
             if cancelled { break }
-            if let destURL = recycled[entry.item.url] {
+            if let destURL = Self.matchRecycledURL(for: entry.item.url, in: recycled) {
                 trashedCount += 1
                 reclaimedBytes += entry.bytes
                 recordedMoves.append(
@@ -660,11 +663,12 @@ final class AppScannerService {
                         source: .applications,
                         itemName: entry.item.name,
                         originalPath: entry.item.url.path,
-                        trashedPath: destURL.path,
+                        trashedPath: destURL.standardizedFileURL.path,
                         sizeBytes: entry.bytes
                     )
                 )
             } else if !fm.fileExists(atPath: entry.item.url.path) {
+                let fallbackTrashPath = Self.locateInUserTrash(named: entry.item.url.lastPathComponent)
                 trashedCount += 1
                 reclaimedBytes += entry.bytes
                 recordedMoves.append(
@@ -672,7 +676,7 @@ final class AppScannerService {
                         source: .applications,
                         itemName: entry.item.name,
                         originalPath: entry.item.url.path,
-                        trashedPath: nil,
+                        trashedPath: fallbackTrashPath,
                         sizeBytes: entry.bytes
                     )
                 )
@@ -688,43 +692,134 @@ final class AppScannerService {
         )
     }
 
-    private func deleteViaFinderApp(_ urls: [URL]) async -> (succeeded: Bool, cancelled: Bool) {
+    /// Matches the destination URL returned by `NSWorkspace.shared.recycle` even when macOS
+    /// normalizes `.app` bundle directory keys with a trailing slash or resolved symlink path.
+    nonisolated static func matchRecycledURL(for originalURL: URL, in recycledMap: [URL: URL]) -> URL? {
+        if let direct = recycledMap[originalURL] {
+            return direct.standardizedFileURL
+        }
+        let targetStd = originalURL.standardizedFileURL.path
+        let targetResolved = originalURL.standardizedFileURL.resolvingSymlinksInPath().path
+        for (key, dest) in recycledMap {
+            let keyStd = key.standardizedFileURL.path
+            if keyStd == targetStd || key.standardizedFileURL.resolvingSymlinksInPath().path == targetResolved {
+                return dest.standardizedFileURL
+            }
+        }
+        if recycledMap.count == 1, let onlyDest = recycledMap.values.first {
+            return onlyDest.standardizedFileURL
+        }
+        return nil
+    }
+
+    /// Best-effort lookup in `~/.Trash` when Finder moved a bundle without returning a map entry.
+    /// Prefers an exact filename match and falls back to the newest matching-base item in `~/.Trash`.
+    nonisolated static func locateInUserTrash(
+        named fileName: String,
+        trashDirectory: URL = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".Trash", isDirectory: true)
+    ) -> String? {
+        let fm = FileManager.default
+        let exact = trashDirectory.appendingPathComponent(fileName)
+        if fm.fileExists(atPath: exact.path) {
+            return exact.standardizedFileURL.path
+        }
+
+        // Finder appends a timestamp before the extension on name collisions (e.g. "Paper 10.12.34 PM.app")
+        guard let entries = try? fm.contentsOfDirectory(
+            at: trashDirectory,
+            includingPropertiesForKeys: [.contentModificationDateKey],
+            options: []
+        ) else { return nil }
+
+        let base = (fileName as NSString).deletingPathExtension
+        let ext = (fileName as NSString).pathExtension
+        let candidates = entries.filter { url in
+            let name = url.lastPathComponent
+            if name == fileName { return true }
+            guard !base.isEmpty else { return false }
+            if ext.isEmpty {
+                return name.hasPrefix(base + " ")
+            }
+            return name.hasPrefix(base + " ") && url.pathExtension.lowercased() == ext.lowercased()
+        }
+
+        let newest = candidates.max { lhs, rhs in
+            let d0 = (try? lhs.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
+            let d1 = (try? rhs.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
+            return d0 < d1
+        }
+        return newest?.standardizedFileURL.path
+    }
+
+    private func deleteViaFinderApp(_ urls: [URL]) async -> (succeeded: Bool, cancelled: Bool, trashedURL: URL?) {
         let safe = urls.filter { SystemSafetyGuard.isSafeToTrash($0) }
-        guard !safe.isEmpty else { return (true, false) }
+        guard !safe.isEmpty else { return (true, false, nil) }
 
         return await withCheckedContinuation { continuation in
             DispatchQueue.global(qos: .userInitiated).async {
-                let deleteLines = safe.map { url in
-                    "delete (POSIX file \(ShellEscape.appleScriptQuoted(url.path)) as alias)"
-                }.joined(separator: "\n")
+                let fm = FileManager.default
+                let trashDir = fm.homeDirectoryForCurrentUser.appendingPathComponent(".Trash", isDirectory: true)
+                let beforeNames = Set((try? fm.contentsOfDirectory(atPath: trashDir.path)) ?? [])
 
-                let script = """
-                tell application "Finder"
-                \(deleteLines)
-                end tell
-                """
+                let script: String
+                if safe.count == 1, let single = safe.first {
+                    script = """
+                    tell application "Finder"
+                        set movedItem to delete (POSIX file \(ShellEscape.appleScriptQuoted(single.path)) as alias)
+                        try
+                            return POSIX path of (movedItem as alias)
+                        on error
+                            return ""
+                        end try
+                    end tell
+                    """
+                } else {
+                    let deleteLines = safe.map { url in
+                        "delete (POSIX file \(ShellEscape.appleScriptQuoted(url.path)) as alias)"
+                    }.joined(separator: "\n")
+                    script = """
+                    tell application "Finder"
+                    \(deleteLines)
+                    end tell
+                    """
+                }
 
                 let proc = Process()
                 proc.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
                 proc.arguments = ["-e", script]
+                let outPipe = Pipe()
                 let errPipe = Pipe()
+                proc.standardOutput = outPipe
                 proc.standardError = errPipe
-                proc.standardOutput = FileHandle.nullDevice
 
                 do {
                     try proc.run()
                     proc.waitUntilExit()
+                    let outData = outPipe.fileHandleForReading.readDataToEndOfFile()
                     let errData = errPipe.fileHandleForReading.readDataToEndOfFile()
+                    let outStr = (String(data: outData, encoding: .utf8) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
                     let errStr = String(data: errData, encoding: .utf8) ?? ""
                     if proc.terminationStatus == 0 {
-                        continuation.resume(returning: (true, false))
+                        var captured: URL?
+                        if !outStr.isEmpty && fm.fileExists(atPath: outStr) {
+                            captured = URL(fileURLWithPath: outStr).standardizedFileURL
+                        } else if let single = safe.first {
+                            let afterNames = Set((try? fm.contentsOfDirectory(atPath: trashDir.path)) ?? [])
+                            let newlyAdded = afterNames.subtracting(beforeNames)
+                            if newlyAdded.count == 1, let onlyName = newlyAdded.first {
+                                captured = trashDir.appendingPathComponent(onlyName).standardizedFileURL
+                            } else if let located = Self.locateInUserTrash(named: single.lastPathComponent, trashDirectory: trashDir) {
+                                captured = URL(fileURLWithPath: located).standardizedFileURL
+                            }
+                        }
+                        continuation.resume(returning: (true, false, captured))
                     } else if errStr.contains("-128") || errStr.localizedCaseInsensitiveContains("User canceled") {
-                        continuation.resume(returning: (false, true))
+                        continuation.resume(returning: (false, true, nil))
                     } else {
-                        continuation.resume(returning: (false, false))
+                        continuation.resume(returning: (false, false, nil))
                     }
                 } catch {
-                    continuation.resume(returning: (false, false))
+                    continuation.resume(returning: (false, false, nil))
                 }
             }
         }

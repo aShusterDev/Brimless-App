@@ -175,4 +175,74 @@ struct CleanupHistoryTests {
         #expect(service.entries.isEmpty)
         #expect(!fm.fileExists(atPath: box.storageURL.path))
     }
+
+    @Test("putBack restores uninstalled third-party .app bundles and matches trailing-slash recycle URLs")
+    @MainActor
+    func putBackRestoresAppBundleAndMatchesRecycleURLs() throws {
+        let box = try makeSandbox()
+        defer { try? FileManager.default.removeItem(at: box.home) }
+        let fm = FileManager.default
+
+        // Build a realistic third-party .app bundle inside fake ~/.Trash (simulating an uninstalled Paper.app)
+        let trashedApp = box.trash.appendingPathComponent("Paper.app", isDirectory: true)
+        let contentsDir = trashedApp.appendingPathComponent("Contents", isDirectory: true)
+        try fm.createDirectory(at: contentsDir, withIntermediateDirectories: true)
+        let plist: [String: Any] = [
+            "CFBundleIdentifier": "com.example.paper",
+            "CFBundleName": "Paper"
+        ]
+        let plistData = try PropertyListSerialization.data(fromPropertyList: plist, format: .xml, options: 0)
+        try plistData.write(to: contentsDir.appendingPathComponent("Info.plist"))
+
+        let originalApp = box.home.appendingPathComponent("Applications/Paper.app", isDirectory: true)
+        try fm.createDirectory(at: originalApp.deletingLastPathComponent(), withIntermediateDirectories: true)
+
+        // Verify NSWorkspace.recycle trailing-slash key mismatch is handled cleanly
+        let nonSlashKey = URL(fileURLWithPath: "/Applications/Paper.app", isDirectory: false)
+        let trailingSlashKey = URL(fileURLWithPath: "/Applications/Paper.app/", isDirectory: true)
+        let recycledMap: [URL: URL] = [trailingSlashKey: trashedApp]
+        let matched = AppScannerService.matchRecycledURL(for: nonSlashKey, in: recycledMap)
+        #expect(matched?.path == trashedApp.standardizedFileURL.path)
+
+        // Verify locateInUserTrash finds exact & collision-timestamped .app bundles in Trash
+        #expect(AppScannerService.locateInUserTrash(named: "Paper.app", trashDirectory: box.trash) == trashedApp.standardizedFileURL.path)
+
+        // Record & restore Paper.app via CleanupHistoryService.putBack
+        let service = CleanupHistoryService(storageURL: box.storageURL, homePath: box.home.path)
+        service.record(
+            source: .applications,
+            itemName: "Paper.app",
+            originalURL: originalApp,
+            trashedURL: trashedApp,
+            sizeBytes: 12_000_000
+        )
+
+        guard let entry = service.entries.first else {
+            Issue.record("Expected Paper.app history entry")
+            return
+        }
+        #expect(service.canPutBack(entry))
+
+        let outcome = service.putBack(entry)
+        #expect(outcome == .restored(toPath: originalApp.standardizedFileURL.path))
+        #expect(fm.fileExists(atPath: originalApp.appendingPathComponent("Contents/Info.plist").path))
+        #expect(!fm.fileExists(atPath: trashedApp.path))
+
+        // Verify Apple system .app restore target is still blocked by SystemSafetyGuard
+        let fakeAppleTrash = box.trash.appendingPathComponent("Safari.app", isDirectory: true)
+        try fm.createDirectory(at: fakeAppleTrash, withIntermediateDirectories: true)
+        let appleEntry = CleanupHistoryEntry(
+            source: .applications,
+            itemName: "Safari.app",
+            originalPath: "/System/Applications/Safari.app",
+            trashedPath: fakeAppleTrash.path,
+            sizeBytes: 100
+        )
+        service.record(entries: [appleEntry])
+        if case .blockedByGuard = service.putBack(appleEntry) {
+            // expected
+        } else {
+            Issue.record("Apple /System app restore must be blocked by SystemSafetyGuard")
+        }
+    }
 }

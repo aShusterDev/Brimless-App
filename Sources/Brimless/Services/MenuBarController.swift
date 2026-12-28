@@ -104,13 +104,13 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
 
     func popoverWillShow(_ notification: Notification) {
         statusItem.button?.highlight(true)
-        memoryService.setPopoverVisible(true)
-        systemHealth.refresh()
+        memoryService.setPopoverVisible(true, showTopApps: settings.showTopApps)
+        systemHealth.refresh(includeChipTemperature: false)
     }
 
     func popoverDidClose(_ notification: Notification) {
         statusItem.button?.highlight(false)
-        memoryService.setPopoverVisible(false)
+        memoryService.setPopoverVisible(false, showTopApps: false)
     }
 
     private func markSizeDirtyAndUpdateIfNeeded() {
@@ -174,6 +174,11 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
         let alertNSColor: NSColor? = shouldTint
             ? (snap.pressure == .critical ? .systemRed : .systemOrange)
             : nil
+
+        let needsLiveStats = settings.displayStyle != .iconOnly
+            || settings.pressureColorAlert
+            || settings.highRamAlertEnabled
+        memoryService.setNeedsLiveMenuBarStats(needsLiveStats)
 
         switch settings.displayStyle {
         case .percent:

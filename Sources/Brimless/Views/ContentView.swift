@@ -426,10 +426,14 @@ struct ContentView: View {
                 if narrow {
                     userCollapsedSidebar = true
                 }
+                memoryService.setMemoryTabVisible(selection == .memory)
                 if let pendingURL = AppDelegate.pendingDroppedAppURL {
                     AppDelegate.pendingDroppedAppURL = nil
                     inspectDroppedAppURL(pendingURL)
                 }
+            }
+            .onChange(of: selection) { _, newSelection in
+                memoryService.setMemoryTabVisible(newSelection == .memory)
             }
         }
         .frame(minWidth: 500, minHeight: 440)

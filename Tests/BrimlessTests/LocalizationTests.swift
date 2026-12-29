@@ -4,7 +4,7 @@ import Testing
 
 @Suite("Localization & RTL Readiness")
 struct LocalizationTests {
-    static let expectedLocales = ["en", "ru", "he"]
+    static let expectedLocales = ["en", "ru", "he", "es", "fr", "de", "pt-BR", "ja"]
 
     @Test("Every bundled locale parses cleanly, covers 100% of required keys, and obeys single-sentence rules")
     func allBundledLocalesCompleteAndValid() throws {

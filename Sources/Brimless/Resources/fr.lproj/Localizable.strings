@@ -1,0 +1,179 @@
+/*
+  Localizable.strings (French — Français)
+  Status: Machine-translated — awaiting native speaker review
+  Brimless — Open-source native macOS utility
+*/
+
+/* Sidebar Navigation */
+"nav.quick_scan" = "Analyse rapide";
+"nav.memory" = "Mémoire";
+"nav.applications" = "Applications";
+"nav.software_updater" = "Mises à jour";
+"nav.system_junk" = "Caches système";
+"nav.big_files" = "Gros fichiers";
+"nav.startup_items" = "Démarrage";
+"nav.history" = "Historique";
+"nav.settings" = "Réglages";
+"sidebar.buy_coffee" = "Offrir un café";
+"sidebar.collapse" = "Réduire la barre latérale";
+"sidebar.expand" = "Développer la barre latérale";
+
+/* Common Actions */
+"action.rescan" = "Réanalyser";
+"action.scan_again" = "Analyser à nouveau";
+"action.cancel" = "Annuler";
+"action.close" = "Fermer";
+"action.done" = "Terminer";
+"action.clear" = "Effacer";
+"action.hide" = "Masquer";
+"action.later" = "Plus tard";
+"action.try_again" = "Réessayer";
+"action.select_all" = "Tout sélectionner";
+"action.deselect_all" = "Tout désélectionner";
+"action.move_to_trash" = "Placer dans la Corbeille";
+"action.uninstall" = "Désinstaller";
+"action.put_back" = "Restaurer";
+"action.reveal_in_finder" = "Afficher dans le Finder";
+"action.check_for_updates" = "Rechercher des mises à jour";
+"action.refresh_caches" = "Actualiser les caches";
+"action.refreshing" = "Actualisation…";
+"action.clean_selected" = "Nettoyer la sélection";
+"action.open_brimless" = "Ouvrir Brimless";
+
+/* Quick Scan */
+"quick_scan.title" = "Analyse rapide";
+"quick_scan.subtitle" = "Vérifiez la mémoire, les caches sûrs, les mises à jour et les apps peu utilisées en une passe.";
+"quick_scan.ready_title" = "Prêt à vérifier votre Mac";
+"quick_scan.start" = "Analyse rapide";
+"quick_scan.confirm_title" = "Lancer le nettoyage rapide ?";
+
+/* Memory */
+"memory.title" = "Mémoire";
+"memory.subtitle" = "Surveillez la pression mémoire en direct et quittez les apps gourmandes pour libérer de la RAM.";
+"memory.app_memory" = "Mémoire des apps";
+"memory.wired" = "Résidente";
+"memory.compressed" = "Compressée";
+"memory.cached_files" = "Fichiers en cache";
+"memory.active_apps" = "Applications actives";
+"memory.memory_footprint" = "Empreinte mémoire";
+"memory.footer_note" = "macOS libère les fichiers en cache à la demande ; quitter les apps lourdes libère la RAM active.";
+"memory.help_title" = "Comment macOS gère la RAM";
+
+/* Applications */
+"apps.title" = "Applications";
+"apps.search_placeholder" = "Rechercher…";
+"apps.scanning" = "Analyse des applications…";
+"apps.running" = "Active";
+"apps.drop_title" = "Déposez une app pour l'inspecter et la désinstaller";
+"apps.drop_subtitle" = "Brimless affichera ses fichiers associés avant de rien déplacer vers la Corbeille.";
+"apps.empty_title" = "Sélectionnez ou déposez une application";
+"apps.empty_subtitle" = "Sélectionnez ou glissez une app tierce pour examiner ses fichiers dans Library avant de les mettre à la Corbeille.";
+
+/* Software Updater */
+"updater.title" = "Mises à jour";
+"updater.subtitle" = "Recherchez les nouvelles versions et notes de version de vos apps installées.";
+"updater.check_now" = "Vérifier";
+"updater.checking" = "Recherche des mises à jour des apps…";
+"updater.all_up_to_date" = "Toutes les apps vérifiées sont à jour";
+"updater.none_detected" = "Aucune application tierce obsolète détectée.";
+"updater.no_changelog" = "Aucune note de version fournie par le développeur.";
+
+/* System Junk & Scoped Developer Caches */
+"junk.title" = "Caches système";
+"junk.subtitle" = "Prévisualisez et déplacez en toute sécurité les caches et journaux d'apps tierces vers la Corbeille.";
+"junk.scanning" = "Analyse des caches et journaux sûrs…";
+"junk.scanning_note" = "Les données personnelles et fichiers système ne sont jamais touchés.";
+"junk.clean_title" = "Tout est propre";
+"junk.clean_subtitle" = "Aucun cache ou journal d'application tierce à nettoyer.";
+"junk.dev_caches_title" = "Caches de développement";
+"junk.dev_caches_opt_in" = "Optionnel";
+"junk.trash_title" = "Corbeille";
+
+/* Big Files */
+"big_files.title" = "Gros fichiers";
+"big_files.subtitle" = "Repérez les fichiers les plus volumineux et déplacez ceux inutiles vers la Corbeille.";
+"big_files.scan_more_folders" = "Analyser plus de dossiers";
+"big_files.never_auto_selected" = "Jamais présélectionné · Corbeille uniquement";
+"big_files.click_folder_hint" = "Cliquez sur un dossier personnel ci-dessous pour l'inclure dans cette analyse.";
+"big_files.coverage_notice" = "Analyse les caches d'apps, journaux et DerivedData par défaut — Mail, Safari et Photos sont exclus.";
+"big_files.disk_size_tooltip" = "Les tailles reflètent l'espace alloué sur disque (blocs APFS), qui peut différer légèrement de la taille logique dans le Finder.";
+"big_files.all_folders" = "Tous les dossiers";
+"big_files.scan_downloads" = "Analyser Téléchargements";
+
+/* Startup Items */
+"startup.title" = "Démarrage";
+"startup.subtitle" = "Mettez en pause ou supprimez les agents tiers lancés automatiquement à l'ouverture de session.";
+"startup.login_items_notice" = "Brimless gère directement les LaunchAgents ; les apps au démarrage se règlent dans Réglages Système.";
+"startup.login_items_button" = "Ouverture";
+"startup.scanning" = "Analyse des agents de démarrage…";
+"startup.clean_title" = "Démarrage propre";
+"startup.clean_subtitle" = "Aucun agent tiers trouvé dans ~/Library/LaunchAgents.";
+"startup.orphaned" = "Orphelin";
+"startup.runs_at_login" = "À la session";
+
+/* Cleanup History */
+"history.title" = "Historique de nettoyage";
+"history.subtitle" = "Consultez les éléments mis à la Corbeille et restaurez-les en un clic.";
+"history.empty_title" = "Aucun historique pour le moment";
+"history.restored" = "Restauré";
+"history.not_in_trash" = "Absent de la Corbeille";
+"history.clear_button" = "Effacer l'historique";
+"history.clear_confirm_title" = "Effacer l'historique de nettoyage ?";
+
+/* Settings & Feedback */
+"settings.title" = "Réglages";
+"settings.subtitle" = "Personnalisez la barre des menus, les actions rapides et le comportement de l'app.";
+"settings.menu_bar_title" = "Barre des menus";
+"settings.menu_bar_subtitle" = "Aperçu en direct de ce qui apparaît en haut de votre écran Mac";
+"settings.general_title" = "Général et analyse rapide";
+"settings.general_subtitle" = "Démarrage, vérification des mises à jour et préférences d'analyse";
+"settings.launch_at_login" = "Ouvrir à la session";
+"settings.launch_at_login_subtitle" = "Lancer Brimless discrètement dans la barre des menus au démarrage";
+"settings.auto_updates" = "Mises à jour automatiques";
+"settings.auto_updates_subtitle" = "Vérifier chaque jour les mises à jour signées";
+"settings.high_ram_alert" = "Alerte pression RAM élevée";
+"settings.high_ram_alert_subtitle" = "Notifier discrètement si la RAM dépasse 90 % pendant 60 secondes";
+"settings.unused_threshold" = "Seuil des apps inutilisées";
+"settings.unused_threshold_subtitle" = "Suggérer dans l'Analyse rapide les apps non ouvertes récemment";
+"settings.temp_unit" = "Unité de température";
+"settings.temp_unit_subtitle" = "Suit Réglages Système par défaut, ou choisissez °C / °F";
+"settings.history_title" = "Historique de nettoyage";
+"settings.feedback_title" = "Envoyer un retour";
+"settings.feedback_subtitle" = "Signalez un bug sur GitHub ou copiez un modèle de retour dans le presse-papiers";
+"settings.send_feedback" = "Envoyer un retour…";
+"settings.holiday_snow" = "Neige festive";
+"settings.holiday_snow_subtitle" = "Légère neige saisonnière dans Brimless jusqu'au 15 janvier";
+"settings.about_button" = "À propos de Brimless";
+"feedback.github_route" = "Ouvrir un ticket GitHub";
+"feedback.copy_template" = "Copier le modèle de retour";
+
+/* Update Sheet */
+"update_sheet.title" = "Mise à jour logicielle";
+"update_sheet.installed_format" = "Installée : v%@";
+"update_sheet.checking" = "Recherche de mises à jour Brimless…";
+"update_sheet.up_to_date_title" = "Brimless est à jour";
+"update_sheet.available_title" = "Mise à jour disponible";
+"update_sheet.whats_new" = "Nouveautés";
+"update_sheet.update_and_relaunch" = "Mettre à jour et relancer";
+"update_sheet.view_release" = "Voir la version";
+"update_sheet.downloading_generic" = "Téléchargement de la mise à jour…";
+"update_sheet.verifying_title" = "Vérification et préparation…";
+"update_sheet.verifying_subtitle" = "Vérification de la signature avant l'installation.";
+"update_sheet.installing_title" = "Installation et relance…";
+"update_sheet.installing_subtitle" = "Brimless se rouvrira automatiquement une fois terminé.";
+"update_sheet.keep_open" = "Veuillez garder Brimless ouvert…";
+"update_sheet.relaunching_shortly" = "Relance imminente…";
+"update_sheet.retry_relaunch" = "Réessayer la relance";
+"update_sheet.error_title" = "Vérification impossible";
+"update_sheet.full_notes" = "Notes complètes sur GitHub";
+"update_sheet.open_releases" = "Ouvrir GitHub Releases";
+
+/* Menu Bar & About */
+"menu_bar.junk" = "Caches";
+"menu_bar.clean" = "Propre";
+"menu_bar.updates" = "Mises à j.";
+"menu_bar.none" = "Aucune";
+"menu_bar.system_thermal" = "Température système";
+"about.version_format" = "Version %@";
+"about.description" = "Un utilitaire macOS léger pour suivre la mémoire, désinstaller proprement les apps et garder votre Mac net.";
+"about.license" = "Licence BSD 3-Clause · Open Source";

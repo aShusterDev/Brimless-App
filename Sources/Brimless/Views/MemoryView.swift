@@ -67,7 +67,7 @@ struct MemoryView: View {
     private var titleStack: some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("Memory")
+                Text(BrimStrings.localized("memory.title"))
                     .font(.system(size: 25, weight: .semibold))
                     .tracking(-0.45)
                 Text(BrimStrings.localized("memory.subtitle"))
@@ -79,7 +79,7 @@ struct MemoryView: View {
                 label: "About macOS memory and Refresh Caches",
                 hint: "Explains memory pressure, cached files, and what Refresh Caches does"
             ) {
-                Text("How macOS Manages RAM")
+                Text(BrimStrings.localized("memory.help_title"))
                     .font(.system(size: 13, weight: .semibold))
                 Text("macOS keeps recently read files in Cached Files so apps reopen faster, and automatically releases them whenever active apps need RAM.")
                     .font(.system(size: 11.5))
@@ -126,10 +126,10 @@ struct MemoryView: View {
 
                 // 4-column breakdown row (adapts to 2x2 on narrow widths)
                 LazyVGrid(columns: tileColumns, alignment: .leading, spacing: 10) {
-                    metricTile(title: "App Memory", value: ByteFormat.memoryString(snap.appBytes), tint: BrimTheme.cyan)
-                    metricTile(title: "Wired", value: ByteFormat.memoryString(snap.wiredBytes), tint: BrimTheme.violet)
-                    metricTile(title: "Compressed", value: ByteFormat.memoryString(snap.compressedBytes), tint: BrimTheme.amber)
-                    metricTile(title: "Cached Files", value: ByteFormat.memoryString(snap.cachedFilesBytes), tint: BrimTheme.mint)
+                    metricTile(title: BrimStrings.localized("memory.app_memory"), value: ByteFormat.memoryString(snap.appBytes), tint: BrimTheme.cyan)
+                    metricTile(title: BrimStrings.localized("memory.wired"), value: ByteFormat.memoryString(snap.wiredBytes), tint: BrimTheme.violet)
+                    metricTile(title: BrimStrings.localized("memory.compressed"), value: ByteFormat.memoryString(snap.compressedBytes), tint: BrimTheme.amber)
+                    metricTile(title: BrimStrings.localized("memory.cached_files"), value: ByteFormat.memoryString(snap.cachedFilesBytes), tint: BrimTheme.mint)
                 }
 
                 HairlineDivider()
@@ -285,7 +285,7 @@ struct MemoryView: View {
         Text(
             snap.swapUsedBytes > 0
                 ? "Swap is active — quit heavy apps below to relieve memory pressure."
-                : "macOS drops cached files on demand; quitting heavy apps frees active RAM."
+                : BrimStrings.localized("memory.footer_note")
         )
         .font(.system(size: 11.5))
         .foregroundStyle(.secondary)
@@ -313,7 +313,7 @@ struct MemoryView: View {
                     Image(systemName: "arrow.triangle.2.circlepath")
                         .font(.system(size: 11, weight: .semibold))
                 }
-                Text(memoryService.isFlushing ? "Refreshing…" : BrimStrings.localized("action.refresh_caches"))
+                Text(memoryService.isFlushing ? BrimStrings.localized("action.refreshing") : BrimStrings.localized("action.refresh_caches"))
                     .font(.system(size: 12, weight: .semibold))
             }
             .foregroundStyle(BrimTheme.accentText)
@@ -332,7 +332,7 @@ struct MemoryView: View {
     private var topConsumersSection: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text("Active Applications")
+                Text(BrimStrings.localized("memory.active_apps"))
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(.secondary)
                 Spacer()

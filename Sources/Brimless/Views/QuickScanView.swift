@@ -118,7 +118,7 @@ struct QuickScanView: View {
             }
         }
         .confirmationDialog(
-            "Run Quick Cleanup?",
+            BrimStrings.localized("quick_scan.confirm_title"),
             isPresented: $showCleanupConfirmation,
             titleVisibility: .visible
         ) {
@@ -133,7 +133,7 @@ struct QuickScanView: View {
                     )
                 }
             }
-            Button("Cancel", role: .cancel) {}
+            Button(BrimStrings.localized("action.cancel"), role: .cancel) {}
         } message: {
             Text(cleanupConfirmationMessage)
         }
@@ -144,10 +144,10 @@ struct QuickScanView: View {
     private var header: some View {
         HStack(alignment: .firstTextBaseline) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("Quick Scan")
+                Text(BrimStrings.localized("quick_scan.title"))
                     .font(.system(size: 25, weight: .semibold))
                     .tracking(-0.45)
-                Text("Check memory, safe app caches, software updates, and rarely used apps in one sweep.")
+                Text(BrimStrings.localized("quick_scan.subtitle"))
                     .font(.system(size: 13))
                     .foregroundStyle(.secondary)
             }
@@ -161,7 +161,7 @@ struct QuickScanView: View {
                     HStack(spacing: 5) {
                         Image(systemName: "arrow.clockwise")
                             .font(.system(size: 11.5, weight: .semibold))
-                        Text("Scan Again")
+                        Text(BrimStrings.localized("action.scan_again"))
                             .font(.system(size: 12, weight: .semibold))
                     }
                     .foregroundStyle(BrimTheme.accentText)
@@ -216,7 +216,7 @@ struct QuickScanView: View {
 
                 VStack(spacing: 6) {
                     HStack(spacing: 6) {
-                        Text("Ready to Check Your Mac")
+                        Text(BrimStrings.localized("quick_scan.ready_title"))
                             .font(.system(size: 18, weight: .semibold))
                             .tracking(-0.2)
                         BrimHelpPopoverButton(

@@ -153,9 +153,15 @@ echo "==> Generating minimalist macOS app icon..."
 swift "$ROOT_DIR/scripts/generate-icon.swift" "$RESOURCES_DIR/AppIcon.icns"
 
 echo "==> Copying localization resources..."
-if [ -d "$ROOT_DIR/Sources/Brimless/Resources/en.lproj" ]; then
-  ditto "$ROOT_DIR/Sources/Brimless/Resources/en.lproj" "$RESOURCES_DIR/en.lproj"
-fi
+LOCALIZATION_PLIST_ENTRIES=""
+for lproj in "$ROOT_DIR/Sources/Brimless/Resources"/*.lproj; do
+  [ -d "$lproj" ] || continue
+  lproj_name="$(basename "$lproj")"
+  locale_code="${lproj_name%.lproj}"
+  ditto "$lproj" "$RESOURCES_DIR/$lproj_name"
+  LOCALIZATION_PLIST_ENTRIES="${LOCALIZATION_PLIST_ENTRIES}        <string>${locale_code}</string>
+"
+done
 if [ -d "$BIN_DIR/Brimless_BrimlessCore.bundle" ]; then
   ditto "$BIN_DIR/Brimless_BrimlessCore.bundle" "$RESOURCES_DIR/Brimless_BrimlessCore.bundle"
 fi
@@ -174,6 +180,9 @@ cat > "$CONTENTS_DIR/Info.plist" <<EOF
 <dict>
     <key>CFBundleDevelopmentRegion</key>
     <string>en</string>
+    <key>CFBundleLocalizations</key>
+    <array>
+${LOCALIZATION_PLIST_ENTRIES}    </array>
     <key>CFBundleDisplayName</key>
     <string>$APP_NAME</string>
     <key>CFBundleExecutable</key>

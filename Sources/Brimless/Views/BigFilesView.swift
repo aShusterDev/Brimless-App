@@ -222,7 +222,7 @@ struct BigFilesView: View {
                     HStack(spacing: 5) {
                         Image(systemName: "xmark")
                             .font(.system(size: 11, weight: .semibold))
-                        Text("Cancel")
+                        Text(BrimStrings.localized("action.cancel"))
                             .font(.system(size: 12, weight: .semibold))
                     }
                     .padding(.horizontal, 12)
@@ -237,7 +237,7 @@ struct BigFilesView: View {
                     HStack(spacing: 5) {
                         Image(systemName: "arrow.clockwise")
                             .font(.system(size: 11.5, weight: .semibold))
-                        Text("Rescan")
+                        Text(BrimStrings.localized("action.rescan"))
                             .font(.system(size: 12, weight: .semibold))
                     }
                     .foregroundStyle(BrimTheme.accentText)
@@ -262,12 +262,12 @@ struct BigFilesView: View {
                     Text(BrimStrings.localized("big_files.scan_more_folders"))
                         .font(.system(size: 13, weight: .semibold))
                     Spacer()
-                    Text("Never auto-selected · Trash only")
+                    Text(BrimStrings.localized("big_files.never_auto_selected"))
                         .font(.system(size: 11, weight: .medium))
                         .foregroundStyle(.tertiary)
                 }
 
-                Text("Click a personal folder below to include it in this scan.")
+                Text(BrimStrings.localized("big_files.click_folder_hint"))
                     .font(.system(size: 11.5))
                     .foregroundStyle(.secondary)
 
@@ -452,7 +452,7 @@ struct BigFilesView: View {
                             HStack(spacing: 5) {
                                 Image(systemName: "arrow.down.circle")
                                     .font(.system(size: 11.5, weight: .semibold))
-                                Text("Scan Downloads")
+                                Text(BrimStrings.localized("big_files.scan_downloads"))
                                     .font(.system(size: 12, weight: .semibold))
                             }
                             .foregroundStyle(BrimTheme.accentText)
@@ -500,7 +500,7 @@ struct BigFilesView: View {
 
                     if presentRoots.count > 1 {
                         Picker("Folder", selection: $service.filterRoot) {
-                            Text("All Folders").tag(BigFilesScanRoot?.none)
+                            Text(BrimStrings.localized("big_files.all_folders")).tag(BigFilesScanRoot?.none)
                             ForEach(presentRoots) { root in
                                 Text(root.rawValue).tag(BigFilesScanRoot?.some(root))
                             }
@@ -567,7 +567,7 @@ struct BigFilesView: View {
                         service.clearSelection()
                     }
                 } label: {
-                    Text("Clear")
+                    Text(BrimStrings.localized("action.clear"))
                         .font(.system(size: 12, weight: .medium))
                         .padding(.horizontal, 11)
                         .padding(.vertical, 7.5)

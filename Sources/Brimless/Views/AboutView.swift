@@ -74,7 +74,7 @@ struct AboutView: View {
                     .font(.system(size: 22, weight: .semibold))
                     .tracking(-0.4)
 
-                Text("Version \(updateService.currentVersion)")
+                Text(BrimStrings.format("about.version_format", updateService.currentVersion))
                     .font(.system(size: 12.5, weight: .medium))
                     .foregroundStyle(BrimTheme.accentText)
                     .padding(.horizontal, 10)
@@ -83,7 +83,7 @@ struct AboutView: View {
                     .monospacedDigit()
             }
 
-            Text("A lightweight macOS utility to monitor memory pressure, uninstall apps cleanly, and keep your Mac clutter-free.")
+            Text(BrimStrings.localized("about.description"))
                 .font(.system(size: 12.5))
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
@@ -116,7 +116,7 @@ struct AboutView: View {
                 Button {
                     dismiss()
                 } label: {
-                    Text("Close")
+                    Text(BrimStrings.localized("action.close"))
                         .font(.system(size: 12.5, weight: .medium))
                         .padding(.horizontal, 16)
                         .padding(.vertical, 7.5)
@@ -125,7 +125,7 @@ struct AboutView: View {
                 .keyboardShortcut(.cancelAction)
             }
 
-            Text("BSD 3-Clause License · Open Source")
+            Text(BrimStrings.localized("about.license"))
                 .font(.system(size: 10.5))
                 .foregroundStyle(.quaternary)
         }

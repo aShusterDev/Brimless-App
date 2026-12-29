@@ -243,7 +243,7 @@ struct ApplicationsView: View {
         return VStack(spacing: 0) {
             VStack(spacing: 10) {
                 HStack {
-                    Text("Applications")
+                    Text(BrimStrings.localized("apps.title"))
                         .font(.system(size: 19, weight: .semibold))
                         .tracking(-0.3)
                     Spacer()
@@ -312,7 +312,7 @@ struct ApplicationsView: View {
                 Spacer()
                 VStack(spacing: 12) {
                     BrimActivityLoader(task: .scan, size: 38, lineWidth: 3.0, icon: "square.grid.2x2")
-                    Text("Scanning Applications…")
+                    Text(BrimStrings.localized("apps.scanning"))
                         .font(.system(size: 12.5, weight: .medium))
                         .foregroundStyle(.secondary)
                 }
@@ -403,7 +403,7 @@ struct ApplicationsView: View {
                     HStack(spacing: 5) {
                         Image(systemName: "chevron.left")
                             .font(.system(size: 11, weight: .semibold))
-                        Text("Applications")
+                        Text(BrimStrings.localized("apps.title"))
                             .font(.system(size: 12, weight: .semibold))
                     }
                     .foregroundStyle(BrimTheme.accentText)
@@ -424,7 +424,7 @@ struct ApplicationsView: View {
                             .tracking(-0.2)
                             .lineLimit(1)
                         if scanner.isAppRunning(app) {
-                            Text("Running")
+                            Text(BrimStrings.localized("apps.running"))
                                 .font(.system(size: 10.5, weight: .semibold))
                                 .foregroundStyle(BrimTheme.accentText)
                                 .padding(.horizontal, 8)
@@ -606,7 +606,7 @@ struct ApplicationsView: View {
                     .foregroundStyle(BrimTheme.mintGradient)
                 Text(BrimStrings.localized("apps.empty_title"))
                     .font(.system(size: 16.5, weight: .semibold))
-                Text("Select or drag a third-party app to inspect its Library leftovers before moving them to Trash.")
+                Text(BrimStrings.localized("apps.empty_subtitle"))
                     .font(.system(size: 13))
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)

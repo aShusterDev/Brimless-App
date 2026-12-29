@@ -107,10 +107,10 @@ struct UpdateSheetView: View {
             HStack(spacing: 14) {
                 BrimlessLogoView(size: 46)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Software Update")
+                    Text(BrimStrings.localized("update_sheet.title"))
                         .font(.system(size: 16.5, weight: .semibold))
                         .tracking(-0.2)
-                    Text("Installed: v\(updateService.currentVersion)")
+                    Text(BrimStrings.format("update_sheet.installed_format", updateService.currentVersion))
                         .font(.system(size: 12))
                         .foregroundStyle(.secondary)
                         .monospacedDigit()
@@ -150,7 +150,7 @@ struct UpdateSheetView: View {
         case .idle, .checking:
             VStack(spacing: 14) {
                 BrimActivityLoader(task: .update, size: 54, lineWidth: 3.5, icon: "arrow.triangle.2.circlepath", showHalo: true)
-                Text("Checking for Brimless updates…")
+                Text(BrimStrings.localized("update_sheet.checking"))
                     .font(.system(size: 13))
                     .foregroundStyle(.secondary)
             }
@@ -167,7 +167,7 @@ struct UpdateSheetView: View {
                         .font(.system(size: 30))
                         .foregroundStyle(BrimTheme.mintGradient)
                 }
-                Text("Brimless is Up to Date")
+                Text(BrimStrings.localized("update_sheet.up_to_date_title"))
                     .font(.system(size: 15.5, weight: .semibold))
                 Text("Version \(updateService.currentVersion) is the latest available release (v\(latest)).")
                     .font(.system(size: 12.5))
@@ -190,10 +190,10 @@ struct UpdateSheetView: View {
                             .foregroundStyle(BrimTheme.amberGradient)
                     }
 
-                    Text("Update Available")
+                    Text(BrimStrings.localized("update_sheet.available_title"))
                         .font(.system(size: 15.5, weight: .semibold))
 
-                    Text("v\(updateService.currentVersion) → v\(release.version)")
+                    Text(BrimStrings.ltrIsolate("v\(updateService.currentVersion) → v\(release.version)"))
                         .font(.system(size: 11.5, weight: .semibold))
                         .foregroundStyle(BrimTheme.amberText)
                         .padding(.horizontal, 10)
@@ -205,7 +205,7 @@ struct UpdateSheetView: View {
                 let bullets = release.conciseBullets
                 if !bullets.isEmpty {
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("What's New")
+                        Text(BrimStrings.localized("update_sheet.whats_new"))
                             .font(.system(size: 11.5, weight: .semibold))
                             .foregroundStyle(.secondary)
 
@@ -274,9 +274,9 @@ struct UpdateSheetView: View {
                 BrimActivityLoader(task: .update, size: 52, lineWidth: 3.5, icon: "checkmark.shield", showHalo: true)
 
                 VStack(spacing: 4) {
-                    Text("Verifying & Preparing Update…")
+                    Text(BrimStrings.localized("update_sheet.verifying_title"))
                         .font(.system(size: 14.5, weight: .semibold))
-                    Text(progress > 0 ? "\(Int((progress * 100).rounded()))% complete" : "Verifying update signature before installing.")
+                    Text(progress > 0 ? "\(Int((progress * 100).rounded()))%" : BrimStrings.localized("update_sheet.verifying_subtitle"))
                         .font(.system(size: 12))
                         .foregroundStyle(.secondary)
                         .monospacedDigit()
@@ -302,9 +302,9 @@ struct UpdateSheetView: View {
                 BrimActivityLoader(task: .update, size: 52, lineWidth: 3.5, icon: "arrow.triangle.2.circlepath", showHalo: true)
 
                 VStack(spacing: 4) {
-                    Text("Installing & Relaunching…")
+                    Text(BrimStrings.localized("update_sheet.installing_title"))
                         .font(.system(size: 14.5, weight: .semibold))
-                    Text("Brimless will reopen automatically once the update finishes.")
+                    Text(BrimStrings.localized("update_sheet.installing_subtitle"))
                         .font(.system(size: 12))
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
@@ -324,7 +324,7 @@ struct UpdateSheetView: View {
                         .font(.system(size: 22, weight: .semibold))
                         .foregroundStyle(BrimTheme.amberText)
                 }
-                Text("Couldn't Check for Updates")
+                Text(BrimStrings.localized("update_sheet.error_title"))
                     .font(.system(size: 14.5, weight: .semibold))
                 Text(message)
                     .font(.system(size: 12))
@@ -341,7 +341,7 @@ struct UpdateSheetView: View {
         if let ver = updateService.availableUpdate?.version {
             return "Downloading Brimless v\(ver)…"
         }
-        return "Downloading Update…"
+        return BrimStrings.localized("update_sheet.downloading_generic")
     }
 
     private func downloadProgressSubtitle(received: Int64, expected: Int64) -> String {
@@ -363,7 +363,7 @@ struct UpdateSheetView: View {
                 Button {
                     NSWorkspace.shared.open(UpdateService.releasesPageURL)
                 } label: {
-                    Text(isErrorState ? "Open GitHub Releases" : "Full Notes on GitHub")
+                    Text(isErrorState ? BrimStrings.localized("update_sheet.open_releases") : BrimStrings.localized("update_sheet.full_notes"))
                         .font(.system(size: 12, weight: .medium))
                         .padding(.horizontal, 9)
                         .padding(.vertical, 6)
@@ -379,7 +379,7 @@ struct UpdateSheetView: View {
                     updateService.dismissUpdatePromptIfNeeded()
                     dismiss()
                 } label: {
-                    Text("Later")
+                    Text(BrimStrings.localized("action.later"))
                         .font(.system(size: 12.5, weight: .medium))
                         .padding(.horizontal, 14)
                         .padding(.vertical, 8)
@@ -393,7 +393,7 @@ struct UpdateSheetView: View {
                     HStack(spacing: 6) {
                         Image(systemName: release.isInformationOnly ? "arrow.up.right" : "arrow.down.circle.fill")
                             .font(.system(size: 12.5, weight: .semibold))
-                        Text(release.isInformationOnly ? "View Release" : "Update & Relaunch")
+                        Text(release.isInformationOnly ? BrimStrings.localized("update_sheet.view_release") : BrimStrings.localized("update_sheet.update_and_relaunch"))
                             .font(.system(size: 12.5, weight: .semibold))
                     }
                     .padding(.horizontal, 16)
@@ -407,7 +407,7 @@ struct UpdateSheetView: View {
                     Button {
                         updateService.cancelActiveUpdate()
                     } label: {
-                        Text("Cancel")
+                        Text(BrimStrings.localized("action.cancel"))
                             .font(.system(size: 12.5, weight: .medium))
                             .padding(.horizontal, 16)
                             .padding(.vertical, 8)
@@ -418,7 +418,7 @@ struct UpdateSheetView: View {
                     Button {
                         dismiss()
                     } label: {
-                        Text("Hide")
+                        Text(BrimStrings.localized("action.hide"))
                             .font(.system(size: 12.5, weight: .medium))
                             .padding(.horizontal, 16)
                             .padding(.vertical, 8)
@@ -427,7 +427,7 @@ struct UpdateSheetView: View {
                 }
 
             case .extracting:
-                Text("Please keep Brimless open…")
+                Text(BrimStrings.localized("update_sheet.keep_open"))
                     .font(.system(size: 11.5))
                     .foregroundStyle(.secondary)
 
@@ -436,14 +436,14 @@ struct UpdateSheetView: View {
                     Button {
                         updateService.retryApplicationTermination()
                     } label: {
-                        Text("Retry Relaunch")
+                        Text(BrimStrings.localized("update_sheet.retry_relaunch"))
                             .font(.system(size: 12.5, weight: .semibold))
                             .padding(.horizontal, 16)
                             .padding(.vertical, 8)
                     }
                     .buttonStyle(BrimPrimaryButtonStyle(tint: BrimTheme.amberGradient, glowColor: BrimTheme.amber))
                 } else {
-                    Text("Relaunching shortly…")
+                    Text(BrimStrings.localized("update_sheet.relaunching_shortly"))
                         .font(.system(size: 11.5))
                         .foregroundStyle(.secondary)
                 }
@@ -452,7 +452,7 @@ struct UpdateSheetView: View {
                 Button {
                     dismiss()
                 } label: {
-                    Text("Close")
+                    Text(BrimStrings.localized("action.close"))
                         .font(.system(size: 12.5, weight: .medium))
                         .padding(.horizontal, 12)
                         .padding(.vertical, 8)
@@ -463,7 +463,7 @@ struct UpdateSheetView: View {
                 Button {
                     Task { await updateService.checkForUpdates(silent: false) }
                 } label: {
-                    Text("Try Again")
+                    Text(BrimStrings.localized("action.try_again"))
                         .font(.system(size: 12.5, weight: .semibold))
                         .padding(.horizontal, 16)
                         .padding(.vertical, 8)
@@ -475,7 +475,7 @@ struct UpdateSheetView: View {
                 Button {
                     dismiss()
                 } label: {
-                    Text("Done")
+                    Text(BrimStrings.localized("action.done"))
                         .font(.system(size: 12.5, weight: .semibold))
                         .padding(.horizontal, 20)
                         .padding(.vertical, 8)

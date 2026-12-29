@@ -680,13 +680,13 @@ struct ContentView: View {
                 }
 
                 AnimatedSidebarActionPill(
-                    title: "Buy Me a Coffee",
+                    title: BrimStrings.localized("sidebar.buy_coffee"),
                     icon: "cup.and.saucer.fill",
                     trailingIcon: "heart.fill",
                     accent: .mint,
                     isCollapsed: isCollapsed,
                     showDot: false,
-                    helpText: "Buy Me a Coffee"
+                    helpText: BrimStrings.localized("sidebar.buy_coffee")
                 ) {
                     NSWorkspace.shared.open(UpdateService.buyMeACoffeeURL)
                 }

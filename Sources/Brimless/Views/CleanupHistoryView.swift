@@ -176,7 +176,7 @@ struct CleanupHistoryView: View {
             history.clearBanners()
         }
         .confirmationDialog(
-            "Clear Cleanup History?",
+            BrimStrings.localized("history.clear_confirm_title"),
             isPresented: $showClearConfirmation,
             titleVisibility: .visible
         ) {

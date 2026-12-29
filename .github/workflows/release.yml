@@ -186,6 +186,7 @@ jobs:
             --build "${{ steps.version.outputs.build }}" \
             --zip dist/Brimless-macOS.zip \
             --output dist/appcast.xml \
+            --changelog CHANGELOG.md \
             --download-url "https://github.com/aShusterDev/Brimless-App/releases/download/${TAG}/Brimless-macOS.zip"
 
       - name: Generate and verify SHA-256 checksums

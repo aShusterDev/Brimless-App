@@ -17,6 +17,7 @@ ZIP_PATH="$ROOT_DIR/dist/Brimless-macOS.zip"
 OUTPUT_PATH="$ROOT_DIR/dist/appcast.xml"
 DOWNLOAD_URL=""
 NOTES_FILE=""
+CHANGELOG_FILE="$ROOT_DIR/CHANGELOG.md"
 SIGN_TOOL=""
 
 while [[ $# -gt 0 ]]; do
@@ -27,6 +28,7 @@ while [[ $# -gt 0 ]]; do
     --output) OUTPUT_PATH="$2"; shift 2 ;;
     --download-url) DOWNLOAD_URL="$2"; shift 2 ;;
     --notes-file) NOTES_FILE="$2"; shift 2 ;;
+    --changelog) CHANGELOG_FILE="$2"; shift 2 ;;
     --sign-tool) SIGN_TOOL="$2"; shift 2 ;;
     -h|--help)
       cat <<'USAGE'
@@ -39,6 +41,7 @@ Options:
   --output <path>          Output appcast XML path (default: dist/appcast.xml)
   --download-url <url>     Public HTTPS URL of the release ZIP asset
   --notes-file <path>      Optional plain-text / markdown release notes file
+  --changelog <path>       Changelog file for version bullet extraction (default: CHANGELOG.md)
   --sign-tool <path>       Optional path to Sparkle's sign_update binary
 
 Environment variables:
@@ -92,26 +95,65 @@ echo "==> Verifying archive EdDSA signature..."
 printf '%s' "$SPARKLE_PRIVATE_KEY" | "$SIGN_TOOL" --verify --ed-key-file - "$ZIP_PATH" "$ED_SIG"
 
 echo "==> Rendering appcast XML to $OUTPUT_PATH..."
-/usr/bin/python3 - "$OUTPUT_PATH" "$VERSION" "$BUILD_NUMBER" "$PUB_DATE" "$DOWNLOAD_URL" "$BYTE_LEN" "$ED_SIG" "$RELEASE_LINK" "${NOTES_FILE:-}" <<'PY'
-import html, pathlib, sys
+/usr/bin/python3 - "$OUTPUT_PATH" "$VERSION" "$BUILD_NUMBER" "$PUB_DATE" "$DOWNLOAD_URL" "$BYTE_LEN" "$ED_SIG" "$RELEASE_LINK" "${NOTES_FILE:-}" "${CHANGELOG_FILE:-}" <<'PY'
+import html, pathlib, re, sys
 
-out_path, ver, build, pub_date, dl_url, length, ed_sig, rel_link, notes_path = sys.argv[1:10]
+out_path, ver, build, pub_date, dl_url, length, ed_sig, rel_link, notes_path, changelog_path = sys.argv[1:11]
+
+def clean_md(text: str) -> str:
+    text = re.sub(r"\[([^\]]+)\]\([^\)]+\)", r"\1", text)
+    text = text.replace("**", "").replace("__", "").replace("`", "")
+    return re.sub(r"\s+", " ", text).strip()
+
+def extract_bullets(lines):
+    found = []
+    for raw in lines:
+        line = raw.strip()
+        lower = line.lower()
+        if lower.startswith("#") and ("detailed" in lower or "technical" in lower or "full changelog" in lower):
+            break
+        if line.startswith(("- ", "* ", "• ")):
+            cleaned = clean_md(line[2:])
+            if cleaned:
+                found.append(cleaned)
+        if len(found) >= 6:
+            break
+    return found
+
+def extract_changelog_section(path: pathlib.Path, version: str):
+    if not path.is_file():
+        return []
+    text = path.read_text(encoding="utf-8", errors="replace").splitlines()
+    base_ver = version.split("-", 1)[0]
+    targets = [f"[{version}]", f"[{base_ver}]"]
+    capturing = False
+    section_lines = []
+    for raw in text:
+        stripped = raw.strip()
+        if stripped.startswith("## "):
+            if capturing:
+                break
+            if any(t in stripped for t in targets):
+                capturing = True
+                continue
+        elif capturing:
+            section_lines.append(raw)
+    return extract_bullets(section_lines)
 
 bullets = []
 if notes_path and pathlib.Path(notes_path).is_file():
-    for raw in pathlib.Path(notes_path).read_text(encoding="utf-8", errors="replace").splitlines():
-        line = raw.strip()
-        if line.lower().startswith("#") and ("detailed" in line.lower() or "technical" in line.lower()):
-            break
-        if line.startswith(("- ", "* ", "• ")):
-            bullets.append(html.escape(line[2:].strip()))
-        if len(bullets) >= 6:
-            break
+    bullets = extract_bullets(pathlib.Path(notes_path).read_text(encoding="utf-8", errors="replace").splitlines())
+if not bullets and changelog_path:
+    bullets = extract_changelog_section(pathlib.Path(changelog_path), ver)
 
 if bullets:
-    items_html = "".join(f"<li>{b}</li>" for b in bullets)
+    print(f"==> Embedded {len(bullets)} What's New bullet(s) in appcast.xml:")
+    for b in bullets:
+        print(f"    - {b}")
+    items_html = "".join(f"<li>{html.escape(b)}</li>" for b in bullets)
     desc_html = f"<h3>What's New in Brimless {html.escape(ver)}</h3><ul>{items_html}</ul>"
 else:
+    print("==> No version bullets found; using fallback release link description.")
     desc_html = f"<p>Brimless {html.escape(ver)} is available. See <a href=\"{html.escape(rel_link)}\">GitHub Releases</a> for full notes.</p>"
 
 xml = f"""<?xml version="1.0" encoding="utf-8"?>

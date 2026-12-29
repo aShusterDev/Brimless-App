@@ -5,7 +5,20 @@ Starting with `v2.0.0`, Brimless follows [Semantic Versioning](https://semver.or
 
 ---
 
-## [Unreleased] — v2.0.0 (Preparing on `v2` branch)
+## [2.0.2] — 2026-12-29
+
+- Software Update now displays clear "What's New" bullet points directly inside the update sheet.
+- Low-battery amber alerts now trigger below 20% unplugged so you get an earlier heads-up.
+- Refreshed the app icon and DMG installer window to match the clean Brimless design everywhere.
+- Updated the website feature showcase and high-resolution preview gallery.
+
+## [2.0.1] — 2026-12-29
+
+- One-click in-app updates: download, verify, install, and relaunch directly inside Brimless with no extra dialogs.
+- Added support for multiple languages, following your macOS per-app language preference with full right-to-left layout support.
+- Simplified the website, comparison table, and install instructions.
+
+## [2.0.0] — 2026-12-28
 
 ### Important Note for Existing `1.x` Users (One-Time Manual Update)
 Brimless `v2.0.0` switches to an Apple Developer ID signing identity and replaces the early custom updater with **Sparkle 2** (EdDSA-verified archives and signed feeds). Because macOS and Sparkle cannot verify a transition from an older ad-hoc signed build to a newly signed Developer ID build, **existing `1.x` users will need to download and drag `v2.0.0` into Applications manually once**. Every update after `v2.0.0` will be verified and installed automatically by Sparkle.

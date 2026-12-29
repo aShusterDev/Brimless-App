@@ -26,12 +26,12 @@ struct HealthThresholdTests {
         )
     }
 
-    @Test("Battery turns amber only when unplugged and strictly below 10%, never while charging")
+    @Test("Battery turns amber only when unplugged and strictly below 20%, never while charging")
     func batteryLowThresholdRules() {
-        #expect(snapshot(chargePercent: 9, isCharging: false, isPluggedIn: false).isBatteryLow == true)
-        #expect(snapshot(chargePercent: 10, isCharging: false, isPluggedIn: false).isBatteryLow == false)
-        #expect(snapshot(chargePercent: 5, isCharging: true, isPluggedIn: true).isBatteryLow == false)
-        #expect(snapshot(chargePercent: 5, isCharging: false, isPluggedIn: true).isBatteryLow == false)
+        #expect(snapshot(chargePercent: 19, isCharging: false, isPluggedIn: false).isBatteryLow == true)
+        #expect(snapshot(chargePercent: 20, isCharging: false, isPluggedIn: false).isBatteryLow == false)
+        #expect(snapshot(chargePercent: 15, isCharging: true, isPluggedIn: true).isBatteryLow == false)
+        #expect(snapshot(chargePercent: 15, isCharging: false, isPluggedIn: true).isBatteryLow == false)
         #expect(snapshot(hasBattery: false, chargePercent: 0, isCharging: false, isPluggedIn: false).isBatteryLow == false)
     }
 

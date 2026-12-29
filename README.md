@@ -19,7 +19,7 @@
     <img src="https://img.shields.io/badge/License-BSD%203--Clause-1e232a?style=flat-square" alt="BSD 3-Clause License" />
   </p>
   <br />
-  <img src="assets/app-preview.png" alt="Brimless Quick Scan for macOS" width="840" />
+  <img src="assets/app-preview.png" alt="Brimless Quick Scan for macOS" width="100%" />
 </div>
 
 <br />
@@ -46,7 +46,7 @@ Most Mac cleaners are expensive, bloated, or full of upsells. **Brimless** is a 
   <tr>
     <td width="50%" valign="middle">
       <strong>Battery &amp; Thermal Health</strong><br /><br />
-      Track battery cycle count, maximum capacity, live charging wattage, and CPU temperature with calm amber alerts below 10% unplugged or above 70&deg;C.
+      Track battery cycle count, maximum capacity, live charging wattage, and CPU temperature with calm amber alerts below 20% unplugged or above 70&deg;C.
     </td>
     <td width="50%" valign="middle">
       <strong>Clean App Uninstaller (with Drag &amp; Drop)</strong><br /><br />
@@ -134,20 +134,9 @@ Most Mac cleaners are expensive, bloated, or full of upsells. **Brimless** is a 
 
 ---
 
-### Supported Languages
+### Multiple Languages
 
-Brimless follows your macOS language and per-app language preferences (**System Settings → General → Language & Region → Applications**).
-
-- **English** (`en`) — Base
-- **Russian / Русский** (`ru`)
-- **Hebrew / עברית** (`he`, full RTL layout)
-- **Spanish / Español** (`es`) — machine-translated, community review welcome
-- **French / Français** (`fr`) — machine-translated, community review welcome
-- **German / Deutsch** (`de`) — machine-translated, community review welcome
-- **Portuguese (Brazil) / Português do Brasil** (`pt-BR`) — machine-translated, community review welcome
-- **Japanese / 日本語** (`ja`) — machine-translated, community review welcome
-
-See [LOCALIZATION.md](LOCALIZATION.md) for review status and RTL spot-check instructions.
+Brimless supports multiple languages (including full right-to-left layout) and follows your macOS language and per-app language preferences (**System Settings → General → Language & Region → Applications**). See [LOCALIZATION.md](LOCALIZATION.md) for the full list of supported languages, review status, and RTL spot-check instructions.
 
 ---
 

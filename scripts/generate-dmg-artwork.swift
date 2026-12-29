@@ -7,8 +7,8 @@ import ImageIO
 import UniformTypeIdentifiers
 
 // Generates:
-// 1. <outDir>/dmg-bg-1x.png (660x400) & <outDir>/dmg-bg-2x.png (1320x800) — clean DMG Finder background
-// 2. <outDir>/install-guide.png (1320x800) — README drag-to-Applications visual preview (with Brimless & Applications icons)
+// 1. <outDir>/dmg-bg-1x.png (660x440) & <outDir>/dmg-bg-2x.png (1320x880) — clean DMG Finder background
+// 2. <outDir>/install-guide.png (1320x880) — website & README drag-to-Applications graphic (one asset, both places)
 
 let outDir = URL(fileURLWithPath: CommandLine.arguments.count > 1 ? CommandLine.arguments[1] : "assets", isDirectory: true)
 let logoPath = CommandLine.arguments.count > 2 ? CommandLine.arguments[2] : "assets/logo.png"
@@ -16,7 +16,7 @@ try FileManager.default.createDirectory(at: outDir, withIntermediateDirectories:
 
 func renderArtwork(scale: CGFloat, includeIconsForReadme: Bool) -> CGImage? {
     let logicalW: CGFloat = 660
-    let logicalH: CGFloat = 400
+    let logicalH: CGFloat = 440
     let pxW = Int(logicalW * scale)
     let pxH = Int(logicalH * scale)
 
@@ -51,8 +51,8 @@ func renderArtwork(scale: CGFloat, includeIconsForReadme: Bool) -> CGImage? {
 
     // 2. Atmospheric mint & cyan aurora glows
     let glows: [(CGPoint, CGFloat, [CGColor])] = [
-        (CGPoint(x: w * 0.27, y: h * 0.45), 210, [rgba(0.24, 0.86, 0.72, 0.22), rgba(0.11, 0.58, 0.54, 0.05), rgba(0.08, 0.14, 0.18, 0)]),
-        (CGPoint(x: w * 0.74, y: h * 0.45), 210, [rgba(0.20, 0.68, 0.92, 0.18), rgba(0.15, 0.44, 0.68, 0.04), rgba(0.08, 0.12, 0.18, 0)])
+        (CGPoint(x: w * 0.27, y: h * 0.51), 215, [rgba(0.24, 0.86, 0.72, 0.22), rgba(0.11, 0.58, 0.54, 0.05), rgba(0.08, 0.14, 0.18, 0)]),
+        (CGPoint(x: w * 0.74, y: h * 0.51), 215, [rgba(0.20, 0.68, 0.92, 0.18), rgba(0.15, 0.44, 0.68, 0.04), rgba(0.08, 0.12, 0.18, 0)])
     ]
     for (center, radius, cols) in glows {
         if let g = CGGradient(colorsSpace: cs, colors: cols as CFArray, locations: [0, 0.5, 1]) {
@@ -60,16 +60,17 @@ func renderArtwork(scale: CGFloat, includeIconsForReadme: Bool) -> CGImage? {
         }
     }
 
-    // Icon centers in CoreGraphics coordinates (y=0 bottom, y=400 top).
-    // Finder icon center at top-down y=222 corresponds to CG y = 400 - 222 = 178.
-    let leftCenter = CGPoint(x: 175, y: 184)
-    let rightCenter = CGPoint(x: 485, y: 184)
+    // Icon centers in CoreGraphics coordinates (y=0 bottom, y=440 top).
+    // Finder icon center at top-down y=214 corresponds to CG y = 440 - 214 = 226.
+    // Pad size 112 matches Finder iconSize=112 so Finder filename labels sit cleanly below the pads.
+    let leftCenter = CGPoint(x: 175, y: 226)
+    let rightCenter = CGPoint(x: 485, y: 226)
 
     // 3. Soft frosted landing pads behind Brimless & Applications icons
     for (center, tint) in [(leftCenter, rgba(0.24, 0.86, 0.72, 0.24)), (rightCenter, rgba(0.20, 0.68, 0.92, 0.24))] {
-        let padSize: CGFloat = 136
+        let padSize: CGFloat = 112
         let padRect = CGRect(x: center.x - padSize * 0.5, y: center.y - padSize * 0.5, width: padSize, height: padSize)
-        let padPath = CGPath(roundedRect: padRect, cornerWidth: 28, cornerHeight: 28, transform: nil)
+        let padPath = CGPath(roundedRect: padRect, cornerWidth: 24, cornerHeight: 24, transform: nil)
         ctx.addPath(padPath)
         ctx.setFillColor(rgba(1, 1, 1, 0.04))
         ctx.fillPath()
@@ -138,7 +139,7 @@ func renderArtwork(scale: CGFloat, includeIconsForReadme: Bool) -> CGImage? {
 
     drawCenteredText(
         "Install Brimless",
-        y: h - 62,
+        y: h - 60,
         fontSize: 25,
         weight: .semibold,
         color: NSColor(calibratedRed: 0.95, green: 0.99, blue: 0.98, alpha: 1),
@@ -147,7 +148,7 @@ func renderArtwork(scale: CGFloat, includeIconsForReadme: Bool) -> CGImage? {
 
     drawCenteredText(
         "Drag Brimless into your Applications folder",
-        y: h - 88,
+        y: h - 87,
         fontSize: 13.5,
         weight: .regular,
         color: NSColor(calibratedRed: 0.72, green: 0.80, blue: 0.83, alpha: 0.88)
@@ -155,25 +156,25 @@ func renderArtwork(scale: CGFloat, includeIconsForReadme: Bool) -> CGImage? {
 
     drawCenteredText(
         "Universal · Apple Silicon & Intel · macOS 14 Sonoma+",
-        y: 26,
+        y: 44,
         fontSize: 11,
         weight: .medium,
         color: NSColor(calibratedRed: 0.62, green: 0.72, blue: 0.76, alpha: 0.62)
     )
 
-    // 6. Optional icons & labels for the README preview graphic
+    // 6. Optional icons & labels for the website / README install-guide graphic
     if includeIconsForReadme {
-        // Draw Brimless logo on left pad
+        // Draw Brimless logo on left pad (matches Finder iconSize=112 visual scale)
         if let logoImg = NSImage(contentsOfFile: logoPath),
            let cgLogo = logoImg.cgImage(forProposedRect: nil, context: nil, hints: nil) {
-            let iconSize: CGFloat = 108
+            let iconSize: CGFloat = 104
             ctx.draw(cgLogo, in: CGRect(x: leftCenter.x - iconSize * 0.5, y: leftCenter.y - iconSize * 0.5, width: iconSize, height: iconSize))
         }
 
         // Draw crisp vector macOS blue Applications folder icon on right pad
         do {
-            let fw: CGFloat = 96
-            let fh: CGFloat = 76
+            let fw: CGFloat = 86
+            let fh: CGFloat = 68
             let fx = rightCenter.x - fw * 0.5
             let fy = rightCenter.y - fh * 0.5 - 2
 
@@ -244,8 +245,8 @@ func renderArtwork(scale: CGFloat, includeIconsForReadme: Bool) -> CGImage? {
             CTLineDraw(line, ctx)
             ctx.restoreGState()
         }
-        drawLabel("Brimless.app", centerX: leftCenter.x, y: leftCenter.y - 92)
-        drawLabel("Applications", centerX: rightCenter.x, y: rightCenter.y - 92)
+        drawLabel("Brimless.app", centerX: leftCenter.x, y: leftCenter.y - 80)
+        drawLabel("Applications", centerX: rightCenter.x, y: rightCenter.y - 80)
     }
 
     return ctx.makeImage()

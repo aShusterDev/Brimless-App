@@ -440,7 +440,6 @@ struct BrimActivityLoader: View {
 /// using a single downsampled Retina bitmap so we never decode the full 1024px .icns repeatedly.
 struct BrimlessLogoView: View {
     let size: CGFloat
-    var showHolidayHat: Bool = false
 
     private static let cachedLogoImage: NSImage = {
         let targetPt: CGFloat = 80
@@ -478,95 +477,11 @@ struct BrimlessLogoView: View {
     }()
 
     var body: some View {
-        ZStack(alignment: .topTrailing) {
-            Image(nsImage: Self.cachedLogoImage)
-                .resizable()
-                .interpolation(.high)
-                .aspectRatio(contentMode: .fit)
-                .frame(width: size, height: size)
-
-            if showHolidayHat && HolidaySeason.isHolidayActive {
-                SantaHatView(hatSize: size * 0.46)
-                    .offset(x: size * 0.085, y: -size * 0.115)
-                    .allowsHitTesting(false)
-            }
-        }
-        .frame(width: size, height: size)
-    }
-}
-
-/// Crisp, lightweight vector red Santa hat perched naturally on the top-right rounded shoulder
-/// of the Brimless squircle icon during the holiday season.
-struct SantaHatView: View {
-    let hatSize: CGFloat
-
-    var body: some View {
-        Canvas { ctx, size in
-            let w = size.width
-            let h = size.height
-
-            // Soft red hat body arching neatly above the fur cuff
-            var hatBody = Path()
-            hatBody.move(to: CGPoint(x: w * 0.14, y: h * 0.72))
-            hatBody.addQuadCurve(
-                to: CGPoint(x: w * 0.56, y: h * 0.14),
-                control: CGPoint(x: w * 0.24, y: h * 0.18)
-            )
-            hatBody.addQuadCurve(
-                to: CGPoint(x: w * 0.88, y: h * 0.46),
-                control: CGPoint(x: w * 0.80, y: h * 0.16)
-            )
-            hatBody.addQuadCurve(
-                to: CGPoint(x: w * 0.72, y: h * 0.72),
-                control: CGPoint(x: w * 0.75, y: h * 0.50)
-            )
-            hatBody.closeSubpath()
-
-            ctx.fill(
-                hatBody,
-                with: .linearGradient(
-                    Gradient(colors: [
-                        Color(red: 0.96, green: 0.22, blue: 0.24),
-                        Color(red: 0.76, green: 0.09, blue: 0.13)
-                    ]),
-                    startPoint: CGPoint(x: w * 0.2, y: h * 0.1),
-                    endPoint: CGPoint(x: w * 0.8, y: h * 0.75)
-                )
-            )
-
-            // Gently curved white fur trim cuff hugging the squircle corner shoulder
-            var cuff = Path()
-            cuff.move(to: CGPoint(x: w * 0.08, y: h * 0.74))
-            cuff.addQuadCurve(
-                to: CGPoint(x: w * 0.76, y: h * 0.74),
-                control: CGPoint(x: w * 0.42, y: h * 0.62)
-            )
-            ctx.stroke(
-                cuff,
-                with: .linearGradient(
-                    Gradient(colors: [Color.white, Color(red: 0.88, green: 0.93, blue: 0.97)]),
-                    startPoint: CGPoint(x: w * 0.42, y: h * 0.58),
-                    endPoint: CGPoint(x: w * 0.42, y: h * 0.88)
-                ),
-                style: StrokeStyle(lineWidth: h * 0.21, lineCap: .round)
-            )
-
-            // Fluffy white pom-pom at tip
-            let pomR = w * 0.12
-            let pomRect = CGRect(x: w * 0.86 - pomR, y: h * 0.48 - pomR, width: pomR * 2, height: pomR * 2)
-            ctx.fill(
-                Circle().path(in: pomRect),
-                with: .radialGradient(
-                    Gradient(colors: [Color.white, Color(red: 0.86, green: 0.91, blue: 0.96)]),
-                    center: CGPoint(x: pomRect.midX - pomR * 0.25, y: pomRect.midY - pomR * 0.25),
-                    startRadius: 0,
-                    endRadius: pomR * 1.2
-                )
-            )
-        }
-        .frame(width: hatSize, height: hatSize)
-        .rotationEffect(.degrees(26))
-        .shadow(color: Color.black.opacity(0.32), radius: 2.5, y: 1.2)
+        Image(nsImage: Self.cachedLogoImage)
+            .resizable()
+            .interpolation(.high)
+            .aspectRatio(contentMode: .fit)
+            .frame(width: size, height: size)
     }
 }
 

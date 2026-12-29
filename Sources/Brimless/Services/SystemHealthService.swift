@@ -27,7 +27,7 @@ enum ThermalLevel: String, Sendable, Equatable {
 }
 
 struct BatteryThermalSnapshot: Sendable, Equatable {
-    static let lowBatteryThresholdPercent: Int = 10
+    static let lowBatteryThresholdPercent: Int = 20
     static let highTemperatureThresholdC: Double = 70.0
 
     let hasBattery: Bool
@@ -50,7 +50,7 @@ struct BatteryThermalSnapshot: Sendable, Equatable {
         return false
     }
 
-    /// Battery turns amber only when unplugged (not charging) and strictly below 10%.
+    /// Battery turns amber only when unplugged (not charging) and strictly below 20%.
     var isBatteryLow: Bool {
         hasBattery && !isPluggedIn && !isCharging && chargePercent < Self.lowBatteryThresholdPercent
     }

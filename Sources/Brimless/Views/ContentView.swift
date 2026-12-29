@@ -593,7 +593,7 @@ struct ContentView: View {
             // Top Brand Header + Collapse Toggle (spaced cleanly below traffic lights; version lives in Settings)
             if isCollapsed {
                 VStack(spacing: 12) {
-                    BrimlessLogoView(size: 30, showHolidayHat: true)
+                    BrimlessLogoView(size: 30)
                         .shadow(color: BrimTheme.mint.opacity(0.28), radius: 8, y: 2)
 
                     sidebarToggleButton
@@ -604,7 +604,7 @@ struct ContentView: View {
                 .padding(.bottom, 16)
             } else {
                 HStack(spacing: 10) {
-                    BrimlessLogoView(size: 30, showHolidayHat: true)
+                    BrimlessLogoView(size: 30)
                         .shadow(color: BrimTheme.mint.opacity(0.28), radius: 8, y: 2)
 
                     Text("Brimless")

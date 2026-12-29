@@ -19,13 +19,14 @@ fi
 
 STAGE_DIR="/tmp/brimless-dmg-stage-$$"
 RW_DMG="/tmp/brimless-rw-$$.dmg"
+BMK_FILE="/tmp/brimless-dmg-bmk-$$.bin"
 MOUNT_DIR="/Volumes/Brimless"
 
 cleanup() {
   if [[ -d "$MOUNT_DIR" ]]; then
     hdiutil detach "$MOUNT_DIR" -force >/dev/null 2>&1 || true
   fi
-  rm -rf "$STAGE_DIR" "$RW_DMG"
+  rm -rf "$STAGE_DIR" "$RW_DMG" "$BMK_FILE"
 }
 trap cleanup EXIT
 
@@ -38,36 +39,28 @@ mkdir -p "$STAGE_DIR/.background"
 cp -R "$APP_BUNDLE" "$STAGE_DIR/Brimless.app"
 ln -s /Applications "$STAGE_DIR/Applications"
 cp "$BG_TIFF" "$STAGE_DIR/.background/background.tiff"
+chflags hidden "$STAGE_DIR/.background" 2>/dev/null || true
 
-# Create temporary read-write DMG
-hdiutil create -volname "Brimless" -srcfolder "$STAGE_DIR" -ov -format UDRW "$RW_DMG" >/dev/null
+# Create temporary read-write HFS+ DMG with extra headroom for .DS_Store
+hdiutil create -volname "Brimless" -srcfolder "$STAGE_DIR" -ov -fs HFS+ -format UDRW "$RW_DMG" >/dev/null
 
-# Mount and style the Finder window with custom Retina background & drag-to-Applications layout
-hdiutil attach -readwrite -noverify -noautoopen "$RW_DMG" -mountpoint "$MOUNT_DIR" >/dev/null
-sleep 1
+# Mount headlessly (works identically on local Macs and headless GitHub Actions CI — zero Finder GUI needed)
+hdiutil attach -readwrite -noverify -noautoopen -nobrowse "$RW_DMG" -mountpoint "$MOUNT_DIR" >/dev/null
 
-# Style Finder window via AppleScript (best-effort if Finder GUI is available; falls back cleanly on headless CI)
-osascript <<'APPLESCRIPT' || true
-tell application "Finder"
-  tell disk "Brimless"
-    open
-    set current view of container window to icon view
-    set toolbar visible of container window to false
-    set statusbar visible of container window to false
-    set bounds of container window to {240, 180, 900, 580}
-    set viewOptions to the icon view options of container window
-    set arrangement of viewOptions to not arranged
-    set icon size of viewOptions to 108
-    set text size of viewOptions to 13
-    set background picture of viewOptions to file ".background:background.tiff"
-    set position of item "Brimless.app" of container window to {175, 216}
-    set position of item "Applications" of container window to {485, 216}
-    update without registering applications
-    delay 1
-    close
-  end tell
-end tell
-APPLESCRIPT
+# Generate a genuine macOS Bookmark (`pBBk`) targeting the mounted volume's `.background/background.tiff`
+# and build a deterministic `.DS_Store` (bounds, hidden chrome, Retina background, icon positions).
+swift - "$MOUNT_DIR/.background/background.tiff" "$BMK_FILE" <<'SWIFT'
+import Foundation
+let target = URL(fileURLWithPath: CommandLine.arguments[1])
+let out = URL(fileURLWithPath: CommandLine.arguments[2])
+let data = try target.bookmarkData(options: [.suitableForBookmarkFile], includingResourceValuesForKeys: nil, relativeTo: nil)
+try data.write(to: out)
+SWIFT
+
+BG_DIR_INODE="$(stat -f%i "$MOUNT_DIR/.background")"
+BG_FILE_INODE="$(stat -f%i "$MOUNT_DIR/.background/background.tiff")"
+python3 "$ROOT_DIR/scripts/generate-dmg-dsstore.py" "$MOUNT_DIR/.DS_Store" "$BMK_FILE" "$BG_DIR_INODE" "$BG_FILE_INODE"
+chflags hidden "$MOUNT_DIR/.background" 2>/dev/null || true
 
 sync
 hdiutil detach "$MOUNT_DIR" >/dev/null

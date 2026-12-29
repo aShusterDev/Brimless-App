@@ -4,12 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Brimless — Free, Lightweight Mac Cleaner, Memory Monitor &amp; App Updater</title>
-  <meta name="description" content="A calm, native SwiftUI macOS utility for review-first Quick Scan, memory pressure, battery capacity, cycle count, charging wattage and CPU temperature, clean app uninstalls, big files, and Trash-first cleanup — free forever, BSD 3-Clause open source, without Full Disk Access." />
+  <meta name="description" content="A calm, free, open-source macOS utility. Review first, remove with confidence, restore anytime — without Full Disk Access." />
   <meta name="theme-color" content="#080c10" />
 
   <meta property="og:type" content="website" />
   <meta property="og:title" content="Brimless — Keep Your Mac Light, Clean &amp; Effortless" />
-  <meta property="og:description" content="Free, open-source native SwiftUI macOS utility: review-first Quick Scan, Memory &amp; Battery/Thermal Health, Clean App Uninstaller, Big Files, Cleanup History Put Back, and Software Updater — zero Full Disk Access." />
+  <meta property="og:description" content="A calm, free, open-source macOS utility. Review first, remove with confidence, restore anytime — without Full Disk Access." />
   <meta property="og:image" content="assets/app-preview.png" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Brimless for macOS" />
@@ -699,7 +699,7 @@
     /* Install Section */
     .dl-meta-bar {
       display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 12px;
       margin-bottom: 24px;
     }
@@ -891,7 +891,7 @@
       </div>
       <h1>Keep your Mac light, clean, and effortless.</h1>
       <p class="lead">
-        A calm, native SwiftUI utility for memory pressure, battery &amp; thermal health (cycle count, max capacity, charging wattage, and CPU temperature), clean app uninstalls, big files, and Trash-first cleanup — free forever, without Full Disk Access.
+        A calm, free, open-source macOS utility. Review first, remove with confidence, restore anytime — without Full Disk Access.
       </p>
 
       <div class="cta-group">
@@ -1398,7 +1398,7 @@
           <thead>
             <tr>
               <th>Feature</th>
-              <th class="col-brimless">Brimless (v2.0)</th>
+              <th class="col-brimless">Brimless</th>
               <th>Pearcleaner</th>
               <th>PureMac</th>
               <th>Mole</th>
@@ -1407,65 +1407,65 @@
           </thead>
           <tbody>
             <tr>
-              <th>Price</th>
-              <td class="col-brimless"><strong>Free</strong> (optional Ko-fi tips)</td>
-              <td>Free</td>
-              <td>Free</td>
-              <td>Free CLI (paid desktop app)</td>
-              <td>~US$40/yr or ~US$120 one-time</td>
-            </tr>
-            <tr>
-              <th>License</th>
-              <td class="col-brimless"><strong>BSD 3-Clause</strong> (open source)</td>
-              <td>Apache 2.0 + Commons Clause (source-available)</td>
-              <td>MIT (open source)</td>
-              <td>GPL-3.0 (CLI)</td>
-              <td>Proprietary (closed source)</td>
-            </tr>
-            <tr>
-              <th>Full Disk Access</th>
-              <td class="col-brimless"><strong>Never required</strong> (opt-in per-folder only in Big Files)</td>
-              <td>Required</td>
-              <td>Required</td>
-              <td>Required for deep scans</td>
-              <td>Required (direct edition)</td>
-            </tr>
-            <tr>
-              <th>Apple Notarized</th>
-              <td class="col-brimless"><strong>Yes</strong> (starting v2.0.0)</td>
-              <td>No (Gatekeeper bypass)</td>
+              <th>Clean Uninstaller</th>
+              <td class="col-brimless"><strong>Yes</strong></td>
               <td>Yes</td>
-              <td>CLI via Homebrew</td>
+              <td>Yes</td>
+              <td>Yes</td>
+              <td>Yes</td>
+            </tr>
+            <tr>
+              <th>Software Updater</th>
+              <td class="col-brimless"><strong>Yes</strong></td>
+              <td>No</td>
+              <td>No</td>
+              <td>No</td>
               <td>Yes</td>
             </tr>
             <tr>
               <th>Deletion Safety</th>
-              <td class="col-brimless"><strong>Trash-first + Put Back</strong> (only explicit Empty Trash is permanent)</td>
-              <td>Trash-first options</td>
-              <td>Trash-first + confirmed deep cache cleans</td>
-              <td>Trash default; supports permanent delete (<code>--permanent</code>)</td>
-              <td>Trash or permanent depending on module</td>
+              <td class="col-brimless"><strong>Trash + Put Back</strong></td>
+              <td>Trash</td>
+              <td>Trash + deep cleans</td>
+              <td>Trash or permanent</td>
+              <td>Trash or permanent</td>
+            </tr>
+            <tr>
+              <th>Full Disk Access</th>
+              <td class="col-brimless"><strong>Never required</strong></td>
+              <td>Required</td>
+              <td>Required</td>
+              <td>Deep scans only</td>
+              <td>Required</td>
             </tr>
             <tr>
               <th>Interface</th>
-              <td class="col-brimless">Native SwiftUI + Menu Bar</td>
-              <td>Native GUI</td>
-              <td>Native GUI + CLI</td>
-              <td>Terminal CLI (paid GUI)</td>
-              <td>Native GUI + Menu Bar</td>
+              <td class="col-brimless">Native app + Menu Bar</td>
+              <td>Native app</td>
+              <td>Native app + CLI</td>
+              <td>Terminal CLI</td>
+              <td>Native app + Menu Bar</td>
             </tr>
             <tr>
               <th>Telemetry / Accounts</th>
               <td class="col-brimless"><strong>None</strong></td>
               <td>None</td>
               <td>None</td>
-              <td>None (CLI)</td>
-              <td>Account / license activation</td>
+              <td>None</td>
+              <td>Account / license</td>
+            </tr>
+            <tr>
+              <th>Price</th>
+              <td class="col-brimless"><strong>Free</strong></td>
+              <td>Free</td>
+              <td>Free</td>
+              <td>Free CLI</td>
+              <td>$39.95/yr or $119.95 once</td>
             </tr>
           </tbody>
         </table>
       </div>
-      <p class="compare-note">Pricing and capabilities reflect public documentation as of December 2026.</p>
+      <p class="compare-note">Features and USD pricing reflect public documentation as of December 2026.</p>
     </section>
 
     <!-- Install Section -->
@@ -1473,24 +1473,20 @@
       <div class="sec-head">
         <span class="sec-kicker">Download &amp; Install</span>
         <h2>Two clean ways to get Brimless.</h2>
-        <p>Universal Binary for Apple Silicon (M1–M4) &amp; Intel Macs on macOS 14 Sonoma or newer.</p>
+        <p>Universal Binary for Apple Silicon &amp; Intel Macs on macOS 14 Sonoma or newer.</p>
       </div>
 
       <div class="dl-meta-bar">
         <div class="dl-meta-item glow-card">
-          <span class="dl-meta-label">Version</span>
-          <span class="dl-meta-val">v2.0.0 &middot; Universal</span>
+          <span class="dl-meta-label">Version &amp; Date</span>
+          <span class="dl-meta-val">v2.0.0 &middot; Dec 2026</span>
         </div>
         <div class="dl-meta-item glow-card">
-          <span class="dl-meta-label">Release Date</span>
-          <span class="dl-meta-val">December 2026</span>
-        </div>
-        <div class="dl-meta-item glow-card">
-          <span class="dl-meta-label">File Size</span>
+          <span class="dl-meta-label">Download Size</span>
           <span class="dl-meta-val">7.4 MB DMG &middot; 6.4 MB ZIP</span>
         </div>
         <div class="dl-meta-item glow-card">
-          <span class="dl-meta-label">Verification</span>
+          <span class="dl-meta-label">Checksum</span>
           <span class="dl-meta-val"><a href="https://github.com/aShusterDev/Brimless-App/releases/latest/download/checksums.txt">SHA-256 checksums.txt</a></span>
         </div>
       </div>
@@ -1502,12 +1498,11 @@
 
         <div class="install-steps">
           <div class="step-card glow-card">
-            <h4><span class="step-num">1</span> Direct Download (DMG or ZIP)</h4>
-            <p>Download the notarized <code>v2.0.0</code> installer and drag <strong>Brimless.app</strong> into <strong>Applications</strong>.</p>
+            <h4><span class="step-num">1</span> Direct Download</h4>
+            <p>Download the signed installer and drag <strong>Brimless.app</strong> into <strong>Applications</strong>.</p>
             <div class="dl-links-row">
-              <a class="dl-chip" href="https://github.com/aShusterDev/Brimless-App/releases/latest/download/Brimless.dmg">Brimless.dmg (7.4 MB)</a>
-              <a class="dl-chip subtle" href="https://github.com/aShusterDev/Brimless-App/releases/latest/download/Brimless-macOS.zip">Brimless-macOS.zip (6.4 MB)</a>
-              <a class="dl-chip subtle" href="https://github.com/aShusterDev/Brimless-App/releases/latest/download/checksums.txt">checksums.txt</a>
+              <a class="dl-chip" href="https://github.com/aShusterDev/Brimless-App/releases/latest/download/Brimless.dmg">Download DMG</a>
+              <a class="dl-chip subtle" href="https://github.com/aShusterDev/Brimless-App/releases/latest/download/Brimless-macOS.zip">Download ZIP</a>
             </div>
           </div>
           <div class="step-card glow-card">
@@ -1519,8 +1514,8 @@
             </div>
           </div>
           <div class="step-card glow-card">
-            <h4><span class="step-num">3</span> Signed Sparkle Updates</h4>
-            <p>Starting with <code>v2.0.0</code>, Brimless checks daily for EdDSA-verified updates and installs them cleanly from Settings.</p>
+            <h4><span class="step-num">3</span> Automatic Updates</h4>
+            <p>Updates are signed, verified, and installed automatically inside Brimless via Sparkle.</p>
           </div>
         </div>
       </div>
@@ -1531,17 +1526,17 @@
       <div class="sec-head">
         <span class="sec-kicker">FAQ</span>
         <h2>Straight answers before you install.</h2>
-        <p>How Brimless handles permissions, signing, updates, privacy, and uninstalling itself.</p>
+        <p>How Brimless handles permissions, updates, privacy, and uninstalling itself.</p>
       </div>
 
       <div class="faq-list">
         <details class="faq-item glow-card" open>
           <summary>
-            <span>Why doesn't Brimless ask for Full Disk Access — and what does that limit?</span>
+            <span>Why doesn't Brimless ask for Full Disk Access?</span>
             <span class="faq-chevron">+</span>
           </summary>
           <div class="faq-body">
-            Full Disk Access lets an app read your Mail, Messages, Safari history, Photos, and Keychains; Brimless is intentionally designed to work without it. In <strong>Big Files</strong>, Downloads, Documents, and Desktop are only scanned if you explicitly click to include them (using macOS's standard one-time per-folder prompt), and personal files are never auto-selected or part of Quick Scan. The trade-off is deliberate: Brimless does not scan Mail, Safari data, Photos, or offer malware scanning (macOS's built-in XProtect handles baseline malware defense).
+            Full Disk Access lets an app read your Mail, Messages, Safari history, Photos, and Keychains — Brimless is built so it never needs that access. Downloads, Documents, and Desktop stay untouched unless you explicitly include them in Big Files, and Mail, Safari, and Photos are never scanned.
           </div>
         </details>
 
@@ -1551,17 +1546,17 @@
             <span class="faq-chevron">+</span>
           </summary>
           <div class="faq-body">
-            Starting with <strong>v2.0.0</strong> (publishing at launch), official Brimless releases are signed with an Apple Developer ID certificate, notarized and stapled by Apple under Hardened Runtime with zero special entitlements, and pass Gatekeeper cleanly without right-click overrides. Existing <code>1.x</code> users who installed earlier ad-hoc builds will do a one-time manual download and drag-to-Applications upgrade to <code>v2.0.0</code>.
+            Yes. Official releases starting with <strong>v2.0.0</strong> are signed with an Apple Developer ID and notarized by Apple, so macOS opens them cleanly with no Gatekeeper warnings. Earlier <code>1.x</code> users only need to drag <code>v2.0.0</code> into Applications once to switch over.
           </div>
         </details>
 
         <details class="faq-item glow-card">
           <summary>
-            <span>How are automatic updates verified?</span>
+            <span>How are updates checked and verified?</span>
             <span class="faq-chevron">+</span>
           </summary>
           <div class="faq-body">
-            Starting with <strong>v2.0.0</strong>, updates are delivered via <strong>Sparkle 2</strong> with EdDSA cryptographic signature verification before archive extraction (<code>SUVerifyUpdateBeforeExtraction</code>) and a signed <code>appcast.xml</code> feed (<code>SURequireSignedFeed</code>). Brimless checks at most once per day (toggleable anytime in Settings), and the public verification key is committed in <code>scripts/SparklePublicKey.txt</code> so anyone can verify the shipped bundle matches the repository.
+            Brimless checks for updates at most once per day (which you can turn off anytime in Settings). Every update is cryptographically signed and verified automatically before installing — technical verification details are documented in <a href="https://github.com/aShusterDev/Brimless-App/blob/main/SECURITY.md" target="_blank" rel="noopener">SECURITY.md</a>.
           </div>
         </details>
 
@@ -1571,17 +1566,17 @@
             <span class="faq-chevron">+</span>
           </summary>
           <div class="faq-body">
-            Quit Brimless from the menu bar, then drag <code>Brimless.app</code> from <code>/Applications</code> to your Trash. To also clear its local Cleanup History log and preferences, move <code>~/Library/Application Support/Brimless</code> and <code>~/Library/Preferences/com.brimless.mac.plist</code> to Trash — Brimless installs no background daemons, login helpers, or system extensions.
+            Quit Brimless from the menu bar and drag <code>Brimless.app</code> from <code>/Applications</code> to Trash. Brimless installs no background daemons or system extensions; you can also remove <code>~/Library/Application Support/Brimless</code> and its preferences file if you want a clean slate.
           </div>
         </details>
 
         <details class="faq-item glow-card">
           <summary>
-            <span>What network calls or data collection does Brimless perform?</span>
+            <span>Does Brimless collect any data?</span>
             <span class="faq-chevron">+</span>
           </summary>
           <div class="faq-body">
-            None for tracking: Brimless has zero accounts, zero analytics, zero telemetry, and zero crash-reporting SDKs. It only makes outbound requests to check for its own signed updates and to look up newer versions of installed third-party apps when you run Software Updater or Quick Scan — see the full endpoint list on the <a href="privacy.html">Privacy &amp; Network Calls page</a>.
+            No. Brimless has zero accounts, analytics, or telemetry — it only goes online to check for its own updates and newer versions of apps you ask to check. See every request on the <a href="privacy.html">Privacy &amp; Network Calls page</a>.
           </div>
         </details>
       </div>

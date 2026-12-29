@@ -27,6 +27,9 @@ enum ThermalLevel: String, Sendable, Equatable {
 }
 
 struct BatteryThermalSnapshot: Sendable, Equatable {
+    static let lowBatteryThresholdPercent: Int = 10
+    static let highTemperatureThresholdC: Double = 70.0
+
     let hasBattery: Bool
     let chargePercent: Int
     let healthPercent: Int?
@@ -45,6 +48,33 @@ struct BatteryThermalSnapshot: Sendable, Equatable {
     var isBatteryDegraded: Bool {
         if let health = healthPercent { return health < 80 }
         return false
+    }
+
+    /// Battery turns amber only when unplugged (not charging) and strictly below 10%.
+    var isBatteryLow: Bool {
+        hasBattery && !isPluggedIn && !isCharging && chargePercent < Self.lowBatteryThresholdPercent
+    }
+
+    /// CPU / chip temperature turns amber strictly above 70°C.
+    var isTemperatureHigh: Bool {
+        guard let temp = temperatureC else { return false }
+        return temp > Self.highTemperatureThresholdC
+    }
+
+    var isThermalAlert: Bool {
+        thermal.isElevated || isTemperatureHigh
+    }
+
+    /// Battery pill label: when charging, displays percentage, dot, and adapter wattage (e.g. "85% · 35W"),
+    /// falling back to "85% · Charging" when system wattage is unavailable (never a guessed value).
+    var batteryReadoutLabel: String {
+        if isCharging {
+            if let watts = adapterWatts, watts > 0 {
+                return "\(chargePercent)% · \(watts)W"
+            }
+            return "\(chargePercent)% · Charging"
+        }
+        return "\(chargePercent)%"
     }
 
     var batteryIconName: String {
@@ -116,7 +146,7 @@ final class SystemHealthService: NSObject, UNUserNotificationCenterDelegate {
         center.delegate = self
         let flushAction = UNNotificationAction(
             identifier: Self.flushActionID,
-            title: "Flush Memory",
+            title: "Refresh Caches",
             options: []
         )
         let category = UNNotificationCategory(
@@ -170,7 +200,7 @@ final class SystemHealthService: NSObject, UNUserNotificationCenterDelegate {
         guard Bundle.main.bundleURL.pathExtension.lowercased() == "app" else { return }
         let content = UNMutableNotificationContent()
         content.title = "High Memory Pressure (\(usagePercent)% RAM)"
-        content.body = "Only \(ByteFormat.memoryString(available)) free. Click Flush Memory to release inactive caches."
+        content.body = "Only \(ByteFormat.memoryString(available)) available. Quit heavy apps in Brimless or refresh purgeable caches."
         content.sound = .default
         content.categoryIdentifier = Self.alertCategoryID
 
@@ -203,6 +233,20 @@ final class SystemHealthService: NSObject, UNUserNotificationCenterDelegate {
         completionHandler([.banner, .sound])
     }
 
+    nonisolated static func pollingInterval(windowVisible: Bool) -> Duration {
+        windowVisible ? .seconds(30) : .seconds(120)
+    }
+
+    private var hasVisibleMainWindow: Bool {
+        guard !NSApp.isHidden else { return false }
+        return NSApp.windows.contains { win in
+            win.canBecomeMain
+                && win.isVisible
+                && !win.isMiniaturized
+                && win.occlusionState.contains(.visible)
+        }
+    }
+
     func startMonitoring() {
         if !thermalObserverRegistered {
             thermalObserverRegistered = true
@@ -223,26 +267,33 @@ final class SystemHealthService: NSObject, UNUserNotificationCenterDelegate {
         pollTask?.cancel()
         pollTask = Task { [weak self] in
             while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(15))
+                guard let self else { break }
+                let visible = self.hasVisibleMainWindow
+                try? await Task.sleep(for: Self.pollingInterval(windowVisible: visible))
                 guard !Task.isCancelled else { break }
-                self?.refresh()
+                self.refresh(includeChipTemperature: self.hasVisibleMainWindow)
             }
         }
     }
 
     @objc private func handleThermalChange() {
-        refresh()
+        refresh(includeChipTemperature: hasVisibleMainWindow)
     }
 
-    func refresh() {
+    func refresh(includeChipTemperature: Bool = true) {
         let overrideMaxCap = profilerMaxCapacity
         let shouldLoadProfiler = !profilerMaxCapacityLoaded
         if shouldLoadProfiler {
             profilerMaxCapacityLoaded = true
         }
+        let existingTemp = snapshot.temperatureC
 
         Task.detached(priority: .utility) { [weak self] in
-            let next = Self.readHardwareSnapshot(profilerMaxCapacity: overrideMaxCap)
+            let next = Self.readHardwareSnapshot(
+                profilerMaxCapacity: overrideMaxCap,
+                includeChipTemperature: includeChipTemperature,
+                cachedTemperatureC: existingTemp
+            )
             await MainActor.run { [weak self] in
                 guard let self else { return }
                 if next != self.snapshot {
@@ -254,7 +305,11 @@ final class SystemHealthService: NSObject, UNUserNotificationCenterDelegate {
             // so the reported health % matches System Settings -> Battery Health 1-to-1.
             if shouldLoadProfiler && next.hasBattery {
                 if let exactMax = Self.readSystemProfilerMaxCapacity() {
-                    let refined = Self.readHardwareSnapshot(profilerMaxCapacity: exactMax)
+                    let refined = Self.readHardwareSnapshot(
+                        profilerMaxCapacity: exactMax,
+                        includeChipTemperature: false,
+                        cachedTemperatureC: next.temperatureC
+                    )
                     await MainActor.run { [weak self] in
                         guard let self else { return }
                         self.profilerMaxCapacity = exactMax
@@ -300,14 +355,7 @@ final class SystemHealthService: NSObject, UNUserNotificationCenterDelegate {
         return nil
     }
 
-    /// Reads Apple Silicon SoC / chip die temperature sensors (`PMU tdie*`, `PMU2 tdie*`, `eACC/pACC/SOC MTR`)
-    /// via zero-permission IOKit HID Event System. Falls back to `gas gauge battery` if no die sensors exist.
-    private nonisolated static func readAppleSiliconChipTemperatureC() -> Double? {
-        guard let handle = dlopen("/System/Library/Frameworks/IOKit.framework/IOKit", RTLD_NOW) else {
-            return nil
-        }
-        defer { dlclose(handle) }
-
+    private struct HIDTemperatureAPI: @unchecked Sendable {
         typealias CreateClientFn = @convention(c) (CFAllocator?) -> Unmanaged<CFTypeRef>?
         typealias SetMatchingFn = @convention(c) (CFTypeRef, CFDictionary) -> Void
         typealias CopyServicesFn = @convention(c) (CFTypeRef) -> Unmanaged<CFArray>?
@@ -315,25 +363,40 @@ final class SystemHealthService: NSObject, UNUserNotificationCenterDelegate {
         typealias CopyPropFn = @convention(c) (CFTypeRef, CFString) -> Unmanaged<CFTypeRef>?
         typealias GetFloatFn = @convention(c) (CFTypeRef, Int32) -> Double
 
-        guard
-            let createSym = dlsym(handle, "IOHIDEventSystemClientCreate"),
-            let matchSym = dlsym(handle, "IOHIDEventSystemClientSetMatching"),
-            let servicesSym = dlsym(handle, "IOHIDEventSystemClientCopyServices"),
-            let eventSym = dlsym(handle, "IOHIDServiceClientCopyEvent"),
-            let propSym = dlsym(handle, "IOHIDServiceClientCopyProperty"),
-            let floatSym = dlsym(handle, "IOHIDEventGetFloatValue")
-        else {
-            return nil
-        }
+        let createClient: CreateClientFn
+        let setMatching: SetMatchingFn
+        let copyServices: CopyServicesFn
+        let copyEvent: CopyEventFn
+        let copyProperty: CopyPropFn
+        let getFloat: GetFloatFn
 
-        let createClient = unsafeBitCast(createSym, to: CreateClientFn.self)
-        let setMatching = unsafeBitCast(matchSym, to: SetMatchingFn.self)
-        let copyServices = unsafeBitCast(servicesSym, to: CopyServicesFn.self)
-        let copyEvent = unsafeBitCast(eventSym, to: CopyEventFn.self)
-        let copyProperty = unsafeBitCast(propSym, to: CopyPropFn.self)
-        let getFloat = unsafeBitCast(floatSym, to: GetFloatFn.self)
+        nonisolated static let shared: HIDTemperatureAPI? = {
+            guard let handle = dlopen("/System/Library/Frameworks/IOKit.framework/IOKit", RTLD_NOW),
+                  let createSym = dlsym(handle, "IOHIDEventSystemClientCreate"),
+                  let matchSym = dlsym(handle, "IOHIDEventSystemClientSetMatching"),
+                  let servicesSym = dlsym(handle, "IOHIDEventSystemClientCopyServices"),
+                  let eventSym = dlsym(handle, "IOHIDServiceClientCopyEvent"),
+                  let propSym = dlsym(handle, "IOHIDServiceClientCopyProperty"),
+                  let floatSym = dlsym(handle, "IOHIDEventGetFloatValue")
+            else {
+                return nil
+            }
+            return HIDTemperatureAPI(
+                createClient: unsafeBitCast(createSym, to: CreateClientFn.self),
+                setMatching: unsafeBitCast(matchSym, to: SetMatchingFn.self),
+                copyServices: unsafeBitCast(servicesSym, to: CopyServicesFn.self),
+                copyEvent: unsafeBitCast(eventSym, to: CopyEventFn.self),
+                copyProperty: unsafeBitCast(propSym, to: CopyPropFn.self),
+                getFloat: unsafeBitCast(floatSym, to: GetFloatFn.self)
+            )
+        }()
+    }
 
-        guard let client = createClient(kCFAllocatorDefault)?.takeRetainedValue() else {
+    /// Reads Apple Silicon SoC / chip die temperature sensors (`PMU tdie*`, `PMU2 tdie*`, `eACC/pACC/SOC MTR`)
+    /// via zero-permission IOKit HID Event System (symbols resolved once per process).
+    private nonisolated static func readAppleSiliconChipTemperatureC() -> Double? {
+        guard let api = HIDTemperatureAPI.shared,
+              let client = api.createClient(kCFAllocatorDefault)?.takeRetainedValue() else {
             return nil
         }
 
@@ -341,9 +404,9 @@ final class SystemHealthService: NSObject, UNUserNotificationCenterDelegate {
             "PrimaryUsagePage": 0xff00,
             "PrimaryUsage": 5
         ]
-        setMatching(client, matching as CFDictionary)
+        api.setMatching(client, matching as CFDictionary)
 
-        guard let services = copyServices(client)?.takeRetainedValue() as? [CFTypeRef] else {
+        guard let services = api.copyServices(client)?.takeRetainedValue() as? [CFTypeRef] else {
             return nil
         }
 
@@ -354,13 +417,13 @@ final class SystemHealthService: NSObject, UNUserNotificationCenterDelegate {
         var fallbackTemps: [Double] = []
 
         for service in services {
-            guard let event = copyEvent(service, kIOHIDEventTypeTemperature, 0, 0)?.takeRetainedValue() else {
+            guard let event = api.copyEvent(service, kIOHIDEventTypeTemperature, 0, 0)?.takeRetainedValue() else {
                 continue
             }
-            let celsius = getFloat(event, kIOHIDEventFieldTemperatureLevel)
+            let celsius = api.getFloat(event, kIOHIDEventFieldTemperatureLevel)
             guard celsius > 10.0 && celsius < 115.0 else { continue }
 
-            let product = (copyProperty(service, "Product" as CFString)?.takeRetainedValue() as? String) ?? ""
+            let product = (api.copyProperty(service, "Product" as CFString)?.takeRetainedValue() as? String) ?? ""
             let lower = product.lowercased()
 
             if lower.contains("tdie") || lower.contains("mtr temp") || lower.contains("soc") {
@@ -379,9 +442,13 @@ final class SystemHealthService: NSObject, UNUserNotificationCenterDelegate {
         return nil
     }
 
-    private nonisolated static func readHardwareSnapshot(profilerMaxCapacity: Int?) -> BatteryThermalSnapshot {
+    private nonisolated static func readHardwareSnapshot(
+        profilerMaxCapacity: Int?,
+        includeChipTemperature: Bool,
+        cachedTemperatureC: Double?
+    ) -> BatteryThermalSnapshot {
         let thermal = ThermalLevel(state: ProcessInfo.processInfo.thermalState)
-        let chipTempC = readAppleSiliconChipTemperatureC()
+        let chipTempC = includeChipTemperature ? readAppleSiliconChipTemperatureC() : cachedTemperatureC
 
         let service = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("AppleSmartBattery"))
         guard service != IO_OBJECT_NULL else {

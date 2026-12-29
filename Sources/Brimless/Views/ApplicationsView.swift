@@ -66,6 +66,10 @@ private struct AppListRowView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityLabel("\(app.name)\(isRunning ? ", running" : "")")
+        .accessibilityValue(app.isSizeLoaded ? ByteFormat.string(app.sizeBytes) : "Calculating size")
+        .accessibilityHint("Inspects \(app.name) and its associated Library leftovers")
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
         .onHover { hovering in
             isHovered = hovering
         }
@@ -80,7 +84,7 @@ private struct AssociatedFileRowView: View {
 
     var body: some View {
         HStack(spacing: 11) {
-            MinimalCheckbox(isChecked: item.isSelected, action: onToggle)
+            MinimalCheckbox(isChecked: item.isSelected, label: "Select \(item.name)", action: onToggle)
 
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
@@ -125,6 +129,7 @@ private struct AssociatedFileRowView: View {
                 }
                 .buttonStyle(.plain)
                 .help("Reveal in Finder")
+                .accessibilityLabel("Reveal \(item.name) in Finder")
             }
 
             Text(ByteFormat.string(item.sizeBytes))
@@ -139,6 +144,8 @@ private struct AssociatedFileRowView: View {
             RoundedRectangle(cornerRadius: 9, style: .continuous)
                 .fill(isHovered ? BrimTheme.mint.opacity(0.05) : Color.clear)
         )
+        .contentShape(Rectangle())
+        .onTapGesture(perform: onToggle)
         .onHover { hovering in
             isHovered = hovering
         }
@@ -153,7 +160,7 @@ struct ApplicationsView: View {
     var body: some View {
         BrimAmbientCanvas(includeBackdrop: false) {
             GeometryReader { geo in
-                let isCompact = geo.size.width < 600
+                let isCompact = geo.size.width < 460
 
                 if isCompact {
                     ZStack {
@@ -169,7 +176,7 @@ struct ApplicationsView: View {
                 } else {
                     HStack(spacing: 0) {
                         appListPane
-                            .frame(width: min(312, max(240, geo.size.width * 0.40)))
+                            .frame(width: min(296, max(206, geo.size.width * 0.37)))
 
                         Rectangle()
                             .fill(Color.white.opacity(0.08))
@@ -180,6 +187,16 @@ struct ApplicationsView: View {
                     }
                 }
             }
+        }
+        .focusable()
+        .focusEffectDisabled()
+        .onKeyPress(.upArrow) {
+            scanner.stepSelection(by: -1)
+            return .handled
+        }
+        .onKeyPress(.downArrow) {
+            scanner.stepSelection(by: 1)
+            return .handled
         }
         .onAppear {
             if scanner.apps.isEmpty && !scanner.isScanning {
@@ -212,9 +229,9 @@ struct ApplicationsView: View {
             Button("Cancel", role: .cancel) {}
         } message: {
             let runningNote = (scanner.selectedApp.map { scanner.isAppRunning($0) } == true)
-                ? " It is currently running and will be quit first."
+                ? " after quitting the app"
                 : ""
-            Text("Selected files (\(ByteFormat.string(scanner.selectedAssociatedSize))) will be moved safely to your Trash.\(runningNote)")
+            Text("Selected files (\(ByteFormat.string(scanner.selectedAssociatedSize))) will be moved safely to Trash\(runningNote).")
         }
     }
 
@@ -239,6 +256,7 @@ struct ApplicationsView: View {
                     }
                     .buttonStyle(BrimSubtleButtonStyle(cornerRadius: 999, hoverFillOpacity: 0.12, restingFillOpacity: 0.05, showHoverBorder: true))
                     .help("Rescan installed applications")
+                    .accessibilityLabel("Rescan installed applications")
                 }
 
                 HStack(spacing: 7) {
@@ -327,6 +345,7 @@ struct ApplicationsView: View {
                     }
                     .padding(8)
                 }
+                .brimScrollIndicatorInset()
             }
         }
     }
@@ -339,6 +358,12 @@ struct ApplicationsView: View {
             VStack(spacing: 0) {
                 selectedAppHeader(app, showBackButton: showBackButton)
                 HairlineDivider()
+
+                if let dropNotice = scanner.dropFeedbackMessage {
+                    dropFeedbackBanner(dropNotice)
+                        .padding(.horizontal, 22)
+                        .padding(.top, 14)
+                }
 
                 if let error = scanner.errorMessage {
                     StatusBanner(icon: "exclamationmark.triangle.fill", text: error, tint: .red)
@@ -362,7 +387,6 @@ struct ApplicationsView: View {
                 HairlineDivider()
                 uninstallActionBar(for: app)
             }
-            .transition(.opacity.combined(with: .offset(y: 4)))
         } else {
             emptyInspectorState
         }
@@ -435,6 +459,7 @@ struct ApplicationsView: View {
                 }
                 .buttonStyle(BrimSubtleButtonStyle(cornerRadius: 8, hoverFillOpacity: 0.12, restingFillOpacity: 0.06, showHoverBorder: true))
                 .help("Reveal application in Finder")
+                .accessibilityLabel("Reveal \(app.name) in Finder")
             }
         }
         .padding(.horizontal, 20)
@@ -478,6 +503,7 @@ struct ApplicationsView: View {
                 .padding(.horizontal, 16)
                 .padding(.bottom, 16)
             }
+            .brimScrollIndicatorInset()
         }
     }
 
@@ -514,14 +540,56 @@ struct ApplicationsView: View {
             .buttonStyle(BrimDestructiveButtonStyle())
             .disabled(scanner.selectedAssociatedCount == 0 || scanner.isUninstalling)
             .opacity((scanner.selectedAssociatedCount == 0 || scanner.isUninstalling) ? 0.45 : 1)
+            .accessibilityLabel("Uninstall \(app.name)")
+            .accessibilityHint("Moves \(scanner.selectedAssociatedCount) selected items safely to Trash")
         }
         .padding(.horizontal, 22)
         .padding(.vertical, 14)
         .background(Color(nsColor: .controlBackgroundColor).opacity(0.5))
     }
 
+    private func dropFeedbackBanner(_ text: String) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: "shield.lefthalf.filled")
+                .font(.system(size: 13.5, weight: .semibold))
+                .foregroundStyle(BrimTheme.amberText)
+            Text(text)
+                .font(.system(size: 12.5, weight: .medium))
+                .foregroundStyle(.primary)
+            Spacer(minLength: 6)
+            Button {
+                withAnimation(BrimTheme.snappySpring) {
+                    scanner.clearDropFeedback()
+                }
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.system(size: 10.5, weight: .semibold))
+                    .foregroundStyle(.secondary)
+                    .padding(5)
+            }
+            .buttonStyle(BrimSubtleButtonStyle(cornerRadius: 6, hoverFillOpacity: 0.12))
+            .help("Dismiss")
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .background(
+            RoundedRectangle(cornerRadius: 11, style: .continuous)
+                .fill(BrimTheme.amber.opacity(0.12))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 11, style: .continuous)
+                .strokeBorder(BrimTheme.amber.opacity(0.28), lineWidth: 1)
+        )
+    }
+
     private var emptyInspectorState: some View {
         VStack(spacing: 16) {
+            if let dropNotice = scanner.dropFeedbackMessage {
+                dropFeedbackBanner(dropNotice)
+                    .frame(maxWidth: 440)
+                    .transition(.move(edge: .top).combined(with: .opacity))
+            }
+
             if let summary = scanner.lastSummary {
                 StatusBanner(
                     icon: "checkmark.circle.fill",
@@ -536,13 +604,13 @@ struct ApplicationsView: View {
                 Image(systemName: "square.stack.3d.up")
                     .font(.system(size: 34, weight: .light))
                     .foregroundStyle(BrimTheme.mintGradient)
-                Text("Select an Application")
+                Text(BrimStrings.localized("apps.empty_title"))
                     .font(.system(size: 16.5, weight: .semibold))
-                Text("Inspect any third-party app's caches, preferences, and support files before moving everything safely to Trash.")
+                Text("Select or drag a third-party app to inspect its Library leftovers before moving them to Trash.")
                     .font(.system(size: 13))
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
-                    .frame(maxWidth: 350)
+                    .frame(maxWidth: 360)
             }
         }
         .padding(32)

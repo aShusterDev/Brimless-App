@@ -6,8 +6,13 @@ enum JunkCategoryKind: String, CaseIterable, Identifiable, Sendable {
     case userLogs = "Application Logs"
     case orphanedLeftovers = "Orphaned App Leftovers"
     case xcodeDerived = "Xcode Derived Data"
+    case developerCaches = "Developer Caches"
 
     var id: String { rawValue }
+
+    var isExcludedFromQuickScan: Bool {
+        self == .developerCaches
+    }
 
     var subtitle: String {
         switch self {
@@ -19,6 +24,8 @@ enum JunkCategoryKind: String, CaseIterable, Identifiable, Sendable {
             return "Ghost support files & saved states left behind by deleted apps (opt-in)"
         case .xcodeDerived:
             return "Re-buildable Xcode build intermediates"
+        case .developerCaches:
+            return "Opt-in developer package caches rebuilt on next install"
         }
     }
 
@@ -28,6 +35,7 @@ enum JunkCategoryKind: String, CaseIterable, Identifiable, Sendable {
         case .userLogs: return "doc.text"
         case .orphanedLeftovers: return "wand.and.stars"
         case .xcodeDerived: return "hammer"
+        case .developerCaches: return "chevron.left.forwardslash.chevron.right"
         }
     }
 }
@@ -39,6 +47,13 @@ struct JunkItem: Identifiable, Sendable, Equatable {
     let sizeBytes: UInt64
     let category: JunkCategoryKind
     var isSelected: Bool
+
+    func displayPath(homePath: String = SystemSafetyGuard.defaultHomePath) -> String {
+        if url.path.hasPrefix(homePath) {
+            return "~" + url.path.dropFirst(homePath.count)
+        }
+        return url.path
+    }
 }
 
 struct JunkCategoryGroup: Identifiable, Sendable, Equatable {
@@ -77,6 +92,7 @@ final class JunkCleanerService {
     private(set) var lastCleanedBytes: UInt64?
     private(set) var lastCleanedCount: Int = 0
     private(set) var errorMessage: String?
+    weak var historyService: CleanupHistoryService?
 
     var orphanedLeftoverCount: Int {
         groups.first(where: { $0.kind == .orphanedLeftovers })?.items.count ?? 0
@@ -84,6 +100,10 @@ final class JunkCleanerService {
 
     var orphanedLeftoverBytes: UInt64 {
         groups.first(where: { $0.kind == .orphanedLeftovers })?.totalBytes ?? 0
+    }
+
+    var totalFoundBytes: UInt64 {
+        groups.reduce(0) { $0 + $1.totalBytes }
     }
 
     var totalSelectedBytes: UInt64 {
@@ -94,12 +114,33 @@ final class JunkCleanerService {
         groups.reduce(0) { $0 + $1.items.filter(\.isSelected).count }
     }
 
+    /// Groups eligible for Quick Scan (strictly excludes opt-in Developer Caches).
+    var quickScanGroups: [JunkCategoryGroup] {
+        groups.filter { !$0.kind.isExcludedFromQuickScan }
+    }
+
+    var quickScanTotalBytes: UInt64 {
+        quickScanGroups.reduce(0) { $0 + $1.totalBytes }
+    }
+
+    var quickScanSelectedBytes: UInt64 {
+        quickScanGroups.reduce(0) { $0 + $1.selectedBytes }
+    }
+
+    var quickScanSelectedCount: Int {
+        quickScanGroups.reduce(0) { $0 + $1.items.filter(\.isSelected).count }
+    }
+
+    var allQuickScanItemsSelected: Bool {
+        !quickScanGroups.isEmpty && quickScanGroups.allSatisfy(\.allSelected)
+    }
+
     var allItemsSelected: Bool {
         !groups.isEmpty && groups.allSatisfy(\.allSelected)
     }
 
-    func setAllSelected(_ selected: Bool) {
-        for gIdx in groups.indices {
+    func setAllSelected(_ selected: Bool, excludingCategories: Set<JunkCategoryKind> = []) {
+        for gIdx in groups.indices where !excludingCategories.contains(groups[gIdx].kind) {
             for iIdx in groups[gIdx].items.indices {
                 groups[gIdx].items[iIdx].isSelected = selected
             }
@@ -179,34 +220,52 @@ final class JunkCleanerService {
     }
 
     @discardableResult
-    func cleanSelected() async -> (reclaimedBytes: UInt64, removedCount: Int)? {
+    func cleanSelected(excludingCategories: Set<JunkCategoryKind> = []) async -> (reclaimedBytes: UInt64, removedCount: Int)? {
         guard !isCleaning else { return nil }
-        let selectedItems = groups.flatMap { $0.items.filter(\.isSelected) }
+        let selectedItems = groups
+            .filter { !excludingCategories.contains($0.kind) }
+            .flatMap { $0.items.filter(\.isSelected) }
         guard !selectedItems.isEmpty else { return nil }
 
         isCleaning = true
         errorMessage = nil
 
-        let result = await Task.detached(priority: .userInitiated) { () -> (UInt64, Int) in
+        let result = await Task.detached(priority: .userInitiated) { () -> (UInt64, Int, [RecordedTrashMove]) in
             let fm = FileManager.default
             var reclaimed: UInt64 = 0
             var removed = 0
+            var moves: [RecordedTrashMove] = []
 
             for item in selectedItems {
-                guard fm.fileExists(atPath: item.url.path),
-                      SystemSafetyGuard.isSafeToTrash(item.url) else { continue }
+                let passesGuard: Bool
+                if item.category == .developerCaches {
+                    passesGuard = SystemSafetyGuard.isSafeDevCacheItem(item.url)
+                } else {
+                    passesGuard = SystemSafetyGuard.isSafeToTrash(item.url)
+                }
+                guard fm.fileExists(atPath: item.url.path), passesGuard else { continue }
                 do {
                     var outURL: NSURL?
                     try fm.trashItem(at: item.url, resultingItemURL: &outURL)
                     reclaimed += item.sizeBytes
                     removed += 1
+                    moves.append(
+                        RecordedTrashMove(
+                            source: .junk,
+                            itemName: item.name,
+                            originalPath: item.url.path,
+                            trashedPath: outURL?.path,
+                            sizeBytes: item.sizeBytes
+                        )
+                    )
                 } catch {
                     // Skip locked or in-use caches safely.
                 }
             }
-            return (reclaimed, removed)
+            return (reclaimed, removed, moves)
         }.value
 
+        historyService?.recordBatch(result.2)
         lastCleanedBytes = result.0
         lastCleanedCount = result.1
         isCleaning = false
@@ -214,20 +273,28 @@ final class JunkCleanerService {
         return (result.0, result.1)
     }
 
-    private nonisolated static func performScan() -> [JunkCategoryGroup] {
+    nonisolated static func performScan(
+        home: URL = FileManager.default.homeDirectoryForCurrentUser,
+        installedBundleIDs: Set<String>? = nil
+    ) -> [JunkCategoryGroup] {
         let fm = FileManager.default
-        let home = fm.homeDirectoryForCurrentUser
+        let resolvedHomePath = home.standardizedFileURL.resolvingSymlinksInPath().path
 
         var result: [JunkCategoryGroup] = []
 
-        // 1. User Caches (skip com.apple.* for safety)
+        // 1. User Caches (skip com.apple.* for safety, and skip scoped developer caches handled in opt-in section)
+        let devCacheNamesInLibrary: Set<String> = ["homebrew", "pip", "yarn", "pnpm"]
         let cachesURL = home.appendingPathComponent("Library/Caches")
         let cacheItems = scanDirectory(
             cachesURL,
             category: .userCaches,
-            defaultSelected: true,
+            defaultSelected: false,
+            homePath: resolvedHomePath,
             skipPredicate: { name in
-                name.hasPrefix("com.apple.") || name.hasPrefix("CloudKit") || name == "com.brimless.mac"
+                name.hasPrefix("com.apple.")
+                    || name.hasPrefix("CloudKit")
+                    || name == "com.brimless.mac"
+                    || devCacheNamesInLibrary.contains(name.lowercased())
             }
         )
         if !cacheItems.isEmpty {
@@ -236,14 +303,19 @@ final class JunkCleanerService {
 
         // 2. User Logs
         let logsURL = home.appendingPathComponent("Library/Logs")
-        let logItems = scanDirectory(logsURL, category: .userLogs, defaultSelected: true)
+        let logItems = scanDirectory(logsURL, category: .userLogs, defaultSelected: false, homePath: resolvedHomePath)
         if !logItems.isEmpty {
             result.append(JunkCategoryGroup(kind: .userLogs, items: logItems))
         }
 
         // 3. Orphaned App Leftovers ("Ghost Files" from already-deleted apps — conservative opt-in)
         let existingPaths = Set(cacheItems.map(\.id) + logItems.map(\.id))
-        let orphanItems = scanOrphanedLeftovers(home: home, excludingPaths: existingPaths)
+        let orphanItems = scanOrphanedLeftovers(
+            home: home,
+            homePath: resolvedHomePath,
+            excludingPaths: existingPaths,
+            installedBundleIDs: installedBundleIDs
+        )
         if !orphanItems.isEmpty {
             result.append(JunkCategoryGroup(kind: .orphanedLeftovers, items: orphanItems))
         }
@@ -251,13 +323,68 @@ final class JunkCleanerService {
         // 4. Xcode DerivedData (if present)
         let derivedURL = home.appendingPathComponent("Library/Developer/Xcode/DerivedData")
         if fm.fileExists(atPath: derivedURL.path) {
-            let derivedItems = scanDirectory(derivedURL, category: .xcodeDerived, defaultSelected: false)
+            let derivedItems = scanDirectory(derivedURL, category: .xcodeDerived, defaultSelected: false, homePath: resolvedHomePath)
             if !derivedItems.isEmpty {
                 result.append(JunkCategoryGroup(kind: .xcodeDerived, items: derivedItems))
             }
         }
 
+        // 5. Scoped Developer Caches (opt-in only, never auto-selected, excluded from Quick Scan, Trash-only)
+        let devCacheItems = scanScopedDeveloperCaches(home: home, homePath: resolvedHomePath)
+        if !devCacheItems.isEmpty {
+            result.append(JunkCategoryGroup(kind: .developerCaches, items: devCacheItems))
+        }
+
         return result
+    }
+
+    private nonisolated static func scanScopedDeveloperCaches(
+        home: URL,
+        homePath: String
+    ) -> [JunkItem] {
+        let targets: [(label: String, relativePath: String)] = [
+            ("Homebrew", "Library/Caches/Homebrew"),
+            ("pip", "Library/Caches/pip"),
+            ("Yarn", "Library/Caches/Yarn"),
+            ("pnpm", "Library/Caches/pnpm"),
+            ("npm", ".npm/_cacache"),
+            ("Gradle", ".gradle/caches"),
+            ("Cargo Cache", ".cargo/registry/cache"),
+            ("Cargo Sources", ".cargo/registry/src")
+        ]
+
+        let fm = FileManager.default
+        var items: [JunkItem] = []
+
+        for target in targets {
+            let dir = home.appendingPathComponent(target.relativePath, isDirectory: true)
+            guard fm.fileExists(atPath: dir.path),
+                  let entries = try? fm.contentsOfDirectory(
+                      at: dir,
+                      includingPropertiesForKeys: [.isDirectoryKey],
+                      options: []
+                  ) else { continue }
+
+            for entry in entries {
+                let rawName = entry.lastPathComponent
+                guard rawName != ".", rawName != "..", rawName != ".DS_Store" else { continue }
+                guard SystemSafetyGuard.isSafeDevCacheItem(entry, homePath: homePath) else { continue }
+                let size = FileSizing.sizeOfItem(at: entry)
+                guard size > 0 else { continue }
+                items.append(
+                    JunkItem(
+                        id: entry.standardizedFileURL.path,
+                        url: entry,
+                        name: "\(target.label) · \(rawName)",
+                        sizeBytes: size,
+                        category: .developerCaches,
+                        isSelected: false
+                    )
+                )
+            }
+        }
+
+        return items.sorted { $0.sizeBytes > $1.sizeBytes }
     }
 
     private nonisolated static func measureTrashSafely() -> (bytes: UInt64, count: Int, readable: Bool) {
@@ -281,9 +408,14 @@ final class JunkCleanerService {
 
     /// Conservatively detects reverse-DNS support folders, saved states, and preferences left behind
     /// by third-party apps that are no longer installed in /Applications, ~/Applications, or /System/Applications.
-    private nonisolated static func scanOrphanedLeftovers(home: URL, excludingPaths: Set<String>) -> [JunkItem] {
+    private nonisolated static func scanOrphanedLeftovers(
+        home: URL,
+        homePath: String,
+        excludingPaths: Set<String>,
+        installedBundleIDs: Set<String>? = nil
+    ) -> [JunkItem] {
         let fm = FileManager.default
-        let installedIDs = collectAllInstalledBundleIDs()
+        let installedIDs = installedBundleIDs ?? collectAllInstalledBundleIDs()
         guard !installedIDs.isEmpty else { return [] }
 
         // Conservative vendor/runtime prefixes that host shared non-app tools or helpers
@@ -317,7 +449,7 @@ final class JunkCleanerService {
 
             for entry in entries {
                 let stdPath = entry.standardizedFileURL.path
-                guard !seen.contains(stdPath), SystemSafetyGuard.isSafeToTrash(entry) else { continue }
+                guard !seen.contains(stdPath), SystemSafetyGuard.isSafeToTrash(entry, homePath: homePath) else { continue }
 
                 let fileName = entry.lastPathComponent
                 let lower = fileName.lowercased()
@@ -416,6 +548,7 @@ final class JunkCleanerService {
         _ dir: URL,
         category: JunkCategoryKind,
         defaultSelected: Bool,
+        homePath: String,
         skipPredicate: ((String) -> Bool)? = nil
     ) -> [JunkItem] {
         let fm = FileManager.default
@@ -431,7 +564,7 @@ final class JunkCleanerService {
         for entry in entries {
             let name = entry.lastPathComponent
             if let skipPredicate, skipPredicate(name) { continue }
-            guard SystemSafetyGuard.isSafeToTrash(entry) else { continue }
+            guard SystemSafetyGuard.isSafeToTrash(entry, homePath: homePath) else { continue }
             let size = FileSizing.sizeOfItem(at: entry)
             guard size > 0 else { continue }
             items.append(

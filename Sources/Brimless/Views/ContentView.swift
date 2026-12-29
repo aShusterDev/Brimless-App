@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import UniformTypeIdentifiers
 
 enum SidebarDestination: String, CaseIterable, Identifiable {
     case quickScan = "Quick Scan"
@@ -7,14 +8,30 @@ enum SidebarDestination: String, CaseIterable, Identifiable {
     case applications = "Applications"
     case softwareUpdater = "Software Updater"
     case junk = "System Junk"
+    case bigFiles = "Big Files"
     case startup = "Startup Items"
+    case history = "History"
     case settings = "Settings"
 
     static var mainNavItems: [SidebarDestination] {
-        [.quickScan, .memory, .applications, .softwareUpdater, .junk, .startup]
+        [.quickScan, .memory, .applications, .softwareUpdater, .junk, .bigFiles, .startup, .history]
     }
 
     var id: String { rawValue }
+
+    var localizedTitle: String {
+        switch self {
+        case .quickScan: return BrimStrings.localized("nav.quick_scan")
+        case .memory: return BrimStrings.localized("nav.memory")
+        case .applications: return BrimStrings.localized("nav.applications")
+        case .softwareUpdater: return BrimStrings.localized("nav.software_updater")
+        case .junk: return BrimStrings.localized("nav.system_junk")
+        case .bigFiles: return BrimStrings.localized("nav.big_files")
+        case .startup: return BrimStrings.localized("nav.startup_items")
+        case .history: return BrimStrings.localized("nav.history")
+        case .settings: return BrimStrings.localized("nav.settings")
+        }
+    }
 
     var icon: String {
         switch self {
@@ -23,7 +40,9 @@ enum SidebarDestination: String, CaseIterable, Identifiable {
         case .applications: return "square.grid.2x2"
         case .softwareUpdater: return "arrow.down.app"
         case .junk: return "sparkles"
+        case .bigFiles: return "doc.text.magnifyingglass"
         case .startup: return "bolt.circle"
+        case .history: return "clock.arrow.circlepath"
         case .settings: return "gearshape.fill"
         }
     }
@@ -183,6 +202,9 @@ private struct AnimatedSidebarActionPill: View {
         }
         .buttonStyle(.plain)
         .help(helpText)
+        .accessibilityLabel(title)
+        .accessibilityHint(helpText)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
         .animation(BrimTheme.snappySpring, value: isHovered)
         .animation(BrimTheme.snappySpring, value: isPressed)
         .onHover { isHovered = $0 }
@@ -241,7 +263,7 @@ private struct HardwareTelemetryMorphPill: View {
                     .foregroundStyle(restAlert ? Color.orange : .primary.opacity(0.90))
                     .monospacedDigit()
                     .lineLimit(1)
-                    .minimumScaleFactor(0.82)
+                    .minimumScaleFactor(0.72)
                     .opacity(isHovered ? 0 : 1)
                     .offset(y: isHovered ? -4 : 0)
                     .scaleEffect(isHovered ? 0.94 : 1.0)
@@ -251,27 +273,44 @@ private struct HardwareTelemetryMorphPill: View {
                     .foregroundStyle(hoverAlert ? Color.orange : BrimTheme.mint)
                     .monospacedDigit()
                     .lineLimit(1)
-                    .minimumScaleFactor(0.80)
+                    .minimumScaleFactor(0.75)
                     .opacity(isHovered ? 1 : 0)
                     .offset(y: isHovered ? 0 : 4)
                     .scaleEffect(isHovered ? 1.0 : 0.94)
             }
         }
         .frame(maxWidth: .infinity)
-        .padding(.horizontal, 8)
+        .padding(.horizontal, 7)
         .padding(.vertical, 5)
         .background(
             Capsule(style: .continuous)
-                .fill(isHovered ? glowColor.opacity(0.15) : Color.primary.opacity(0.055))
-                .shadow(color: glowColor.opacity(isHovered ? 0.18 : 0), radius: isHovered ? 6 : 0, y: 1.5)
+                .fill(
+                    activeAlert
+                        ? Color.orange.opacity(isHovered ? 0.22 : 0.12)
+                        : (isHovered ? glowColor.opacity(0.15) : Color.primary.opacity(0.055))
+                )
+                .shadow(
+                    color: activeAlert
+                        ? Color.orange.opacity(isHovered ? 0.28 : 0.16)
+                        : glowColor.opacity(isHovered ? 0.18 : 0),
+                    radius: activeAlert ? (isHovered ? 7 : 5) : (isHovered ? 6 : 0),
+                    y: 1.5
+                )
         )
         .overlay(
             Capsule(style: .continuous)
-                .strokeBorder(isHovered ? glowColor.opacity(0.42) : Color.white.opacity(0.095), lineWidth: 1)
+                .strokeBorder(
+                    activeAlert
+                        ? Color.orange.opacity(isHovered ? 0.52 : 0.36)
+                        : (isHovered ? glowColor.opacity(0.42) : Color.white.opacity(0.095)),
+                    lineWidth: 1
+                )
         )
         .offset(y: isHovered ? -0.5 : 0)
         .contentShape(Capsule())
         .help(helpText)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(helpText)
         .animation(BrimTheme.snappySpring, value: isHovered)
         .onHover { isHovered = $0 }
     }
@@ -298,11 +337,25 @@ private struct CollapsedHardwareIconBadge: View {
             .frame(width: width, height: 22)
             .background(
                 RoundedRectangle(cornerRadius: 6, style: .continuous)
-                    .fill(isHovered ? glowColor.opacity(0.18) : Color.primary.opacity(0.055))
+                    .fill(
+                        isAlert
+                            ? Color.orange.opacity(isHovered ? 0.24 : 0.13)
+                            : (isHovered ? glowColor.opacity(0.18) : Color.primary.opacity(0.055))
+                    )
+                    .shadow(
+                        color: isAlert ? Color.orange.opacity(isHovered ? 0.28 : 0.16) : .clear,
+                        radius: isAlert ? 5 : 0,
+                        y: 1
+                    )
             )
             .overlay(
                 RoundedRectangle(cornerRadius: 6, style: .continuous)
-                    .strokeBorder(isHovered ? glowColor.opacity(0.45) : Color.white.opacity(0.10), lineWidth: 1)
+                    .strokeBorder(
+                        isAlert
+                            ? Color.orange.opacity(isHovered ? 0.55 : 0.38)
+                            : (isHovered ? glowColor.opacity(0.45) : Color.white.opacity(0.10)),
+                        lineWidth: 1
+                    )
             )
             .contentShape(Rectangle())
             .help(helpText)
@@ -320,15 +373,20 @@ struct ContentView: View {
     let appScanner: AppScannerService
     let softwareUpdater: SoftwareUpdaterService
     let junkCleaner: JunkCleanerService
+    let bigFilesService: BigFilesService
+    let historyService: CleanupHistoryService
     @Bindable var updateService: UpdateService
     let actionHUD: ActionHUDService
 
     @Environment(\.openWindow) private var openWindow
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @ViewState private var selection: SidebarDestination = .quickScan
+    @ViewState private var previousSelection: SidebarDestination = .quickScan
     @ViewState private var hoveredNav: SidebarDestination?
     @ViewState private var userCollapsedSidebar: Bool = false
     @ViewState private var isWindowTooNarrow: Bool = false
+    @ViewState private var isDropTargeted: Bool = false
     @Namespace private var sidebarNamespace
 
     private let minWidthForExpandedSidebar: CGFloat = 680
@@ -365,10 +423,19 @@ struct ContentView: View {
                             ))
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .animation(BrimTheme.smoothSpring, value: selection)
+                    .animation(reduceMotion ? nil : BrimTheme.smoothSpring, value: selection)
                 }
 
                 ActionHUDOverlayView(hud: actionHUD)
+
+                if isDropTargeted {
+                    appDropOverlay
+                        .transition(.opacity.combined(with: .scale(scale: 0.98)))
+                }
+            }
+            .animation(BrimTheme.snappySpring, value: isDropTargeted)
+            .onDrop(of: [.fileURL], isTargeted: $isDropTargeted) { providers in
+                handleDroppedFileProviders(providers)
             }
             .background(MainWindowGlassConfigurator())
             .onChange(of: geo.size.width) { _, newWidth in
@@ -389,6 +456,19 @@ struct ContentView: View {
                 if narrow {
                     userCollapsedSidebar = true
                 }
+                memoryService.setMemoryTabVisible(selection == .memory)
+                if let pendingURL = AppDelegate.pendingDroppedAppURL {
+                    AppDelegate.pendingDroppedAppURL = nil
+                    inspectDroppedAppURL(pendingURL)
+                }
+            }
+            .onChange(of: selection) { oldValue, newSelection in
+                if oldValue != .settings && newSelection == .settings {
+                    previousSelection = oldValue
+                } else if newSelection != .settings {
+                    previousSelection = newSelection
+                }
+                memoryService.setMemoryTabVisible(newSelection == .memory)
             }
         }
         .frame(minWidth: 500, minHeight: 440)
@@ -415,42 +495,129 @@ struct ContentView: View {
                 }
             }
         }
+        .onReceive(NotificationCenter.default.publisher(for: .brimlessInspectDroppedApp)) { note in
+            guard let url = note.userInfo?["url"] as? URL else { return }
+            AppDelegate.pendingDroppedAppURL = nil
+            inspectDroppedAppURL(url)
+        }
+    }
+
+    private var appDropOverlay: some View {
+        ZStack {
+            Color.black.opacity(0.45)
+                .ignoresSafeArea()
+
+            VStack(spacing: 12) {
+                ZStack {
+                    Circle()
+                        .fill(BrimTheme.mint.opacity(0.18))
+                        .frame(width: 58, height: 58)
+                    Image(systemName: "square.and.arrow.down.on.square")
+                        .font(.system(size: 24, weight: .semibold))
+                        .foregroundStyle(BrimTheme.mintGradient)
+                }
+
+                Text(BrimStrings.localized("apps.drop_title"))
+                    .font(.system(size: 16.5, weight: .semibold))
+                    .tracking(-0.2)
+
+                Text(BrimStrings.localized("apps.drop_subtitle"))
+                    .font(.system(size: 12.5))
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: 300)
+            }
+            .padding(.horizontal, 34)
+            .padding(.vertical, 28)
+            .background(
+                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                    .fill(.regularMaterial)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 20, style: .continuous)
+                            .strokeBorder(
+                                BrimTheme.mint.opacity(0.65),
+                                style: StrokeStyle(lineWidth: 1.5, dash: [7, 5])
+                            )
+                    )
+                    .shadow(color: BrimTheme.mint.opacity(0.22), radius: 24, y: 8)
+            )
+        }
+        .allowsHitTesting(false)
+    }
+
+    private func handleDroppedFileProviders(_ providers: [NSItemProvider]) -> Bool {
+        guard let provider = providers.first(where: { $0.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier) }) else {
+            return false
+        }
+        provider.loadItem(forTypeIdentifier: UTType.fileURL.identifier, options: nil) { item, _ in
+            let resolvedURL: URL?
+            if let data = item as? Data {
+                resolvedURL = URL(dataRepresentation: data, relativeTo: nil)
+            } else if let url = item as? URL {
+                resolvedURL = url
+            } else if let nsurl = item as? NSURL {
+                resolvedURL = nsurl as URL
+            } else {
+                resolvedURL = nil
+            }
+            guard let fileURL = resolvedURL, fileURL.isFileURL else { return }
+            Task { @MainActor in
+                inspectDroppedAppURL(fileURL)
+            }
+        }
+        return true
+    }
+
+    private func toggleSettingsView() {
+        withAnimation(reduceMotion ? nil : BrimTheme.smoothSpring) {
+            if selection == .settings {
+                selection = previousSelection == .settings ? .quickScan : previousSelection
+            } else {
+                previousSelection = selection
+                selection = .settings
+            }
+        }
+    }
+
+    private func inspectDroppedAppURL(_ url: URL) {
+        withAnimation(BrimTheme.smoothSpring) {
+            selection = .applications
+        }
+        appScanner.inspectDroppedApp(at: url)
     }
 
     private var sidebar: some View {
         VStack(alignment: isCollapsed ? .center : .leading, spacing: 0) {
-            // Top Brand Header + Collapse Toggle (spaced cleanly below traffic lights)
+            // Top Brand Header + Collapse Toggle (spaced cleanly below traffic lights; version lives in Settings)
             if isCollapsed {
-                VStack(spacing: 10) {
+                VStack(spacing: 12) {
                     BrimlessLogoView(size: 30, showHolidayHat: true)
                         .shadow(color: BrimTheme.mint.opacity(0.28), radius: 8, y: 2)
 
                     sidebarToggleButton
                 }
-                .padding(.top, 36)
-                .padding(.bottom, 18)
+                .id("sidebar-header-collapsed")
+                .transition(.opacity)
+                .padding(.top, 38)
+                .padding(.bottom, 16)
             } else {
                 HStack(spacing: 10) {
                     BrimlessLogoView(size: 30, showHolidayHat: true)
                         .shadow(color: BrimTheme.mint.opacity(0.28), radius: 8, y: 2)
 
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text("Brimless")
-                            .font(.system(size: 15.5, weight: .semibold))
-                            .tracking(-0.3)
-                        Text("v\(updateService.currentVersion)")
-                            .font(.system(size: 10, weight: .medium))
-                            .foregroundStyle(BrimTheme.accentText.opacity(0.9))
-                            .monospacedDigit()
-                    }
+                    Text("Brimless")
+                        .font(.system(size: 16, weight: .semibold))
+                        .tracking(-0.3)
 
                     Spacer(minLength: 4)
 
                     sidebarToggleButton
                 }
+                .id("sidebar-header-expanded")
+                .transition(.opacity)
                 .padding(.horizontal, 15)
-                .padding(.top, 36)
-                .padding(.bottom, 20)
+                .padding(.top, 38)
+                .padding(.bottom, 18)
             }
 
             // Navigation items
@@ -513,18 +680,6 @@ struct ContentView: View {
                 }
 
                 AnimatedSidebarActionPill(
-                    title: "Submit Feedback",
-                    icon: "bubble.left.and.text.bubble.right",
-                    trailingIcon: "arrow.up.right",
-                    accent: .neutral,
-                    isCollapsed: isCollapsed,
-                    showDot: false,
-                    helpText: "Submit Feedback"
-                ) {
-                    NSWorkspace.shared.open(UpdateService.feedbackURL)
-                }
-
-                AnimatedSidebarActionPill(
                     title: "Buy Me a Coffee",
                     icon: "cup.and.saucer.fill",
                     trailingIcon: "heart.fill",
@@ -571,9 +726,7 @@ struct ContentView: View {
                         Spacer(minLength: 4)
 
                         AnimatedSettingsIconButton(isActive: selection == .settings) {
-                            withAnimation(BrimTheme.smoothSpring) {
-                                selection = .settings
-                            }
+                            toggleSettingsView()
                         }
                     }
 
@@ -587,9 +740,7 @@ struct ContentView: View {
                     collapsedHardwareTelemetryRow
 
                     AnimatedSettingsIconButton(isActive: selection == .settings, compactWidth: 44) {
-                        withAnimation(BrimTheme.smoothSpring) {
-                            selection = .settings
-                        }
+                        toggleSettingsView()
                     }
                 }
                 .padding(.bottom, 12)
@@ -649,11 +800,11 @@ struct ContentView: View {
 
     private var batteryHelpText: String {
         let hw = systemHealth.snapshot
-        var parts: [String] = ["Battery: \(hw.chargePercent)%"]
+        var parts: [String] = ["Battery: \(hw.batteryReadoutLabel)"]
         if let health = hw.healthPercent {
             parts.append("Maximum Capacity: \(health)% (\(hw.conditionLabel))")
         }
-        if let watts = hw.adapterWatts, hw.isPluggedIn {
+        if let watts = hw.adapterWatts, watts > 0, hw.isPluggedIn && !hw.isCharging {
             parts.append("\(watts)W adapter")
         }
         return parts.joined(separator: " · ")
@@ -678,17 +829,16 @@ struct ContentView: View {
 
     private var sidebarHardwareTelemetryRow: some View {
         let hw = systemHealth.snapshot
-        let lowBattery = !hw.isPluggedIn && hw.chargePercent <= 15
-        let thermalIcon = hw.thermal.isElevated ? "flame.fill" : "thermometer.medium"
-        return HStack(spacing: 6) {
+        let thermalIcon = hw.isThermalAlert ? "flame.fill" : "thermometer.medium"
+        return HStack(spacing: 5) {
             if hw.hasBattery {
                 HardwareTelemetryMorphPill(
                     restIcon: hw.batteryIconName,
                     hoverIcon: hw.batteryHealthIconName,
-                    restLabel: "\(hw.chargePercent)%",
+                    restLabel: hw.batteryReadoutLabel,
                     hoverLabel: batteryHoverLabel,
-                    restAlert: lowBattery,
-                    hoverAlert: hw.isBatteryDegraded,
+                    restAlert: hw.isBatteryLow,
+                    hoverAlert: !hw.isCharging && !hw.isPluggedIn && hw.isBatteryDegraded,
                     helpText: batteryHelpText
                 )
             }
@@ -698,8 +848,8 @@ struct ContentView: View {
                 hoverIcon: thermalIcon,
                 restLabel: hw.thermal.rawValue,
                 hoverLabel: thermalHoverLabel,
-                restAlert: hw.thermal.isElevated,
-                hoverAlert: hw.thermal.isElevated,
+                restAlert: hw.isThermalAlert,
+                hoverAlert: hw.isThermalAlert,
                 helpText: thermalHelpText
             )
         }
@@ -707,20 +857,19 @@ struct ContentView: View {
 
     private var collapsedHardwareTelemetryRow: some View {
         let hw = systemHealth.snapshot
-        let isBatteryAlert = hw.isBatteryDegraded || (!hw.isPluggedIn && hw.chargePercent <= 15)
         return HStack(spacing: 4) {
             if hw.hasBattery {
                 CollapsedHardwareIconBadge(
                     icon: hw.batteryIconName,
-                    isAlert: isBatteryAlert,
+                    isAlert: hw.isBatteryLow,
                     width: 20,
                     helpText: batteryHelpText
                 )
             }
 
             CollapsedHardwareIconBadge(
-                icon: hw.thermal.isElevated ? "flame.fill" : "thermometer.medium",
-                isAlert: hw.thermal.isElevated,
+                icon: hw.isThermalAlert ? "flame.fill" : "thermometer.medium",
+                isAlert: hw.isThermalAlert,
                 width: hw.hasBattery ? 20 : 44,
                 helpText: thermalHelpText
             )
@@ -746,6 +895,8 @@ struct ContentView: View {
                 ? "Widen window to expand sidebar"
                 : (isCollapsed ? "Expand Sidebar (⌥⌘S)" : "Collapse Sidebar (⌥⌘S)")
         )
+        .accessibilityLabel(isCollapsed ? "Expand Sidebar" : "Collapse Sidebar")
+        .accessibilityHint("Shows or hides sidebar navigation labels")
     }
 
     private func sidebarItem(_ item: SidebarDestination) -> some View {
@@ -766,8 +917,10 @@ struct ContentView: View {
                             .frame(width: 54, height: 40)
 
                         collapsedBadge(for: item, isSelected: isSelected)
-                            .offset(x: -2, y: 2)
+                            .padding(.top, 6)
+                            .padding(.trailing, 9)
                     }
+                    .clipped()
                 } else {
                     HStack(spacing: 10) {
                         Image(systemName: item.icon)
@@ -775,7 +928,7 @@ struct ContentView: View {
                             .foregroundStyle(isSelected ? BrimTheme.accentText : .secondary)
                             .frame(width: 18)
 
-                        Text(item.rawValue)
+                        Text(item.localizedTitle)
                             .font(.system(size: 13, weight: isSelected ? .semibold : .medium))
                             .foregroundStyle(isSelected ? .primary : .secondary)
                             .lineLimit(1)
@@ -812,6 +965,9 @@ struct ContentView: View {
         }
         .buttonStyle(.plain)
         .help(item.rawValue)
+        .accessibilityLabel(item.rawValue)
+        .accessibilityHint("Opens the \(item.rawValue) section")
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
         .onHover { hovering in
             withAnimation(BrimTheme.snappySpring) {
                 hoveredNav = hovering ? item : (hoveredNav == item ? nil : hoveredNav)
@@ -825,75 +981,62 @@ struct ContentView: View {
         case .quickScan:
             if quickScanService.hasScanned {
                 let attention = memoryService.snapshot.pressure != .normal
-                    || junkCleaner.totalSelectedBytes >= QuickScanService.elevatedCacheBytes
+                    || junkCleaner.quickScanTotalBytes >= QuickScanService.elevatedCacheBytes
                     || !softwareUpdater.updates.isEmpty
-                Circle()
-                    .fill(memoryService.snapshot.pressure == .critical ? Color.red : (attention ? BrimTheme.amber : BrimTheme.mint))
-                    .frame(width: 7, height: 7)
-                    .padding(.top, 3)
-                    .padding(.trailing, 4)
+                collapsedStatusDot(
+                    color: memoryService.snapshot.pressure == .critical
+                        ? Color.red
+                        : (attention ? BrimTheme.amber : BrimTheme.mint)
+                )
             }
         case .memory:
-            miniCornerPill(
-                text: "\(memoryService.snapshot.usagePercent)%",
-                foreground: isSelected ? BrimTheme.ice : BrimTheme.accentText,
-                background: BrimTheme.mint.opacity(isSelected ? 0.30 : 0.20)
-            )
+            let color: Color = {
+                switch memoryService.snapshot.pressure {
+                case .normal: return BrimTheme.mint
+                case .warning: return BrimTheme.amber
+                case .critical: return Color.red
+                }
+            }()
+            collapsedStatusDot(color: color)
         case .applications:
-            if !appScanner.apps.isEmpty {
-                miniCornerPill(
-                    text: "\(appScanner.apps.count)",
-                    foreground: isSelected ? BrimTheme.ice : .secondary,
-                    background: Color.primary.opacity(0.14)
-                )
+            if appScanner.dropFeedbackMessage != nil {
+                collapsedStatusDot(color: BrimTheme.amber)
             }
         case .softwareUpdater:
             if !softwareUpdater.updates.isEmpty {
-                Circle()
-                    .fill(BrimTheme.amber)
-                    .frame(width: 7.5, height: 7.5)
-                    .shadow(color: BrimTheme.amber.opacity(0.55), radius: 3)
-                    .padding(.top, 3)
-                    .padding(.trailing, 4)
+                collapsedStatusDot(color: BrimTheme.amber, glow: true)
             } else if softwareUpdater.lastChecked != nil {
-                Image(systemName: "checkmark.circle.fill")
-                    .font(.system(size: 9.5, weight: .bold))
-                    .foregroundStyle(BrimTheme.mint)
-                    .padding(.top, 2)
-                    .padding(.trailing, 3)
+                collapsedStatusDot(color: BrimTheme.mint)
             }
         case .junk:
-            if junkCleaner.totalSelectedBytes > 0 {
-                miniCornerPill(
-                    text: ByteFormat.compactShort(junkCleaner.totalSelectedBytes),
-                    foreground: isSelected ? BrimTheme.ice : BrimTheme.accentText,
-                    background: BrimTheme.mint.opacity(isSelected ? 0.30 : 0.18)
-                )
+            if junkCleaner.totalFoundBytes > 0 {
+                let elevated = junkCleaner.totalFoundBytes >= QuickScanService.elevatedCacheBytes
+                collapsedStatusDot(color: elevated ? BrimTheme.amber : BrimTheme.mint)
+            }
+        case .bigFiles:
+            if bigFilesService.totalFoundBytes > 0 {
+                collapsedStatusDot(color: BrimTheme.mint)
             }
         case .startup:
-            if startupService.enabledCount > 0 || startupService.orphanedCount > 0 {
-                let count = startupService.enabledCount > 0 ? startupService.enabledCount : startupService.orphanedCount
-                miniCornerPill(
-                    text: "\(count)",
-                    foreground: startupService.orphanedCount > 0 ? BrimTheme.amberText : (isSelected ? BrimTheme.ice : .secondary),
-                    background: startupService.orphanedCount > 0 ? BrimTheme.amber.opacity(0.24) : Color.primary.opacity(0.14)
-                )
+            if startupService.orphanedCount > 0 {
+                collapsedStatusDot(color: BrimTheme.amber)
+            } else if startupService.enabledCount > 0 {
+                collapsedStatusDot(color: BrimTheme.mint.opacity(0.75))
+            }
+        case .history:
+            if !historyService.entries.isEmpty {
+                collapsedStatusDot(color: BrimTheme.mint.opacity(0.75))
             }
         case .settings:
             EmptyView()
         }
     }
 
-    private func miniCornerPill(text: String, foreground: Color, background: Color) -> some View {
-        Text(text)
-            .font(.system(size: 8.5, weight: .bold, design: .rounded))
-            .foregroundStyle(foreground)
-            .monospacedDigit()
-            .contentTransition(.numericText())
-            .padding(.horizontal, 4.5)
-            .padding(.vertical, 1.5)
-            .background(Capsule().fill(background))
-            .fixedSize()
+    private func collapsedStatusDot(color: Color, glow: Bool = false) -> some View {
+        Circle()
+            .fill(color)
+            .frame(width: 6, height: 6)
+            .shadow(color: glow ? color.opacity(0.55) : .clear, radius: glow ? 3 : 0)
     }
 
     @ViewBuilder
@@ -904,7 +1047,7 @@ struct ContentView: View {
                 BrimActivityLoader(task: .scan, size: 12, lineWidth: 1.8)
             } else if quickScanService.hasScanned {
                 let attention = memoryService.snapshot.pressure != .normal
-                    || junkCleaner.totalSelectedBytes >= QuickScanService.elevatedCacheBytes
+                    || junkCleaner.quickScanTotalBytes >= QuickScanService.elevatedCacheBytes
                     || !softwareUpdater.updates.isEmpty
                 Circle()
                     .fill(memoryService.snapshot.pressure == .critical ? Color.red : (attention ? BrimTheme.amber : BrimTheme.mint))
@@ -938,8 +1081,15 @@ struct ContentView: View {
                     .foregroundStyle(BrimTheme.mint)
             }
         case .junk:
-            if junkCleaner.totalSelectedBytes > 0 {
-                Text(ByteFormat.string(junkCleaner.totalSelectedBytes))
+            if junkCleaner.totalFoundBytes > 0 {
+                Text(ByteFormat.string(junkCleaner.totalFoundBytes))
+                    .font(.system(size: 10.5, weight: .medium))
+                    .foregroundStyle(isSelected ? BrimTheme.accentText : .secondary)
+                    .monospacedDigit()
+            }
+        case .bigFiles:
+            if bigFilesService.totalFoundBytes > 0 {
+                Text(ByteFormat.string(bigFilesService.totalFoundBytes))
                     .font(.system(size: 10.5, weight: .medium))
                     .foregroundStyle(isSelected ? BrimTheme.accentText : .secondary)
                     .monospacedDigit()
@@ -955,6 +1105,13 @@ struct ContentView: View {
                     .monospacedDigit()
             } else if startupService.enabledCount > 0 {
                 Text("\(startupService.enabledCount)")
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(isSelected ? BrimTheme.accentText : .secondary)
+                    .monospacedDigit()
+            }
+        case .history:
+            if !historyService.entries.isEmpty {
+                Text("\(historyService.entries.count)")
                     .font(.system(size: 11, weight: .medium))
                     .foregroundStyle(isSelected ? BrimTheme.accentText : .secondary)
                     .monospacedDigit()
@@ -993,14 +1150,19 @@ struct ContentView: View {
             SoftwareUpdaterView(updater: softwareUpdater, appScanner: appScanner, actionHUD: actionHUD)
         case .junk:
             JunkCleanerView(cleaner: junkCleaner, actionHUD: actionHUD)
+        case .bigFiles:
+            BigFilesView(service: bigFilesService, actionHUD: actionHUD)
         case .startup:
             StartupView(startupService: startupService, actionHUD: actionHUD)
+        case .history:
+            CleanupHistoryView(history: historyService, actionHUD: actionHUD)
         case .settings:
             SettingsView(
                 settings: appSettings,
                 updateService: updateService,
                 memoryService: memoryService,
-                systemHealth: systemHealth
+                systemHealth: systemHealth,
+                historyService: historyService
             )
         }
     }
@@ -1009,4 +1171,5 @@ struct ContentView: View {
 extension Notification.Name {
     static let toggleBrimlessSidebar = Notification.Name("com.brimless.toggleSidebar")
     static let brimlessNavigate = Notification.Name("com.brimless.navigate")
+    static let brimlessInspectDroppedApp = Notification.Name("com.brimless.inspectDroppedApp")
 }

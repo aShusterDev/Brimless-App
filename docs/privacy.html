@@ -157,19 +157,20 @@
     <span class="kicker">Privacy &amp; Network Transparency</span>
     <h1>Every network call Brimless makes.</h1>
     <p class="lead">
-      No accounts, no tracking, no analytics, and no crash-reporting SDKs. Brimless only contacts the network to check for its own updates and to look up app updates you asked about. Because Brimless is open source, you can verify every line below directly in the repository.
+      No accounts, no tracking, no analytics, and no crash-reporting SDKs. Brimless only contacts the network to check for its own signed updates and to look up app updates you asked about. Because Brimless is open source, you can verify every line below directly in the repository.
     </p>
 
     <h2>Exact Outbound Network Calls</h2>
 
     <div class="card">
-      <h3>1. Brimless Update Checks (GitHub Releases)</h3>
+      <h3>1. Brimless Update Checks (GitHub Releases / Sparkle Appcast)</h3>
       <p>
-        Checks <code>https://api.github.com/repos/aShusterDev/Brimless-App/releases/latest</code> to see if a newer version of Brimless is available, and downloads the release archive from GitHub Releases only when you choose to update. (Upcoming <code>v2.0</code> will move update checks to signed Sparkle 2 feeds.)
+        Checks <code>https://github.com/aShusterDev/Brimless-App/releases/latest/download/appcast.xml</code> using Sparkle 2 to see if a newer signed version of Brimless is available, and downloads the signed release archive only when you choose to update.
       </p>
       <div class="meta-row">
-        <span class="meta-pill">When: Automatic checks (if enabled) or on manual check</span>
-        <span class="meta-pill">Sent: Standard HTTP User-Agent with the Brimless app version</span>
+        <span class="meta-pill">When: Daily (if Automatic Updates is on) or on manual check</span>
+        <span class="meta-pill">Sent: Standard HTTP User-Agent with Brimless &amp; macOS version</span>
+        <span class="meta-pill">Sparkle System Profiling: Disabled</span>
       </div>
     </div>
 
@@ -208,10 +209,23 @@
     <div class="card">
       <h3>5. External Links (Ko-fi &amp; GitHub)</h3>
       <p>
-        Opens <code>ko-fi.com/brimlessapp</code> or <code>github.com/aShusterDev/Brimless-App</code> in your default web browser <strong>only when you explicitly click</strong> "Buy Me a Coffee", "Submit Feedback", "GitHub", or "Full Notes on GitHub".
+        Opens <code>ko-fi.com/brimlessapp</code> or <code>github.com/aShusterDev/Brimless-App</code> in your default web browser <strong>only when you explicitly click</strong> "Buy Me a Coffee", "Open a GitHub Issue", "GitHub", or "Open GitHub Releases". The alternative "Copy Feedback Template" route copies strictly to your local clipboard with zero network requests.
       </p>
       <div class="meta-row">
         <span class="meta-pill">When: Only on explicit user click</span>
+      </div>
+    </div>
+
+    <h2>Local-Only On-Device Storage</h2>
+    <div class="card">
+      <h3>Cleanup History Log</h3>
+      <p>
+        To power one-click <strong>Put Back</strong>, Brimless records the original path, Trash path, size, and timestamp of items it moves to Trash in <code>~/Library/Application Support/Brimless/cleanup-history.json</code> (owner-only <code>0600</code> permissions).
+      </p>
+      <div class="meta-row">
+        <span class="meta-pill">Retention: Auto-pruned at 90 days or 500 items</span>
+        <span class="meta-pill">Clear anytime in Settings &rarr; Cleanup History</span>
+        <span class="meta-pill">Never uploaded or transmitted</span>
       </div>
     </div>
 

@@ -75,8 +75,20 @@ enum BrimTheme {
     static let cyan = Color(red: 0.20, green: 0.68, blue: 0.92)
     /// Soft violet for wired memory accent
     static let violet = Color(red: 0.58, green: 0.46, blue: 0.98)
-    /// Rich emerald for readable text/icons on both light and dark surfaces
+    /// Rich emerald for readable text/icons on dark surfaces (~6.5:1 WCAG AA contrast)
     static let accentText = Color(red: 0.14, green: 0.72, blue: 0.59)
+
+    /// Returns high-contrast ice-mint when macOS "Increase Contrast" is enabled.
+    static func adaptiveAccentText(for contrast: ColorSchemeContrast) -> Color {
+        contrast == .increased ? ice : accentText
+    }
+
+    static func cardBorderOpacity(for contrast: ColorSchemeContrast, accentGlow: Bool) -> Double {
+        if contrast == .increased {
+            return accentGlow ? 0.78 : 0.42
+        }
+        return accentGlow ? 0.46 : 0.18
+    }
 
     static let mintGradient = LinearGradient(
         colors: [mint, teal],
@@ -131,6 +143,7 @@ struct BrimPrimaryButtonStyle: ButtonStyle {
     var tint: LinearGradient = BrimTheme.mintGradient
     var glowColor: Color = BrimTheme.mint
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ViewState private var isHovered = false
 
     func makeBody(configuration: Configuration) -> some View {
@@ -156,9 +169,9 @@ struct BrimPrimaryButtonStyle: ButtonStyle {
                         y: configuration.isPressed ? 1 : 3
                     )
             )
-            .scaleEffect(configuration.isPressed ? 0.965 : (isHovered ? 1.018 : 1.0))
-            .animation(BrimTheme.snappySpring, value: configuration.isPressed)
-            .animation(BrimTheme.snappySpring, value: isHovered)
+            .scaleEffect(reduceMotion ? 1.0 : (configuration.isPressed ? 0.965 : (isHovered ? 1.018 : 1.0)))
+            .animation(reduceMotion ? nil : BrimTheme.snappySpring, value: configuration.isPressed)
+            .animation(reduceMotion ? nil : BrimTheme.snappySpring, value: isHovered)
             .onHover { isHovered = $0 }
     }
 }
@@ -171,11 +184,13 @@ struct BrimSubtleButtonStyle: ButtonStyle {
     var restingFillOpacity: Double = 0.0
     var showHoverBorder: Bool = false
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorSchemeContrast) private var contrast
     @ViewState private var isHovered = false
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .foregroundStyle(isHovered ? Color.primary : Color.secondary)
+            .foregroundStyle(isHovered || contrast == .increased ? Color.primary : Color.secondary)
             .background(
                 RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
                     .fill(Color.primary.opacity(isHovered ? hoverFillOpacity : restingFillOpacity))
@@ -183,14 +198,18 @@ struct BrimSubtleButtonStyle: ButtonStyle {
             .overlay(
                 RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
                     .strokeBorder(
-                        Color.white.opacity(showHoverBorder && isHovered ? 0.14 : 0),
+                        Color.white.opacity(
+                            contrast == .increased
+                                ? (isHovered ? 0.40 : 0.24)
+                                : (showHoverBorder && isHovered ? 0.14 : 0)
+                        ),
                         lineWidth: 1
                     )
             )
             .contentShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
-            .scaleEffect(configuration.isPressed ? 0.96 : (isHovered ? 1.02 : 1.0))
-            .animation(BrimTheme.snappySpring, value: isHovered)
-            .animation(BrimTheme.snappySpring, value: configuration.isPressed)
+            .scaleEffect(reduceMotion ? 1.0 : (configuration.isPressed ? 0.96 : (isHovered ? 1.02 : 1.0)))
+            .animation(reduceMotion ? nil : BrimTheme.snappySpring, value: isHovered)
+            .animation(reduceMotion ? nil : BrimTheme.snappySpring, value: configuration.isPressed)
             .onHover { isHovered = $0 }
     }
 }
@@ -200,6 +219,8 @@ struct BrimTintedPillButtonStyle: ButtonStyle {
     var tint: Color = BrimTheme.mint
     var cornerRadius: CGFloat = 8
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorSchemeContrast) private var contrast
     @ViewState private var isHovered = false
 
     func makeBody(configuration: Configuration) -> some View {
@@ -210,17 +231,21 @@ struct BrimTintedPillButtonStyle: ButtonStyle {
             )
             .overlay(
                 RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .strokeBorder(tint.opacity(isHovered ? 0.42 : 0.26), lineWidth: 1)
+                    .strokeBorder(
+                        tint.opacity(contrast == .increased ? 0.68 : (isHovered ? 0.42 : 0.26)),
+                        lineWidth: 1
+                    )
             )
             .contentShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
-            .scaleEffect(configuration.isPressed ? 0.96 : (isHovered ? 1.02 : 1.0))
-            .animation(BrimTheme.snappySpring, value: isHovered)
-            .animation(BrimTheme.snappySpring, value: configuration.isPressed)
+            .scaleEffect(reduceMotion ? 1.0 : (configuration.isPressed ? 0.96 : (isHovered ? 1.02 : 1.0)))
+            .animation(reduceMotion ? nil : BrimTheme.snappySpring, value: isHovered)
+            .animation(reduceMotion ? nil : BrimTheme.snappySpring, value: configuration.isPressed)
             .onHover { isHovered = $0 }
     }
 }
 
 struct BrimDestructiveButtonStyle: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ViewState private var isHovered = false
 
     func makeBody(configuration: Configuration) -> some View {
@@ -246,9 +271,9 @@ struct BrimDestructiveButtonStyle: ButtonStyle {
                         y: configuration.isPressed ? 1 : 3
                     )
             )
-            .scaleEffect(configuration.isPressed ? 0.965 : (isHovered ? 1.018 : 1.0))
-            .animation(BrimTheme.snappySpring, value: configuration.isPressed)
-            .animation(BrimTheme.snappySpring, value: isHovered)
+            .scaleEffect(reduceMotion ? 1.0 : (configuration.isPressed ? 0.965 : (isHovered ? 1.018 : 1.0)))
+            .animation(reduceMotion ? nil : BrimTheme.snappySpring, value: configuration.isPressed)
+            .animation(reduceMotion ? nil : BrimTheme.snappySpring, value: isHovered)
             .onHover { isHovered = $0 }
     }
 }
@@ -302,6 +327,7 @@ struct BrimActivityLoader: View {
     var icon: String? = nil
     var showHalo: Bool = false
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ViewState private var rotation: Double = 0
     @ViewState private var counterRotation: Double = 0
     @ViewState private var pulse = false
@@ -361,7 +387,14 @@ struct BrimActivityLoader: View {
             }
         }
         .frame(width: size, height: size)
+        .accessibilityHidden(true)
         .onAppear {
+            guard !reduceMotion else {
+                rotation = 0
+                counterRotation = 0
+                pulse = false
+                return
+            }
             rotation = 0
             counterRotation = 0
             withAnimation(.linear(duration: task.strokeDuration).repeatForever(autoreverses: false)) {
@@ -537,28 +570,36 @@ struct SantaHatView: View {
     }
 }
 
-/// Zero-CPU hardware-accelerated CoreAnimation snowfall overlay (CAEmitterLayer).
-/// Runs 100% on the WindowServer GPU with two tiny 32x32 cached sprites (< 10 KB total RAM)
-/// and automatically pauses whenever its window is occluded, minimized, or hidden.
+/// Ultra-lean GPU-composited seasonal snowfall overlay (16 tiny pre-rendered sprite CALayers
+/// driven by `CABasicAnimation` with `preferredFrameRateRange` capped at 24 fps).
+/// Avoids full-window SwiftUI Canvas rasterization (saves ~100 MB IOSurface RAM & >10% CPU)
+/// and pauses layer animations completely when the window is occluded, minimized, or hidden.
 struct HolidaySnowOverlay: NSViewRepresentable {
-    func makeNSView(context: Context) -> SnowEmitterNSView {
-        SnowEmitterNSView()
+    static let targetFPS: Float = 24.0
+    static let particleCount: Int = 16
+
+    func makeNSView(context: Context) -> SnowSpriteNSView {
+        SnowSpriteNSView()
     }
 
-    func updateNSView(_ nsView: SnowEmitterNSView, context: Context) {}
+    func updateNSView(_ nsView: SnowSpriteNSView, context: Context) {}
 }
 
-final class SnowEmitterNSView: NSView {
-    private let emitter = CAEmitterLayer()
-
+final class SnowSpriteNSView: NSView {
     private static let dotSprite: CGImage? = makeDotSprite()
     private static let starSprite: CGImage? = makeStarSprite()
+
+    private let containerLayer = CALayer()
+    private var flakeLayers: [CALayer] = []
+    private var lastLayoutSize: CGSize = .zero
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
         wantsLayer = true
         layer?.masksToBounds = true
-        setupEmitter()
+        containerLayer.masksToBounds = true
+        layer?.addSublayer(containerLayer)
+        buildFlakeLayers()
     }
 
     required init?(coder: NSCoder) {
@@ -573,53 +614,92 @@ final class SnowEmitterNSView: NSView {
         nil // Strictly pass-through for mouse events
     }
 
-    private func setupEmitter() {
-        emitter.emitterShape = .line
-        emitter.renderMode = .unordered
-        emitter.masksToBounds = true
-
-        let roundFlake = CAEmitterCell()
-        roundFlake.contents = Self.dotSprite
-        roundFlake.birthRate = 0.65
-        roundFlake.lifetime = 26
-        roundFlake.velocity = 16
-        roundFlake.velocityRange = 8
-        roundFlake.emissionLongitude = -.pi / 2
-        roundFlake.emissionRange = .pi / 12
-        roundFlake.scale = 0.22
-        roundFlake.scaleRange = 0.14
-        roundFlake.alphaRange = 0.18
-        roundFlake.color = NSColor(white: 1.0, alpha: 0.30).cgColor
-
-        let starFlake = CAEmitterCell()
-        starFlake.contents = Self.starSprite
-        starFlake.birthRate = 0.32
-        starFlake.lifetime = 28
-        starFlake.velocity = 14
-        starFlake.velocityRange = 6
-        starFlake.emissionLongitude = -.pi / 2
-        starFlake.emissionRange = .pi / 14
-        starFlake.spin = 0.25
-        starFlake.spinRange = 0.45
-        starFlake.scale = 0.38
-        starFlake.scaleRange = 0.16
-        starFlake.alphaRange = 0.16
-        starFlake.color = NSColor(white: 1.0, alpha: 0.36).cgColor
-
-        emitter.emitterCells = [roundFlake, starFlake]
-        // Pre-populate snow across the window immediately instead of waiting for flakes to drift down
-        emitter.beginTime = CACurrentMediaTime() - 22
-        layer?.addSublayer(emitter)
+    private func buildFlakeLayers() {
+        let count = HolidaySnowOverlay.particleCount
+        for i in 0..<count {
+            let isStar = (i % 3 == 0)
+            let fl = CALayer()
+            let size: CGFloat = isStar ? CGFloat(9 + (i % 3) * 2) : CGFloat(5 + (i % 4) * 2)
+            fl.bounds = CGRect(x: 0, y: 0, width: size, height: size)
+            fl.contents = isStar ? Self.starSprite : Self.dotSprite
+            fl.contentsGravity = .resizeAspect
+            fl.opacity = isStar ? 0.34 : 0.28
+            containerLayer.addSublayer(fl)
+            flakeLayers.append(fl)
+        }
     }
 
     override func layout() {
         super.layout()
+        let size = bounds.size
+        guard size.width > 10, size.height > 10 else { return }
         CATransaction.begin()
         CATransaction.setDisableActions(true)
-        emitter.frame = bounds
-        emitter.emitterPosition = CGPoint(x: bounds.midX, y: bounds.maxY + 8)
-        emitter.emitterSize = CGSize(width: max(1, bounds.width), height: 1)
+        containerLayer.frame = bounds
         CATransaction.commit()
+
+        if abs(size.width - lastLayoutSize.width) > 4 || abs(size.height - lastLayoutSize.height) > 4 {
+            lastLayoutSize = size
+            configureAnimations(for: size)
+        }
+    }
+
+    private func configureAnimations(for size: CGSize) {
+        let w = size.width
+        let h = size.height
+        let fps = HolidaySnowOverlay.targetFPS
+        let rateRange = CAFrameRateRange(minimum: 15, maximum: fps, preferred: fps)
+
+        for (i, fl) in flakeLayers.enumerated() {
+            fl.removeAllAnimations()
+            let d = Double(i)
+            let isStar = (i % 3 == 0)
+            let seedX = CGFloat((d * 0.61803398875).truncatingRemainder(dividingBy: 1.0))
+            let xPos = seedX * w
+            let duration = isStar ? (20.0 + Double((i * 5) % 9)) : (16.0 + Double((i * 7) % 10))
+            let phaseFraction = (d * 0.37).truncatingRemainder(dividingBy: 1.0)
+
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            fl.position = CGPoint(x: xPos, y: h + 12)
+            CATransaction.commit()
+
+            // Vertical fall animation (macOS AppKit y=h is top, y=0 is bottom)
+            let fall = CABasicAnimation(keyPath: "position.y")
+            fall.fromValue = h + 12
+            fall.toValue = -12
+            fall.duration = duration
+            fall.repeatCount = .infinity
+            fall.timeOffset = duration * phaseFraction
+            fall.isRemovedOnCompletion = false
+            fall.preferredFrameRateRange = rateRange
+            fl.add(fall, forKey: "fall")
+
+            // Gentle horizontal sway
+            let amp = CGFloat(6 + (i * 3) % 9)
+            let sway = CABasicAnimation(keyPath: "position.x")
+            sway.fromValue = xPos - amp
+            sway.toValue = xPos + amp
+            sway.duration = 4.5 + Double(i % 4) * 1.1
+            sway.autoreverses = true
+            sway.repeatCount = .infinity
+            sway.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+            sway.timeOffset = Double(i) * 0.8
+            sway.isRemovedOnCompletion = false
+            sway.preferredFrameRateRange = rateRange
+            fl.add(sway, forKey: "sway")
+
+            if isStar {
+                let spin = CABasicAnimation(keyPath: "transform.rotation.z")
+                spin.fromValue = 0
+                spin.toValue = Double.pi * 2
+                spin.duration = 24.0 + Double(i % 3) * 4.0
+                spin.repeatCount = .infinity
+                spin.isRemovedOnCompletion = false
+                spin.preferredFrameRateRange = rateRange
+                fl.add(spin, forKey: "spin")
+            }
+        }
     }
 
     override func viewDidMoveToWindow() {
@@ -633,8 +713,20 @@ final class SnowEmitterNSView: NSView {
 
         NotificationCenter.default.addObserver(
             self,
-            selector: #selector(handleVisibilityChange),
+            selector: #selector(syncVisibilityState),
             name: NSWindow.didChangeOcclusionStateNotification,
+            object: window
+        )
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(syncVisibilityState),
+            name: NSWindow.didMiniaturizeNotification,
+            object: window
+        )
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(syncVisibilityState),
+            name: NSWindow.didDeminiaturizeNotification,
             object: window
         )
         NotificationCenter.default.addObserver(
@@ -645,14 +737,10 @@ final class SnowEmitterNSView: NSView {
         )
         NotificationCenter.default.addObserver(
             self,
-            selector: #selector(handleVisibilityChange),
+            selector: #selector(syncVisibilityState),
             name: NSApplication.didUnhideNotification,
             object: nil
         )
-        syncVisibilityState()
-    }
-
-    @objc private func handleVisibilityChange() {
         syncVisibilityState()
     }
 
@@ -660,7 +748,7 @@ final class SnowEmitterNSView: NSView {
         setPaused(true)
     }
 
-    private func syncVisibilityState() {
+    @objc private func syncVisibilityState() {
         guard let window else {
             setPaused(true)
             return
@@ -671,21 +759,16 @@ final class SnowEmitterNSView: NSView {
 
     private func setPaused(_ paused: Bool) {
         let targetSpeed: Float = paused ? 0 : 1
-        guard emitter.speed != targetSpeed else { return }
-        emitter.speed = targetSpeed
+        guard containerLayer.speed != targetSpeed else { return }
+        containerLayer.speed = targetSpeed
     }
 
     private static func makeDotSprite() -> CGImage? {
-        let size = 24
+        let size = 16
         let cs = CGColorSpaceCreateDeviceRGB()
         guard let ctx = CGContext(
-            data: nil,
-            width: size,
-            height: size,
-            bitsPerComponent: 8,
-            bytesPerRow: 0,
-            space: cs,
-            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+            data: nil, width: size, height: size, bitsPerComponent: 8, bytesPerRow: 0,
+            space: cs, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
         ) else { return nil }
         let center = CGPoint(x: CGFloat(size) / 2, y: CGFloat(size) / 2)
         let colors = [
@@ -700,21 +783,16 @@ final class SnowEmitterNSView: NSView {
     }
 
     private static func makeStarSprite() -> CGImage? {
-        let size = 28
+        let size = 20
         let cs = CGColorSpaceCreateDeviceRGB()
         guard let ctx = CGContext(
-            data: nil,
-            width: size,
-            height: size,
-            bitsPerComponent: 8,
-            bytesPerRow: 0,
-            space: cs,
-            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+            data: nil, width: size, height: size, bitsPerComponent: 8, bytesPerRow: 0,
+            space: cs, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
         ) else { return nil }
         let c = CGFloat(size) / 2
         let r = CGFloat(size) * 0.38
         ctx.setStrokeColor(CGColor(colorSpace: cs, components: [1, 1, 1, 1])!)
-        ctx.setLineWidth(2.0)
+        ctx.setLineWidth(1.6)
         ctx.setLineCap(.round)
         for k in 0..<3 {
             let angle = CGFloat(k) * (.pi / 3.0)
@@ -853,6 +931,7 @@ struct MenuBarStatusDot: View {
 /// Composited natively on GPU with zero background timers or CPU overhead.
 struct BrimAmbientCanvas<Content: View>: View {
     @Environment(HolidayController.self) private var holiday
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var includeBackdrop: Bool = true
     @ViewBuilder let content: () -> Content
 
@@ -890,13 +969,15 @@ struct BrimAmbientCanvas<Content: View>: View {
 
             content()
 
-            if holiday.shouldShowSnow {
+            if holiday.shouldShowSnow && !reduceMotion {
                 HolidaySnowOverlay()
                     .ignoresSafeArea()
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
                     .transition(.opacity)
             }
         }
-        .animation(.easeInOut(duration: 0.45), value: holiday.shouldShowSnow)
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.45), value: holiday.shouldShowSnow)
     }
 }
 
@@ -907,6 +988,7 @@ struct AnimatedSettingsIconButton: View {
     var compactWidth: CGFloat = 30
     let action: () -> Void
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ViewState private var isHovered = false
     @ViewState private var isPressed = false
 
@@ -919,8 +1001,8 @@ struct AnimatedSettingsIconButton: View {
                         ? BrimTheme.ice
                         : (isHovered ? Color.primary : Color.secondary.opacity(0.75))
                 )
-                .rotationEffect(.degrees(isHovered ? 45 : (isActive ? 20 : 0)))
-                .scaleEffect(isPressed ? 0.90 : (isHovered ? 1.07 : 1.0))
+                .rotationEffect(.degrees(reduceMotion ? 0 : (isHovered ? 45 : (isActive ? 20 : 0))))
+                .scaleEffect(reduceMotion ? 1.0 : (isPressed ? 0.90 : (isHovered ? 1.07 : 1.0)))
                 .frame(width: compactWidth, height: 30)
                 .background(
                     RoundedRectangle(cornerRadius: 8.5, style: .continuous)
@@ -948,9 +1030,12 @@ struct AnimatedSettingsIconButton: View {
         }
         .buttonStyle(.plain)
         .help("Settings (⌘,)")
-        .animation(BrimTheme.snappySpring, value: isHovered)
-        .animation(BrimTheme.snappySpring, value: isPressed)
-        .animation(BrimTheme.snappySpring, value: isActive)
+        .accessibilityLabel("Settings")
+        .accessibilityHint("Opens Brimless menu bar, update, and appearance preferences")
+        .accessibilityAddTraits(isActive ? .isSelected : [])
+        .animation(reduceMotion ? nil : BrimTheme.snappySpring, value: isHovered)
+        .animation(reduceMotion ? nil : BrimTheme.snappySpring, value: isPressed)
+        .animation(reduceMotion ? nil : BrimTheme.snappySpring, value: isActive)
         .onHover { isHovered = $0 }
         .simultaneousGesture(
             DragGesture(minimumDistance: 0)

@@ -1,0 +1,3 @@
+import BrimlessCore
+
+BrimlessApp.main()

@@ -35,6 +35,8 @@ private struct AnimatedTrashButton: View {
         .disabled(disabled)
         .opacity(disabled ? 0.45 : 1)
         .help("Uninstall \(appName)")
+        .accessibilityLabel("Uninstall \(appName)")
+        .accessibilityHint("Moves \(appName) and its Library leftovers safely to Trash")
         .animation(BrimTheme.snappySpring, value: isHovered)
         .animation(BrimTheme.snappySpring, value: isPressed)
         .onHover { hovering in
@@ -111,6 +113,7 @@ struct SoftwareUpdaterView: View {
                 .animation(BrimTheme.smoothSpring, value: updater.statusMessage)
                 .animation(BrimTheme.smoothSpring, value: uninstallBanner)
             }
+            .brimScrollIndicatorInset()
         }
         .onAppear {
             if updater.lastChecked == nil && !updater.isChecking {

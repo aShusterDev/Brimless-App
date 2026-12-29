@@ -24,10 +24,11 @@ enum HolidaySeason {
 @Observable
 final class HolidayController {
     private static let snowDefaultsKey = "brimless.holidaySnowEnabled"
+    private let defaults: UserDefaults
 
     var isSnowEnabled: Bool {
         didSet {
-            UserDefaults.standard.set(isSnowEnabled, forKey: Self.snowDefaultsKey)
+            defaults.set(isSnowEnabled, forKey: Self.snowDefaultsKey)
         }
     }
 
@@ -39,11 +40,13 @@ final class HolidayController {
         HolidaySeason.isHolidayActive && isSnowEnabled
     }
 
-    init() {
-        if UserDefaults.standard.object(forKey: Self.snowDefaultsKey) == nil {
-            self.isSnowEnabled = true
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        // Seasonal snowfall is strictly opt-in (off by default to keep idle CPU near zero).
+        if defaults.object(forKey: Self.snowDefaultsKey) == nil {
+            self.isSnowEnabled = false
         } else {
-            self.isSnowEnabled = UserDefaults.standard.bool(forKey: Self.snowDefaultsKey)
+            self.isSnowEnabled = defaults.bool(forKey: Self.snowDefaultsKey)
         }
     }
 

@@ -61,6 +61,11 @@ struct UninstallSummary: Equatable, Sendable {
     let failedPaths: [String]
 }
 
+enum DroppedAppValidationResult: Equatable, Sendable {
+    case accepted(InstalledApp)
+    case rejected(reason: String)
+}
+
 @MainActor
 @Observable
 final class AppScannerService {
@@ -77,12 +82,15 @@ final class AppScannerService {
     private(set) var isUninstalling: Bool = false
     private(set) var lastSummary: UninstallSummary?
     private(set) var errorMessage: String?
+    private(set) var dropFeedbackMessage: String?
+    weak var historyService: CleanupHistoryService?
 
     var searchQuery: String = ""
     var sortOrder: AppSortOrder = .size
 
     private var sizeTask: Task<Void, Never>?
     private var associatedTask: Task<Void, Never>?
+    private var associatedFilesCache: [String: [AssociatedFileItem]] = [:]
 
     init() {
         refreshRunningApps()
@@ -184,6 +192,7 @@ final class AppScannerService {
     func scanInstalledAppsAndWait() async {
         sizeTask?.cancel()
         associatedTask?.cancel()
+        associatedFilesCache.removeAll()
         isScanning = true
         errorMessage = nil
 
@@ -204,14 +213,25 @@ final class AppScannerService {
         self.computeSizesInBackground(for: discovered)
     }
 
-    func selectApp(_ app: InstalledApp?) {
+    func selectApp(_ app: InstalledApp?, forceRescan: Bool = false) {
+        if let previousID = selectedAppID, !isScanningAssociated, !associatedFiles.isEmpty {
+            associatedFilesCache[previousID] = associatedFiles
+        }
+
         selectedAppID = app?.id
         associatedTask?.cancel()
         lastSummary = nil
         errorMessage = nil
+        dropFeedbackMessage = nil
 
         guard let app else {
             associatedFiles = []
+            isScanningAssociated = false
+            return
+        }
+
+        if !forceRescan, let cached = associatedFilesCache[app.id] {
+            associatedFiles = cached
             isScanningAssociated = false
             return
         }
@@ -225,19 +245,164 @@ final class AppScannerService {
             }.value
 
             guard !Task.isCancelled, self.selectedAppID == app.id else { return }
+            self.associatedFilesCache[app.id] = items
             self.associatedFiles = items
             self.isScanningAssociated = false
         }
     }
 
+    func stepSelection(by delta: Int) {
+        let list = filteredApps
+        guard !list.isEmpty else { return }
+        guard let currentID = selectedAppID,
+              let idx = list.firstIndex(where: { $0.id == currentID }) else {
+            selectApp(delta >= 0 ? list.first : list.last)
+            return
+        }
+        let nextIndex = max(0, min(list.count - 1, idx + delta))
+        if nextIndex != idx {
+            selectApp(list[nextIndex])
+        }
+    }
+
+    /// Testing helper to populate cached associated files without scanning the host's live `~/Library`.
+    func seedAssociatedFilesCache(_ items: [AssociatedFileItem], for appID: String) {
+        associatedFilesCache[appID] = items
+    }
+
+    /// Testing helper to inspect whether an app has cached leftover selections.
+    func cachedAssociatedFiles(for appID: String) -> [AssociatedFileItem]? {
+        associatedFilesCache[appID]
+    }
+
+    func clearDropFeedback() {
+        dropFeedbackMessage = nil
+    }
+
+    /// Validates a user-dropped `.app` bundle (window drag-and-drop or Dock icon drop)
+    /// against `SystemSafetyGuard`, pre-loading it into the Applications review screen when valid
+    /// or surfacing a calm explanation when rejected.
+    @discardableResult
+    func inspectDroppedApp(
+        at url: URL,
+        homePath: String = SystemSafetyGuard.defaultHomePath
+    ) -> DroppedAppValidationResult {
+        let currentBundlePath = Bundle.main.bundleURL.standardizedFileURL.path
+        let result = Self.validateDroppedApp(
+            at: url,
+            homePath: homePath,
+            excludingPath: currentBundlePath
+        )
+
+        switch result {
+        case .accepted(let droppedApp):
+            dropFeedbackMessage = nil
+            errorMessage = nil
+            searchQuery = ""
+            if let existing = apps.first(where: { $0.id == droppedApp.id }) {
+                selectApp(existing)
+            } else {
+                apps.append(droppedApp)
+                selectApp(droppedApp)
+            }
+        case .rejected(let reason):
+            dropFeedbackMessage = reason
+        }
+
+        return result
+    }
+
+    nonisolated static func validateDroppedApp(
+        at url: URL,
+        homePath: String = SystemSafetyGuard.defaultHomePath,
+        excludingPath: String = ""
+    ) -> DroppedAppValidationResult {
+        let fm = FileManager.default
+        let stdURL = url.standardizedFileURL
+        let stdPath = stdURL.path
+
+        guard stdURL.pathExtension.lowercased() == "app" else {
+            return .rejected(reason: "Only macOS applications (.app) can be dropped here to inspect and uninstall.")
+        }
+
+        // Check symlink existence too so dangling symlinks don't bypass the safety message
+        let isSymlink = (try? fm.destinationOfSymbolicLink(atPath: stdPath)) != nil
+        guard fm.fileExists(atPath: stdPath) || isSymlink else {
+            return .rejected(reason: "That application could not be found on disk.")
+        }
+
+        // Read Info.plist metadata if present
+        let plistURL = stdURL.appendingPathComponent("Contents/Info.plist")
+        var displayName = stdURL.deletingPathExtension().lastPathComponent
+        var bundleID: String?
+        var version: String?
+
+        if let data = try? Data(contentsOf: plistURL),
+           let dict = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any] {
+            if let dn = dict["CFBundleDisplayName"] as? String, !dn.isEmpty {
+                displayName = dn
+            } else if let bn = dict["CFBundleName"] as? String, !bn.isEmpty {
+                displayName = bn
+            }
+            bundleID = dict["CFBundleIdentifier"] as? String
+            version = dict["CFBundleShortVersionString"] as? String ?? dict["CFBundleVersion"] as? String
+        }
+
+        if (!excludingPath.isEmpty && stdPath == excludingPath)
+            || bundleID?.lowercased() == "com.brimless.mac" {
+            return .rejected(reason: "Brimless cannot uninstall itself while running.")
+        }
+
+        let resolvedPath = stdURL.resolvingSymlinksInPath().path
+        let rawSymlinkDest = try? fm.destinationOfSymbolicLink(atPath: stdPath)
+        if bundleID?.lowercased().hasPrefix("com.apple.") == true
+            || stdPath.hasPrefix("/System/")
+            || resolvedPath.hasPrefix("/System/")
+            || (rawSymlinkDest?.hasPrefix("/System/") == true)
+            || stdPath.hasPrefix("/Applications/Utilities/")
+            || resolvedPath.hasPrefix("/Applications/Utilities/") {
+            return .rejected(reason: "Built-in Apple and macOS system apps are protected and cannot be uninstalled.")
+        }
+
+        guard SystemSafetyGuard.isSafeThirdPartyAppBundle(
+            stdURL,
+            bundleIdentifier: bundleID,
+            homePath: homePath
+        ) else {
+            return .rejected(reason: "Only third-party apps installed in /Applications or ~/Applications can be uninstalled here.")
+        }
+
+        let sizeBytes = FileSizing.sizeOfItem(at: stdURL)
+        let lastUsed = Self.spotlightLastUsedDate(for: stdURL)
+            ?? (try? stdURL.resourceValues(forKeys: [.contentAccessDateKey]).contentAccessDate)
+
+        let app = InstalledApp(
+            id: stdPath,
+            name: displayName,
+            bundleIdentifier: bundleID,
+            version: version,
+            url: stdURL,
+            sizeBytes: sizeBytes,
+            isSizeLoaded: true,
+            lastUsedDate: lastUsed
+        )
+        return .accepted(app)
+    }
+
     func toggleAssociatedFile(id: String) {
         guard let index = associatedFiles.firstIndex(where: { $0.id == id }) else { return }
         associatedFiles[index].isSelected.toggle()
+        if let selectedAppID {
+            associatedFilesCache[selectedAppID] = associatedFiles
+        }
     }
 
     func setAllAssociatedFilesSelected(_ selected: Bool) {
         for idx in associatedFiles.indices {
             associatedFiles[idx].isSelected = selected
+        }
+        if let selectedAppID {
+            associatedFilesCache[selectedAppID] = associatedFiles
         }
     }
 
@@ -273,11 +438,13 @@ final class AppScannerService {
         if trashResult.cancelled {
             isUninstalling = false
             if trashResult.trashedCount > 0 {
-                selectApp(apps.first { $0.id == app.id })
+                associatedFilesCache.removeValue(forKey: app.id)
+                selectApp(apps.first { $0.id == app.id }, forceRescan: true)
             }
             return nil
         }
 
+        associatedFilesCache.removeValue(forKey: app.id)
         let fm = FileManager.default
         let mainRemoved = !fm.fileExists(atPath: app.url.path)
         if mainRemoved {
@@ -286,7 +453,7 @@ final class AppScannerService {
             associatedFiles = []
         } else {
             // Re-scan remaining items if user unchecked the main .app bundle
-            selectApp(app)
+            selectApp(app, forceRescan: true)
         }
 
         let summary = UninstallSummary(
@@ -345,6 +512,7 @@ final class AppScannerService {
             return nil
         }
 
+        associatedFilesCache.removeValue(forKey: targetApp.id)
         let fm = FileManager.default
         if !fm.fileExists(atPath: targetApp.url.path) {
             apps.removeAll { $0.id == targetApp.id }
@@ -388,6 +556,7 @@ final class AppScannerService {
 
         var trashedCount = 0
         var reclaimedBytes: UInt64 = 0
+        var recordedMoves: [RecordedTrashMove] = []
         var mainBundleEntry: (item: AssociatedFileItem, bytes: UInt64)?
         var leftoverRecycleQueue: [(item: AssociatedFileItem, bytes: UInt64)] = []
 
@@ -412,6 +581,15 @@ final class AppScannerService {
                 try fm.trashItem(at: entry.item.url, resultingItemURL: &trashedURL)
                 trashedCount += 1
                 reclaimedBytes += entry.bytes
+                recordedMoves.append(
+                    RecordedTrashMove(
+                        source: .applications,
+                        itemName: entry.item.name,
+                        originalPath: entry.item.url.path,
+                        trashedPath: trashedURL?.path,
+                        sizeBytes: entry.bytes
+                    )
+                )
             } catch {
                 leftoverRecycleQueue.append(entry)
             }
@@ -422,10 +600,12 @@ final class AppScannerService {
         var failedPaths: [String] = []
         if let mainEntry = mainBundleEntry {
             var mainTrashed = false
+            var mainTrashedPath: String?
             do {
                 var outURL: NSURL?
                 try fm.trashItem(at: mainEntry.item.url, resultingItemURL: &outURL)
                 mainTrashed = true
+                mainTrashedPath = outURL?.path
             } catch {
                 // App requires Finder Touch ID authentication (e.g. App Store or admin-owned /Applications bundle)
             }
@@ -433,9 +613,19 @@ final class AppScannerService {
             if mainTrashed || !fm.fileExists(atPath: mainEntry.item.url.path) {
                 trashedCount += 1
                 reclaimedBytes += mainEntry.bytes
+                recordedMoves.append(
+                    RecordedTrashMove(
+                        source: .applications,
+                        itemName: mainEntry.item.name,
+                        originalPath: mainEntry.item.url.path,
+                        trashedPath: mainTrashedPath,
+                        sizeBytes: mainEntry.bytes
+                    )
+                )
             } else {
                 let (recycled, cancelled) = await recycleViaFinder([mainEntry.item.url])
                 if cancelled {
+                    historyService?.recordBatch(recordedMoves)
                     return TrashOperationResult(
                         trashedCount: trashedCount,
                         reclaimedBytes: reclaimedBytes,
@@ -443,13 +633,36 @@ final class AppScannerService {
                         cancelled: true
                     )
                 }
-                if recycled.contains(mainEntry.item.url) || !fm.fileExists(atPath: mainEntry.item.url.path) {
+                if let destURL = Self.matchRecycledURL(for: mainEntry.item.url, in: recycled) {
                     trashedCount += 1
                     reclaimedBytes += mainEntry.bytes
+                    recordedMoves.append(
+                        RecordedTrashMove(
+                            source: .applications,
+                            itemName: mainEntry.item.name,
+                            originalPath: mainEntry.item.url.path,
+                            trashedPath: destURL.standardizedFileURL.path,
+                            sizeBytes: mainEntry.bytes
+                        )
+                    )
+                } else if !fm.fileExists(atPath: mainEntry.item.url.path) {
+                    let fallbackTrashPath = Self.locateInUserTrash(named: mainEntry.item.url.lastPathComponent)
+                    trashedCount += 1
+                    reclaimedBytes += mainEntry.bytes
+                    recordedMoves.append(
+                        RecordedTrashMove(
+                            source: .applications,
+                            itemName: mainEntry.item.name,
+                            originalPath: mainEntry.item.url.path,
+                            trashedPath: fallbackTrashPath,
+                            sizeBytes: mainEntry.bytes
+                        )
+                    )
                 } else {
                     // Try Finder AppleEvent once for Touch ID prompt (never fall back to the scary osascript admin script!)
                     let finderRes = await deleteViaFinderApp([mainEntry.item.url])
                     if finderRes.cancelled {
+                        historyService?.recordBatch(recordedMoves)
                         return TrashOperationResult(
                             trashedCount: trashedCount,
                             reclaimedBytes: reclaimedBytes,
@@ -458,8 +671,19 @@ final class AppScannerService {
                         )
                     }
                     if !fm.fileExists(atPath: mainEntry.item.url.path) {
+                        let resolvedTrashPath = finderRes.trashedURL?.standardizedFileURL.path
+                            ?? Self.locateInUserTrash(named: mainEntry.item.url.lastPathComponent)
                         trashedCount += 1
                         reclaimedBytes += mainEntry.bytes
+                        recordedMoves.append(
+                            RecordedTrashMove(
+                                source: .applications,
+                                itemName: mainEntry.item.name,
+                                originalPath: mainEntry.item.url.path,
+                                trashedPath: resolvedTrashPath,
+                                sizeBytes: mainEntry.bytes
+                            )
+                        )
                     } else {
                         failedPaths.append(mainEntry.item.displayPath)
                         errorMessage = "macOS protected \(appName) from being moved automatically. Click the folder icon to drag it to Trash in Finder."
@@ -477,12 +701,35 @@ final class AppScannerService {
             }
             let (recycled, cancelled) = await recycleViaFinder([entry.item.url])
             if cancelled { break }
-            if recycled.contains(entry.item.url) || !fm.fileExists(atPath: entry.item.url.path) {
+            if let destURL = Self.matchRecycledURL(for: entry.item.url, in: recycled) {
                 trashedCount += 1
                 reclaimedBytes += entry.bytes
+                recordedMoves.append(
+                    RecordedTrashMove(
+                        source: .applications,
+                        itemName: entry.item.name,
+                        originalPath: entry.item.url.path,
+                        trashedPath: destURL.standardizedFileURL.path,
+                        sizeBytes: entry.bytes
+                    )
+                )
+            } else if !fm.fileExists(atPath: entry.item.url.path) {
+                let fallbackTrashPath = Self.locateInUserTrash(named: entry.item.url.lastPathComponent)
+                trashedCount += 1
+                reclaimedBytes += entry.bytes
+                recordedMoves.append(
+                    RecordedTrashMove(
+                        source: .applications,
+                        itemName: entry.item.name,
+                        originalPath: entry.item.url.path,
+                        trashedPath: fallbackTrashPath,
+                        sizeBytes: entry.bytes
+                    )
+                )
             }
         }
 
+        historyService?.recordBatch(recordedMoves)
         return TrashOperationResult(
             trashedCount: trashedCount,
             reclaimedBytes: reclaimedBytes,
@@ -491,59 +738,150 @@ final class AppScannerService {
         )
     }
 
-    private func deleteViaFinderApp(_ urls: [URL]) async -> (succeeded: Bool, cancelled: Bool) {
+    /// Matches the destination URL returned by `NSWorkspace.shared.recycle` even when macOS
+    /// normalizes `.app` bundle directory keys with a trailing slash or resolved symlink path.
+    nonisolated static func matchRecycledURL(for originalURL: URL, in recycledMap: [URL: URL]) -> URL? {
+        if let direct = recycledMap[originalURL] {
+            return direct.standardizedFileURL
+        }
+        let targetStd = originalURL.standardizedFileURL.path
+        let targetResolved = originalURL.standardizedFileURL.resolvingSymlinksInPath().path
+        for (key, dest) in recycledMap {
+            let keyStd = key.standardizedFileURL.path
+            if keyStd == targetStd || key.standardizedFileURL.resolvingSymlinksInPath().path == targetResolved {
+                return dest.standardizedFileURL
+            }
+        }
+        if recycledMap.count == 1, let onlyDest = recycledMap.values.first {
+            return onlyDest.standardizedFileURL
+        }
+        return nil
+    }
+
+    /// Best-effort lookup in `~/.Trash` when Finder moved a bundle without returning a map entry.
+    /// Prefers an exact filename match and falls back to the newest matching-base item in `~/.Trash`.
+    nonisolated static func locateInUserTrash(
+        named fileName: String,
+        trashDirectory: URL = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".Trash", isDirectory: true)
+    ) -> String? {
+        let fm = FileManager.default
+        let exact = trashDirectory.appendingPathComponent(fileName)
+        if fm.fileExists(atPath: exact.path) {
+            return exact.standardizedFileURL.path
+        }
+
+        // Finder appends a timestamp before the extension on name collisions (e.g. "Paper 10.12.34 PM.app")
+        guard let entries = try? fm.contentsOfDirectory(
+            at: trashDirectory,
+            includingPropertiesForKeys: [.contentModificationDateKey],
+            options: []
+        ) else { return nil }
+
+        let base = (fileName as NSString).deletingPathExtension
+        let ext = (fileName as NSString).pathExtension
+        let candidates = entries.filter { url in
+            let name = url.lastPathComponent
+            if name == fileName { return true }
+            guard !base.isEmpty else { return false }
+            if ext.isEmpty {
+                return name.hasPrefix(base + " ")
+            }
+            return name.hasPrefix(base + " ") && url.pathExtension.lowercased() == ext.lowercased()
+        }
+
+        let newest = candidates.max { lhs, rhs in
+            let d0 = (try? lhs.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
+            let d1 = (try? rhs.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
+            return d0 < d1
+        }
+        return newest?.standardizedFileURL.path
+    }
+
+    private func deleteViaFinderApp(_ urls: [URL]) async -> (succeeded: Bool, cancelled: Bool, trashedURL: URL?) {
         let safe = urls.filter { SystemSafetyGuard.isSafeToTrash($0) }
-        guard !safe.isEmpty else { return (true, false) }
+        guard !safe.isEmpty else { return (true, false, nil) }
 
         return await withCheckedContinuation { continuation in
             DispatchQueue.global(qos: .userInitiated).async {
-                let deleteLines = safe.map { url in
-                    "delete (POSIX file \(ShellEscape.appleScriptQuoted(url.path)) as alias)"
-                }.joined(separator: "\n")
+                let fm = FileManager.default
+                let trashDir = fm.homeDirectoryForCurrentUser.appendingPathComponent(".Trash", isDirectory: true)
+                let beforeNames = Set((try? fm.contentsOfDirectory(atPath: trashDir.path)) ?? [])
 
-                let script = """
-                tell application "Finder"
-                \(deleteLines)
-                end tell
-                """
+                let script: String
+                if safe.count == 1, let single = safe.first {
+                    script = """
+                    tell application "Finder"
+                        set movedItem to delete (POSIX file \(ShellEscape.appleScriptQuoted(single.path)) as alias)
+                        try
+                            return POSIX path of (movedItem as alias)
+                        on error
+                            return ""
+                        end try
+                    end tell
+                    """
+                } else {
+                    let deleteLines = safe.map { url in
+                        "delete (POSIX file \(ShellEscape.appleScriptQuoted(url.path)) as alias)"
+                    }.joined(separator: "\n")
+                    script = """
+                    tell application "Finder"
+                    \(deleteLines)
+                    end tell
+                    """
+                }
 
                 let proc = Process()
                 proc.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
                 proc.arguments = ["-e", script]
+                let outPipe = Pipe()
                 let errPipe = Pipe()
+                proc.standardOutput = outPipe
                 proc.standardError = errPipe
-                proc.standardOutput = FileHandle.nullDevice
 
                 do {
                     try proc.run()
                     proc.waitUntilExit()
+                    let outData = outPipe.fileHandleForReading.readDataToEndOfFile()
                     let errData = errPipe.fileHandleForReading.readDataToEndOfFile()
+                    let outStr = (String(data: outData, encoding: .utf8) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
                     let errStr = String(data: errData, encoding: .utf8) ?? ""
                     if proc.terminationStatus == 0 {
-                        continuation.resume(returning: (true, false))
+                        var captured: URL?
+                        if !outStr.isEmpty && fm.fileExists(atPath: outStr) {
+                            captured = URL(fileURLWithPath: outStr).standardizedFileURL
+                        } else if let single = safe.first {
+                            let afterNames = Set((try? fm.contentsOfDirectory(atPath: trashDir.path)) ?? [])
+                            let newlyAdded = afterNames.subtracting(beforeNames)
+                            if newlyAdded.count == 1, let onlyName = newlyAdded.first {
+                                captured = trashDir.appendingPathComponent(onlyName).standardizedFileURL
+                            } else if let located = Self.locateInUserTrash(named: single.lastPathComponent, trashDirectory: trashDir) {
+                                captured = URL(fileURLWithPath: located).standardizedFileURL
+                            }
+                        }
+                        continuation.resume(returning: (true, false, captured))
                     } else if errStr.contains("-128") || errStr.localizedCaseInsensitiveContains("User canceled") {
-                        continuation.resume(returning: (false, true))
+                        continuation.resume(returning: (false, true, nil))
                     } else {
-                        continuation.resume(returning: (false, false))
+                        continuation.resume(returning: (false, false, nil))
                     }
                 } catch {
-                    continuation.resume(returning: (false, false))
+                    continuation.resume(returning: (false, false, nil))
                 }
             }
         }
     }
 
-    private func recycleViaFinder(_ urls: [URL]) async -> (recycled: Set<URL>, cancelled: Bool) {
+    private func recycleViaFinder(_ urls: [URL]) async -> (recycled: [URL: URL], cancelled: Bool) {
         let safe = urls.filter { SystemSafetyGuard.isSafeToTrash($0) }
-        guard !safe.isEmpty else { return ([], false) }
+        guard !safe.isEmpty else { return ([:], false) }
 
         return await withCheckedContinuation { continuation in
             NSWorkspace.shared.recycle(safe) { newURLs, error in
                 if let nsErr = error as NSError?,
                    nsErr.code == NSUserCancelledError || nsErr.code == -128 {
-                    continuation.resume(returning: (Set(newURLs.keys), true))
+                    continuation.resume(returning: (newURLs, true))
                 } else {
-                    continuation.resume(returning: (Set(newURLs.keys), false))
+                    continuation.resume(returning: (newURLs, false))
                 }
             }
         }
@@ -810,7 +1148,7 @@ final class AppScannerService {
         }
     }
 
-    private nonisolated static func candidateNames(for app: InstalledApp) -> [String] {
+    nonisolated static func candidateNames(for app: InstalledApp) -> [String] {
         let genericBlocklist: Set<String> = [
             "app", "core", "data", "home", "mail", "maps", "music", "news",
             "notes", "books", "clock", "files", "media", "photo", "photos",
@@ -833,7 +1171,7 @@ final class AppScannerService {
         return names
     }
 
-    private nonisolated static func matchesEntry(
+    nonisolated static func matchesEntry(
         fileName: String,
         bundleID: String?,
         appNames: [String],

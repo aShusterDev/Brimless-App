@@ -2,11 +2,30 @@ import AppKit
 import SwiftUI
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    @MainActor static var pendingDroppedAppURL: URL?
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Keep HTTP cache ultra-lean (1 MB RAM, 0 disk) so GitHub/Sparkle/Homebrew API lookups never bloat memory
         URLCache.shared = URLCache(memoryCapacity: 1 * 1024 * 1024, diskCapacity: 0)
         NSApp.setActivationPolicy(.regular)
         NSApp.activate(ignoringOtherApps: true)
+    }
+
+    func application(_ application: NSApplication, open urls: [URL]) {
+        guard let url = urls.first(where: { $0.isFileURL }) else { return }
+        Task { @MainActor in
+            Self.pendingDroppedAppURL = url
+            NSApp.activate(ignoringOtherApps: true)
+            for window in NSApp.windows where window.canBecomeMain {
+                window.makeKeyAndOrderFront(nil)
+                break
+            }
+            NotificationCenter.default.post(
+                name: .brimlessInspectDroppedApp,
+                object: nil,
+                userInfo: ["url": url]
+            )
+        }
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
@@ -24,10 +43,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 }
 
-@main
-struct BrimlessApp: App {
+public struct BrimlessApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @Environment(\.openWindow) private var openWindow
+
+    public init() {}
 
     @ViewState private var appSettings = AppSettingsService()
     @ViewState private var quickScanService = QuickScanService()
@@ -37,12 +57,14 @@ struct BrimlessApp: App {
     @ViewState private var appScanner = AppScannerService()
     @ViewState private var softwareUpdater = SoftwareUpdaterService()
     @ViewState private var junkCleaner = JunkCleanerService()
+    @ViewState private var bigFilesService = BigFilesService()
+    @ViewState private var historyService = CleanupHistoryService()
     @ViewState private var updateService = UpdateService()
     @ViewState private var actionHUD = ActionHUDService()
     @ViewState private var holidayController = HolidayController()
     @ViewState private var menuBarController: MenuBarController?
 
-    var body: some Scene {
+    public var body: some Scene {
         Window("Brimless", id: "main") {
             ContentView(
                 appSettings: appSettings,
@@ -53,12 +75,19 @@ struct BrimlessApp: App {
                 appScanner: appScanner,
                 softwareUpdater: softwareUpdater,
                 junkCleaner: junkCleaner,
+                bigFilesService: bigFilesService,
+                historyService: historyService,
                 updateService: updateService,
                 actionHUD: actionHUD
             )
             .environment(holidayController)
+            .preferredColorScheme(.dark)
             .ignoresSafeArea(.container, edges: .top)
             .onAppear {
+                junkCleaner.historyService = historyService
+                appScanner.historyService = historyService
+                bigFilesService.historyService = historyService
+                startupService.historyService = historyService
                 updateService.checkOnLaunchSilently()
                 systemHealth.configureHighRAMAction {
                     Task { await memoryService.flushMemory() }
@@ -81,25 +110,8 @@ struct BrimlessApp: App {
                         openWindow(id: windowID)
                         NSApp.activate(ignoringOtherApps: true)
                     }
-
-                    // Staggered, low-priority initial status refresh so all sidebar badges
-                    // (Apps count, Startup active count, Junk size, Software Updater checkmark/amber dot)
-                    // are populated automatically without stalling launch.
-                    Task {
-                        try? await Task.sleep(for: .milliseconds(600))
-                        if startupService.items.isEmpty && !startupService.isScanning {
-                            await startupService.scanAndWait()
-                        }
-                        if appScanner.apps.isEmpty && !appScanner.isScanning {
-                            await appScanner.scanInstalledAppsAndWait()
-                        }
-                        if junkCleaner.groups.isEmpty && !junkCleaner.isScanning {
-                            await junkCleaner.scanAndWait()
-                        }
-                        if softwareUpdater.lastChecked == nil && !softwareUpdater.isChecking {
-                            await softwareUpdater.checkForAppUpdatesAndWait()
-                        }
-                    }
+                    // Heavy scans (Apps, Junk, Software Updater, Startup) stay lazy until their
+                    // tab or Quick Scan is opened, keeping launch CPU and idle RAM minimal.
                 }
             }
         }
@@ -112,6 +124,11 @@ struct BrimlessApp: App {
                 Button("About Brimless") {
                     openWindow(id: "about")
                     NSApp.activate(ignoringOtherApps: true)
+                }
+                Button("Check for Updates…") {
+                    openWindow(id: "updates")
+                    NSApp.activate(ignoringOtherApps: true)
+                    Task { await updateService.checkForUpdates(silent: false) }
                 }
             }
 
@@ -133,12 +150,28 @@ struct BrimlessApp: App {
                     NotificationCenter.default.post(name: .toggleBrimlessSidebar, object: nil)
                 }
                 .keyboardShortcut("s", modifiers: [.command, .option])
+
+                Divider()
+
+                ForEach(Array(SidebarDestination.mainNavItems.enumerated()), id: \.element.id) { index, dest in
+                    Button(dest.rawValue) {
+                        openWindow(id: "main")
+                        NSApp.activate(ignoringOtherApps: true)
+                        NotificationCenter.default.post(
+                            name: .brimlessNavigate,
+                            object: nil,
+                            userInfo: ["destination": dest.rawValue]
+                        )
+                    }
+                    .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: .command)
+                }
             }
         }
 
         Window("About Brimless", id: "about") {
             AboutView(updateService: updateService)
                 .environment(holidayController)
+                .preferredColorScheme(.dark)
         }
         .windowStyle(.hiddenTitleBar)
         .windowResizability(.contentSize)
@@ -146,6 +179,7 @@ struct BrimlessApp: App {
         Window("Software Update", id: "updates") {
             UpdateSheetView(updateService: updateService)
                 .environment(holidayController)
+                .preferredColorScheme(.dark)
         }
         .windowStyle(.hiddenTitleBar)
         .windowResizability(.contentSize)

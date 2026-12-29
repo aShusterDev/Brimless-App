@@ -66,6 +66,7 @@ struct JunkCleanerView: View {
                     .padding(28)
                     .animation(BrimTheme.smoothSpring, value: cleaner.lastCleanedBytes)
                 }
+                .brimScrollIndicatorInset()
 
                 if !cleaner.groups.isEmpty {
                     HairlineDivider()
@@ -102,7 +103,7 @@ struct JunkCleanerView: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("All selected third-party caches and logs are moved safely to Trash. No system files are ever touched.")
+            Text("Selected third-party caches and logs will be moved safely to Trash without touching system files.")
         }
         .confirmationDialog(
             "Empty Trash (\(ByteFormat.string(cleaner.trashBytes)))?",
@@ -129,7 +130,7 @@ struct JunkCleanerView: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("Items currently inside your Trash (\(cleaner.trashItemCount) item\(cleaner.trashItemCount == 1 ? "" : "s")) will be permanently removed. This cannot be undone.")
+            Text("Permanently removes \(cleaner.trashItemCount) item\(cleaner.trashItemCount == 1 ? "" : "s") currently in Trash — this cannot be undone.")
         }
     }
 
@@ -149,10 +150,10 @@ struct JunkCleanerView: View {
 
     private var junkHeaderTitle: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text("System Junk")
+            Text(BrimStrings.localized("junk.title"))
                 .font(.system(size: 25, weight: .semibold))
                 .tracking(-0.45)
-            Text("Safely preview and move third-party app caches and logs to Trash.")
+            Text(BrimStrings.localized("junk.subtitle"))
                 .font(.system(size: 13))
                 .foregroundStyle(.secondary)
         }
@@ -197,7 +198,7 @@ struct JunkCleanerView: View {
         return SubtleCard(padding: 0, accentGlow: isExpanded) {
             VStack(spacing: 0) {
                 HStack(spacing: 12) {
-                    MinimalCheckbox(isChecked: group.allSelected, isMixed: group.isPartiallySelected) {
+                    MinimalCheckbox(isChecked: group.allSelected, isMixed: group.isPartiallySelected, label: "Select all in \(group.kind.rawValue)") {
                         cleaner.toggleCategory(group.kind)
                     }
 
@@ -211,8 +212,30 @@ struct JunkCleanerView: View {
                     }
 
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(group.kind.rawValue)
-                            .font(.system(size: 13.5, weight: .semibold))
+                        HStack(spacing: 6) {
+                            Text(group.kind.rawValue)
+                                .font(.system(size: 13.5, weight: .semibold))
+                            if group.kind.isExcludedFromQuickScan {
+                                Text(BrimStrings.localized("junk.dev_caches_opt_in"))
+                                    .font(.system(size: 10, weight: .semibold))
+                                    .foregroundStyle(BrimTheme.amberText)
+                                    .padding(.horizontal, 6.5)
+                                    .padding(.vertical, 2)
+                                    .background(Capsule().fill(BrimTheme.amber.opacity(0.16)))
+
+                                BrimHelpPopoverButton(
+                                    label: "About Developer Caches",
+                                    hint: "Explains which developer package caches are included and why they stay opt-in"
+                                ) {
+                                    Text("Scoped Developer Caches")
+                                        .font(.system(size: 13, weight: .semibold))
+                                    Text("Includes Homebrew, npm, Yarn, pnpm, pip, Gradle, and Cargo caches. Every item moves safely to Trash and is excluded from Quick Scan so active builds are never disrupted unexpectedly.")
+                                        .font(.system(size: 11.5))
+                                        .foregroundStyle(.secondary)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
+                            }
+                        }
                         Text(group.kind.subtitle)
                             .font(.system(size: 11.5))
                             .foregroundStyle(.secondary)
@@ -241,6 +264,7 @@ struct JunkCleanerView: View {
                             .frame(width: 24, height: 24)
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel(isExpanded ? "Collapse \(group.kind.rawValue)" : "Expand \(group.kind.rawValue)")
                 }
                 .padding(.horizontal, 16)
                 .padding(.vertical, 14)
@@ -258,13 +282,22 @@ struct JunkCleanerView: View {
                                 HairlineDivider().padding(.leading, 44)
                             }
                             HStack(spacing: 10) {
-                                MinimalCheckbox(isChecked: item.isSelected) {
+                                MinimalCheckbox(isChecked: item.isSelected, label: "Select \(item.name)") {
                                     cleaner.toggleItem(category: group.kind, itemID: item.id)
                                 }
-                                Text(item.name)
-                                    .font(.system(size: 12))
-                                    .lineLimit(1)
-                                    .truncationMode(.middle)
+                                VStack(alignment: .leading, spacing: 1.5) {
+                                    Text(item.name)
+                                        .font(.system(size: 12))
+                                        .lineLimit(1)
+                                        .truncationMode(.middle)
+                                    if group.kind == .developerCaches {
+                                        Text(item.displayPath())
+                                            .font(.system(size: 10.5))
+                                            .foregroundStyle(.tertiary)
+                                            .lineLimit(1)
+                                            .truncationMode(.middle)
+                                    }
+                                }
                                 Spacer()
                                 Button {
                                     NSWorkspace.shared.activateFileViewerSelecting([item.url])
@@ -275,6 +308,7 @@ struct JunkCleanerView: View {
                                 }
                                 .buttonStyle(BrimSubtleButtonStyle(cornerRadius: 6, hoverFillOpacity: 0.10))
                                 .help("Reveal in Finder")
+                                .accessibilityLabel("Reveal \(item.name) in Finder")
 
                                 Text(ByteFormat.string(item.sizeBytes))
                                     .font(.system(size: 11.5, weight: .medium))
@@ -408,6 +442,8 @@ struct JunkCleanerView: View {
             .buttonStyle(BrimPrimaryButtonStyle())
             .disabled(cleaner.totalSelectedCount == 0 || cleaner.isCleaning)
             .opacity((cleaner.totalSelectedCount == 0 || cleaner.isCleaning) ? 0.42 : 1)
+            .accessibilityLabel("Clean \(cleaner.totalSelectedCount) selected junk items")
+            .accessibilityHint("Moves selected items safely to Trash")
         }
         .padding(.horizontal, 28)
         .padding(.vertical, 14)

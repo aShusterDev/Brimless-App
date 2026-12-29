@@ -84,14 +84,17 @@ struct UpdateSheetView: View {
     @Bindable var updateService: UpdateService
     @Environment(\.dismiss) private var dismiss
 
+    private var isErrorState: Bool {
+        if case .error = updateService.status { return true }
+        return false
+    }
+
     private var statusLayoutKey: String {
         switch updateService.status {
         case .idle: return "idle"
         case .checking: return "checking"
         case .upToDate(let v): return "upToDate-\(v)"
         case .available(let r): return "available-\(r.version)-\(r.conciseBullets.count)"
-        case .downloading(let r): return "downloading-\(r.version)"
-        case .installing(let r): return "installing-\(r.version)"
         case .error(let m): return "error-\(m.count)"
         }
     }
@@ -141,7 +144,7 @@ struct UpdateSheetView: View {
         case .idle, .checking:
             VStack(spacing: 14) {
                 BrimActivityLoader(task: .update, size: 54, lineWidth: 3.5, icon: "arrow.triangle.2.circlepath", showHalo: true)
-                Text("Checking GitHub for the latest Brimless release…")
+                Text("Checking signed update feed for Brimless…")
                     .font(.system(size: 13))
                     .foregroundStyle(.secondary)
             }
@@ -233,35 +236,16 @@ struct UpdateSheetView: View {
             .padding(.vertical, 4)
             .frame(maxWidth: .infinity)
 
-        case .downloading(let release):
-            VStack(spacing: 14) {
-                BrimActivityLoader(task: .update, size: 54, lineWidth: 3.5, icon: "arrow.down.circle.fill", showHalo: true)
-                Text("Downloading Brimless v\(release.version)…")
-                    .font(.system(size: 13.5, weight: .medium))
-                Text("Fetching the Universal release from GitHub.")
-                    .font(.system(size: 12))
-                    .foregroundStyle(.secondary)
-            }
-            .padding(.vertical, 18)
-            .frame(maxWidth: .infinity)
-
-        case .installing(let release):
-            VStack(spacing: 14) {
-                BrimActivityLoader(task: .update, size: 54, lineWidth: 3.5, icon: "sparkles", showHalo: true)
-                Text("Installing v\(release.version) & Relaunching…")
-                    .font(.system(size: 13.5, weight: .medium))
-                Text("Brimless will reopen automatically in a moment.")
-                    .font(.system(size: 12))
-                    .foregroundStyle(.secondary)
-            }
-            .padding(.vertical, 18)
-            .frame(maxWidth: .infinity)
-
         case .error(let message):
             VStack(spacing: 10) {
-                Image(systemName: "exclamationmark.triangle.fill")
-                    .font(.system(size: 28))
-                    .foregroundStyle(.orange)
+                ZStack {
+                    Circle()
+                        .fill(BrimTheme.amber.opacity(0.16))
+                        .frame(width: 52, height: 52)
+                    Image(systemName: "wifi.exclamationmark")
+                        .font(.system(size: 22, weight: .semibold))
+                        .foregroundStyle(BrimTheme.amberText)
+                }
                 Text("Couldn't Check for Updates")
                     .font(.system(size: 14.5, weight: .semibold))
                 Text(message)
@@ -270,7 +254,7 @@ struct UpdateSheetView: View {
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            .padding(.vertical, 14)
+            .padding(.vertical, 12)
             .frame(maxWidth: .infinity)
         }
     }
@@ -281,7 +265,7 @@ struct UpdateSheetView: View {
             Button {
                 NSWorkspace.shared.open(UpdateService.releasesPageURL)
             } label: {
-                Text("Full Notes on GitHub")
+                Text(isErrorState ? "Open GitHub Releases" : "Full Notes on GitHub")
                     .font(.system(size: 12, weight: .medium))
                     .padding(.horizontal, 9)
                     .padding(.vertical, 6)
@@ -317,9 +301,6 @@ struct UpdateSheetView: View {
                     .fixedSize()
                 }
                 .buttonStyle(BrimPrimaryButtonStyle(tint: BrimTheme.amberGradient, glowColor: BrimTheme.amber))
-
-            case .downloading, .installing:
-                EmptyView()
 
             case .error:
                 Button {

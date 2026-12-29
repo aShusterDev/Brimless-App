@@ -81,17 +81,28 @@ struct FlushResult: Equatable, Sendable {
 
     var headline: String {
         if bestReclaimedBytes >= 5_242_880 {
-            return "Reclaimed \(ByteFormat.memoryString(bestReclaimedBytes)) of cached & inactive memory"
+            return "Released \(ByteFormat.memoryString(bestReclaimedBytes)) of purgeable file caches"
         }
-        return "Inactive & purgeable memory caches refreshed"
+        return "Purgeable file caches refreshed"
     }
 
     var shortDetail: String {
         if bestReclaimedBytes >= 5_242_880 {
-            return "Cleared \(ByteFormat.memoryString(bestReclaimedBytes))"
+            return "Released \(ByteFormat.memoryString(bestReclaimedBytes)) of file caches"
         }
-        return "Memory caches refreshed"
+        return "Purgeable caches refreshed"
     }
+}
+
+enum MemoryPollingMode: Equatable, Sendable {
+    /// Memory tab is actively visible or the menu bar popover is open.
+    case memoryVisible
+    /// Main window is open on another tab (Quick Scan, Junk, Settings, etc.).
+    case windowVisible
+    /// Window closed/hidden; menu bar displays a live readout or RAM alerts are active.
+    case menuBarOnly
+    /// Window closed/hidden, menu bar is icon-only, and alerts are off.
+    case minimal
 }
 
 @MainActor
@@ -105,23 +116,45 @@ final class MemoryService {
 
     private var timerTask: Task<Void, Never>?
     @ObservationIgnored private var isPopoverVisible: Bool = false
+    @ObservationIgnored private var activeTabNeedsTopApps: Bool = false
+    @ObservationIgnored private var needsLiveMenuBarStats: Bool = true
     @ObservationIgnored var onSnapshotUpdated: ((MemorySnapshot) -> Void)?
 
     init() {
-        refresh(includeTopApps: true)
+        refresh(includeTopApps: false)
         startMonitoring()
     }
 
-    /// Adaptive visibility hint from MenuBarController so we only query per-process RAM when a UI showing it is open.
-    func setPopoverVisible(_ visible: Bool) {
+    nonisolated static func pollingInterval(for mode: MemoryPollingMode) -> Duration {
+        switch mode {
+        case .memoryVisible: return .seconds(3)
+        case .windowVisible: return .seconds(6)
+        case .menuBarOnly: return .seconds(12)
+        case .minimal: return .seconds(30)
+        }
+    }
+
+    /// Adaptive visibility hint from MenuBarController so per-process RAM is only queried when shown.
+    func setPopoverVisible(_ visible: Bool, showTopApps: Bool = true) {
         isPopoverVisible = visible
+        if visible {
+            refresh(includeTopApps: showTopApps)
+        }
+    }
+
+    /// Adaptive tab hint from ContentView so per-process `proc_pid_rusage` only runs on the Memory tab.
+    func setMemoryTabVisible(_ visible: Bool) {
+        activeTabNeedsTopApps = visible
         if visible {
             refresh(includeTopApps: true)
         }
     }
 
-    private var hasVisibleForegroundUI: Bool {
-        if isPopoverVisible { return true }
+    func setNeedsLiveMenuBarStats(_ needed: Bool) {
+        needsLiveMenuBarStats = needed
+    }
+
+    private var hasVisibleMainWindow: Bool {
         guard !NSApp.isHidden else { return false }
         return NSApp.windows.contains { win in
             win.canBecomeMain
@@ -131,15 +164,25 @@ final class MemoryService {
         }
     }
 
+    var currentPollingMode: MemoryPollingMode {
+        if isPopoverVisible {
+            return .memoryVisible
+        }
+        if hasVisibleMainWindow {
+            return activeTabNeedsTopApps ? .memoryVisible : .windowVisible
+        }
+        return needsLiveMenuBarStats ? .menuBarOnly : .minimal
+    }
+
     func startMonitoring() {
         timerTask?.cancel()
         timerTask = Task { [weak self] in
             while !Task.isCancelled {
                 guard let self else { break }
-                let foreground = self.hasVisibleForegroundUI
-                self.refresh(includeTopApps: foreground)
-                let interval: Duration = foreground ? .milliseconds(2500) : .seconds(4)
-                try? await Task.sleep(for: interval)
+                let mode = self.currentPollingMode
+                let queryTopApps = (mode == .memoryVisible)
+                self.refresh(includeTopApps: queryTopApps)
+                try? await Task.sleep(for: Self.pollingInterval(for: mode))
             }
         }
     }

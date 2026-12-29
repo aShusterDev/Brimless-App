@@ -43,7 +43,7 @@ final class QuickScanService {
     private(set) var lastScanDate: Date?
     private(set) var lastCleanupBanner: String?
 
-    var includeMemoryFlush: Bool = true
+    var includeMemoryFlush: Bool = false
     var selectedUnusedAppIDs: Set<String> = []
     var expandedSections: Set<QuickScanStep> = []
 
@@ -120,19 +120,15 @@ final class QuickScanService {
         completedSteps.insert(.unusedApps)
         activeStep = nil
 
-        // Pre-configure safe defaults:
-        // - Include Memory Flush if pressure is elevated/high or purgeable cache >= 500 MB
-        // - Keep Unused Apps UNCHECKED by default so nothing is uninstalled without explicit opt-in
-        includeMemoryFlush = memoryService.snapshot.pressure != .normal
-            || memoryService.snapshot.cachedFilesBytes >= 500 * 1024 * 1024
-        selectedUnusedAppIDs = []
+        // Everything starts unchecked by default — the user explicitly opts in per category.
+        resetDefaultsAfterScan(junkCleaner: junkCleaner)
 
         // Open cards that have notable findings so results are immediately scannable
         var defaultOpen: Set<QuickScanStep> = []
         if memoryService.snapshot.pressure != .normal {
             defaultOpen.insert(.memory)
         }
-        if junkCleaner.totalSelectedBytes >= Self.elevatedCacheBytes {
+        if junkCleaner.quickScanTotalBytes >= Self.elevatedCacheBytes {
             defaultOpen.insert(.junk)
         }
         if !softwareUpdater.updates.isEmpty {
@@ -145,6 +141,12 @@ final class QuickScanService {
         isScanning = false
     }
 
+    func resetDefaultsAfterScan(junkCleaner: JunkCleanerService) {
+        includeMemoryFlush = false
+        selectedUnusedAppIDs = []
+        junkCleaner.setAllSelected(false, excludingCategories: [.developerCaches])
+    }
+
     func runCleanup(
         memoryService: MemoryService,
         appScanner: AppScannerService,
@@ -154,7 +156,7 @@ final class QuickScanService {
     ) async {
         guard !isCleaning else { return }
         let appsToRemove = appScanner.unusedApps(olderThanDays: unusedAppDays).filter { selectedUnusedAppIDs.contains($0.id) }
-        let hasJunk = junkCleaner.totalSelectedCount > 0
+        let hasJunk = junkCleaner.quickScanSelectedCount > 0
         guard includeMemoryFlush || hasJunk || !appsToRemove.isEmpty else { return }
 
         isCleaning = true
@@ -166,15 +168,15 @@ final class QuickScanService {
         if includeMemoryFlush {
             actionHUD.begin(
                 title: "Running Quick Cleanup…",
-                subtitle: "Flushing inactive & purgeable memory caches",
+                subtitle: "Refreshing purgeable file caches",
                 icon: "arrow.up.to.line.compact",
                 task: .flush
             )
             if let flushRes = await memoryService.flushMemory() {
                 if flushRes.bestReclaimedBytes >= 5_242_880 {
-                    parts.append("flushed \(ByteFormat.memoryString(flushRes.bestReclaimedBytes)) RAM")
+                    parts.append("released \(ByteFormat.memoryString(flushRes.bestReclaimedBytes)) of file caches")
                 } else {
-                    parts.append("refreshed memory caches")
+                    parts.append("refreshed purgeable caches")
                 }
             }
         }
@@ -186,7 +188,7 @@ final class QuickScanService {
                 icon: "sparkles",
                 task: .clean
             )
-            if let junkRes = await junkCleaner.cleanSelected(), junkRes.removedCount > 0 {
+            if let junkRes = await junkCleaner.cleanSelected(excludingCategories: [.developerCaches]), junkRes.removedCount > 0 {
                 totalDiskBytes += junkRes.reclaimedBytes
                 parts.append("moved \(ByteFormat.string(junkRes.reclaimedBytes)) junk to Trash")
             }

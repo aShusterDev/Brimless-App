@@ -4,3 +4,28 @@ dist/
 *.xcodeproj
 .DS_Store
 DerivedData/
+
+# Secrets, certificates, signing keys, and credentials (never commit)
+*.p12
+*.pfx
+*.cer
+*.crt
+*.der
+*.p8
+*.pem
+*.key
+*.mobileprovision
+*.provisionprofile
+.env
+.env.*
+notary*.json
+notary*.plist
+*sparkle*private*
+*eddsa*private*
+*signing*key*
+
+# Local private working notes and draft assets
+BRIMLESS-ANTIGRAVITY-BRIEF.md
+assets/brimless-icon-1024.png
+assets/brimless-kofi-avatar-1024.png
+assets/brimless-kofi-cover-2400x800.png

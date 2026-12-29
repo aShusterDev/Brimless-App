@@ -19,10 +19,33 @@ enum BrimStrings {
         String(format: localized(key), locale: Locale.current, arguments: args)
     }
 
+    /// Resolves the `.lproj` directory URL for a specific locale code across both
+    /// SwiftPM's `swiftbuild` engine (which preserves `pt-BR.lproj`) and SwiftPM's
+    /// `native` engine (which lowercases `.lproj` directories to `pt-br.lproj`),
+    /// without ever falling back to a different locale.
+    static func lprojURL(for localeCode: String, in bundle: Bundle = resourceBundle) -> URL? {
+        if let exact = bundle.url(forResource: localeCode, withExtension: "lproj") {
+            return exact
+        }
+        let lowercased = localeCode.lowercased()
+        if lowercased != localeCode,
+           let lowerURL = bundle.url(forResource: lowercased, withExtension: "lproj") {
+            return lowerURL
+        }
+        let targetCanonical = Locale.canonicalLanguageIdentifier(from: localeCode)
+        for localization in bundle.localizations where localization != "Base" {
+            if Locale.canonicalLanguageIdentifier(from: localization) == targetCanonical,
+               let url = bundle.url(forResource: localization, withExtension: "lproj") {
+                return url
+            }
+        }
+        return nil
+    }
+
     /// Resolves a key explicitly from a specific `.lproj` bundle (used by multi-locale unit tests).
-    static func localized(_ key: String, localeCode: String) -> String? {
-        guard let lprojPath = resourceBundle.path(forResource: localeCode, ofType: "lproj"),
-              let lprojBundle = Bundle(path: lprojPath) else {
+    static func localized(_ key: String, localeCode: String, in bundle: Bundle = resourceBundle) -> String? {
+        guard let lprojURL = lprojURL(for: localeCode, in: bundle),
+              let lprojBundle = Bundle(url: lprojURL) else {
             return nil
         }
         let missingSentinel = "__BRIM_MISSING_KEY__"

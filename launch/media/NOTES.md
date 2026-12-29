@@ -18,7 +18,7 @@ All imagery in this folder has **snow OFF** and uses real `v2.0.0` screenshots (
 - **File:** `launch/media/kofi-avatar-1024x1024.png` (`1024×1024`, clean non-holiday logo, snow OFF)
 - **Where:** Ko-fi → **Your Page** → **Edit Page** → **Profile Picture**
 
-### 3. Gallery Set (10 Consistent `1600×1000` Slides)
+### 3. Gallery Set (10 Consistent `3200×2000` Frameless High-Res Slides)
 Upload in this order under **Ko-fi → Gallery → Add Image** (paste the caption below each slide):
 
 1. `launch/media/gallery/01-quick-scan.png`  

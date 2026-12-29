@@ -46,7 +46,7 @@ Most Mac cleaners are expensive, bloated, or full of upsells. **Brimless** is a 
   <tr>
     <td width="50%" valign="middle">
       <strong>Battery &amp; Thermal Health</strong><br /><br />
-      Track battery cycle count, maximum capacity, live charging wattage, and CPU temperature with calm amber alerts below 10% unplugged or above 70&deg;C.
+      Track battery cycle count, maximum capacity, live charging wattage, and CPU temperature with calm amber alerts below 20% unplugged or above 70&deg;C.
     </td>
     <td width="50%" valign="middle">
       <strong>Clean App Uninstaller (with Drag &amp; Drop)</strong><br /><br />

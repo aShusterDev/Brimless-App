@@ -5,16 +5,20 @@ import ImageIO
 import UniformTypeIdentifiers
 
 guard CommandLine.arguments.count >= 2 else {
-    fputs("Usage: generate-icon.swift <output-icns-path> [--png <output-png-path>]\n", stderr)
+    fputs("Usage: generate-icon.swift <output-icns-path> [--png <output-png-path>] [--png-size <px>] [--full-bleed]\n", stderr)
     exit(1)
 }
 
 let outputICNS = URL(fileURLWithPath: CommandLine.arguments[1])
 var outputPNG: URL?
-let forceNoSnow = CommandLine.arguments.contains("--no-snow")
+var pngSize = 512
 let fullBleed = CommandLine.arguments.contains("--full-bleed")
 if let idx = CommandLine.arguments.firstIndex(of: "--png"), idx + 1 < CommandLine.arguments.count {
     outputPNG = URL(fileURLWithPath: CommandLine.arguments[idx + 1])
+}
+if let idx = CommandLine.arguments.firstIndex(of: "--png-size"), idx + 1 < CommandLine.arguments.count,
+   let parsed = Int(CommandLine.arguments[idx + 1]), parsed > 0 {
+    pngSize = parsed
 }
 
 func renderPNGData(pixelSize: Int) throws -> Data {
@@ -364,73 +368,6 @@ func renderPNGData(pixelSize: Int) throws -> Data {
         ctx.strokePath()
     }
 
-    // Subtle holiday snow effect baked into the icon through January 15, 2027
-    var holidayCutoffComps = DateComponents()
-    holidayCutoffComps.year = 2027
-    holidayCutoffComps.month = 1
-    holidayCutoffComps.day = 16
-    let isHolidayIcon = !forceNoSnow && ((Calendar(identifier: .gregorian).date(from: holidayCutoffComps).map { Date() < $0 }) ?? false)
-
-    if isHolidayIcon {
-        // Delicate frosted winter shimmer at the top of the squircle
-        let frostColors = [
-            CGColor(colorSpace: colorSpace, components: [0.88, 0.97, 1.0, 0.16])!,
-            CGColor(colorSpace: colorSpace, components: [0.80, 0.94, 1.0, 0.0])!
-        ] as CFArray
-        if let frostGrad = CGGradient(colorsSpace: colorSpace, colors: frostColors, locations: [0.0, 1.0]) {
-            ctx.drawLinearGradient(
-                frostGrad,
-                start: CGPoint(x: rect.midX, y: rect.maxY),
-                end: CGPoint(x: rect.midX, y: rect.maxY - rect.height * 0.28),
-                options: []
-            )
-        }
-
-        // Crisp minimalist snowflakes & drifting snow dots cleanly separated around the open-brim chamber
-        let snowDots: [(CGFloat, CGFloat, CGFloat, CGFloat)] = [
-            (0.24, 0.89, 0.014, 0.82),
-            (0.13, 0.87, 0.010, 0.62),
-            (0.73, 0.89, 0.014, 0.84),
-            (0.86, 0.82, 0.011, 0.72),
-            (0.13, 0.54, 0.011, 0.56),
-            (0.86, 0.44, 0.012, 0.58),
-            (0.21, 0.16, 0.011, 0.48),
-            (0.80, 0.17, 0.012, 0.52),
-            (0.62, 0.90, 0.009, 0.56),
-            (0.15, 0.34, 0.009, 0.44)
-        ]
-        for (nx, ny, nr, alpha) in snowDots {
-            let cx = rect.minX + rect.width * nx
-            let cy = rect.minY + rect.height * ny
-            let r = max(0.8, rect.width * nr)
-            ctx.setFillColor(CGColor(colorSpace: colorSpace, components: [0.95, 0.99, 1.0, alpha])!)
-            ctx.fillEllipse(in: CGRect(x: cx - r, y: cy - r, width: r * 2, height: r * 2))
-        }
-
-        // Two tiny geometric 6-point winter snow stars floating cleanly in their own open space
-        let starSpecs: [(CGFloat, CGFloat, CGFloat, CGFloat)] = [
-            (0.15, 0.73, 0.029, 0.86),
-            (0.85, 0.66, 0.026, 0.84)
-        ]
-        for (sx, sy, sr, alpha) in starSpecs {
-            let center = CGPoint(x: rect.minX + rect.width * sx, y: rect.minY + rect.height * sy)
-            let arm = max(1.2, rect.width * sr)
-            ctx.saveGState()
-            ctx.setStrokeColor(CGColor(colorSpace: colorSpace, components: [0.95, 0.99, 1.0, alpha])!)
-            ctx.setLineWidth(max(0.7, rect.width * 0.007))
-            ctx.setLineCap(.round)
-            for k in 0..<3 {
-                let angle = CGFloat(k) * (.pi / 3.0)
-                let dx = cos(angle) * arm
-                let dy = sin(angle) * arm
-                ctx.move(to: CGPoint(x: center.x - dx, y: center.y - dy))
-                ctx.addLine(to: CGPoint(x: center.x + dx, y: center.y + dy))
-            }
-            ctx.strokePath()
-            ctx.restoreGState()
-        }
-    }
-
     // Subtle outer squircle hairline rim
     ctx.addPath(bgPath)
     ctx.setStrokeColor(CGColor(colorSpace: colorSpace, components: [1, 1, 1, 0.14])!)
@@ -496,7 +433,7 @@ try FileManager.default.createDirectory(
 try icns.write(to: outputICNS)
 
 if let outputPNG {
-    let pngData = try renderedCache[512] ?? renderPNGData(pixelSize: 512)
+    let pngData = try renderedCache[pngSize] ?? renderPNGData(pixelSize: pngSize)
     try FileManager.default.createDirectory(
         at: outputPNG.deletingLastPathComponent(),
         withIntermediateDirectories: true

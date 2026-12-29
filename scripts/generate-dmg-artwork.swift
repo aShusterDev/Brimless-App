@@ -61,15 +61,15 @@ func renderArtwork(scale: CGFloat, includeIconsForReadme: Bool) -> CGImage? {
     }
 
     // Icon centers in CoreGraphics coordinates (y=0 bottom, y=400 top).
-    // Finder icon center at top-down y=222 corresponds to CG y = 400 - 222 = 178.
-    let leftCenter = CGPoint(x: 175, y: 184)
-    let rightCenter = CGPoint(x: 485, y: 184)
+    // Finder icon center at top-down y=206 corresponds to CG y = 400 - 206 = 194.
+    let leftCenter = CGPoint(x: 175, y: 194)
+    let rightCenter = CGPoint(x: 485, y: 194)
 
     // 3. Soft frosted landing pads behind Brimless & Applications icons
     for (center, tint) in [(leftCenter, rgba(0.24, 0.86, 0.72, 0.24)), (rightCenter, rgba(0.20, 0.68, 0.92, 0.24))] {
-        let padSize: CGFloat = 136
+        let padSize: CGFloat = 128
         let padRect = CGRect(x: center.x - padSize * 0.5, y: center.y - padSize * 0.5, width: padSize, height: padSize)
-        let padPath = CGPath(roundedRect: padRect, cornerWidth: 28, cornerHeight: 28, transform: nil)
+        let padPath = CGPath(roundedRect: padRect, cornerWidth: 26, cornerHeight: 26, transform: nil)
         ctx.addPath(padPath)
         ctx.setFillColor(rgba(1, 1, 1, 0.04))
         ctx.fillPath()
@@ -161,7 +161,26 @@ func renderArtwork(scale: CGFloat, includeIconsForReadme: Bool) -> CGImage? {
         color: NSColor(calibratedRed: 0.62, green: 0.72, blue: 0.76, alpha: 0.62)
     )
 
-    // 6. Optional icons & labels for the README preview graphic
+    // 6. Subtle pill backing behind Finder's filename label zone on the DMG background
+    // so Finder labels stay legible in both Light Mode and Dark Mode macOS.
+    if !includeIconsForReadme {
+        for (center, pillW) in [(leftCenter, CGFloat(116)), (rightCenter, CGFloat(110))] {
+            let pillH: CGFloat = 24
+            let pillRect = CGRect(x: center.x - pillW * 0.5, y: center.y - 96, width: pillW, height: pillH)
+            let pillPath = CGPath(roundedRect: pillRect, cornerWidth: 12, cornerHeight: 12, transform: nil)
+            ctx.saveGState()
+            ctx.addPath(pillPath)
+            ctx.setFillColor(rgba(0.70, 0.79, 0.83, 0.45))
+            ctx.fillPath()
+            ctx.addPath(pillPath)
+            ctx.setStrokeColor(rgba(1, 1, 1, 0.22))
+            ctx.setLineWidth(0.8)
+            ctx.strokePath()
+            ctx.restoreGState()
+        }
+    }
+
+    // 7. Optional icons & labels for the website / README install-guide graphic
     if includeIconsForReadme {
         // Draw Brimless logo on left pad
         if let logoImg = NSImage(contentsOfFile: logoPath),
@@ -244,8 +263,8 @@ func renderArtwork(scale: CGFloat, includeIconsForReadme: Bool) -> CGImage? {
             CTLineDraw(line, ctx)
             ctx.restoreGState()
         }
-        drawLabel("Brimless.app", centerX: leftCenter.x, y: leftCenter.y - 92)
-        drawLabel("Applications", centerX: rightCenter.x, y: rightCenter.y - 92)
+        drawLabel("Brimless.app", centerX: leftCenter.x, y: leftCenter.y - 88)
+        drawLabel("Applications", centerX: rightCenter.x, y: rightCenter.y - 88)
     }
 
     return ctx.makeImage()

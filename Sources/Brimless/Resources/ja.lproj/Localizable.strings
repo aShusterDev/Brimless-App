@@ -1,0 +1,179 @@
+/*
+  Localizable.strings (Japanese — 日本語)
+  Status: Machine-translated — awaiting native speaker review
+  Brimless — Open-source native macOS utility
+*/
+
+/* Sidebar Navigation */
+"nav.quick_scan" = "クイックスキャン";
+"nav.memory" = "メモリ";
+"nav.applications" = "アプリ";
+"nav.software_updater" = "アップデート";
+"nav.system_junk" = "システムキャッシュ";
+"nav.big_files" = "大容量ファイル";
+"nav.startup_items" = "起動項目";
+"nav.history" = "履歴";
+"nav.settings" = "設定";
+"sidebar.buy_coffee" = "コーヒーで応援";
+"sidebar.collapse" = "サイドバーを折りたたむ";
+"sidebar.expand" = "サイドバーを展開";
+
+/* Common Actions */
+"action.rescan" = "再スキャン";
+"action.scan_again" = "もう一度スキャン";
+"action.cancel" = "キャンセル";
+"action.close" = "閉じる";
+"action.done" = "完了";
+"action.clear" = "消去";
+"action.hide" = "隠す";
+"action.later" = "あとで";
+"action.try_again" = "再試行";
+"action.select_all" = "すべて選択";
+"action.deselect_all" = "選択解除";
+"action.move_to_trash" = "ゴミ箱に入れる";
+"action.uninstall" = "アンインストール";
+"action.put_back" = "戻す";
+"action.reveal_in_finder" = "Finder で表示";
+"action.check_for_updates" = "アップデートを確認";
+"action.refresh_caches" = "キャッシュを更新";
+"action.refreshing" = "更新中…";
+"action.clean_selected" = "選択項目をクリーン";
+"action.open_brimless" = "Brimless を開く";
+
+/* Quick Scan */
+"quick_scan.title" = "クイックスキャン";
+"quick_scan.subtitle" = "メモリ負荷、安全なキャッシュ、アプリアップデート、使っていないアプリをまとめて確認します。";
+"quick_scan.ready_title" = "Mac をチェックする準備ができました";
+"quick_scan.start" = "クイックスキャン";
+"quick_scan.confirm_title" = "クイッククリーンを実行しますか？";
+
+/* Memory */
+"memory.title" = "メモリ";
+"memory.subtitle" = "メモリ負荷をリアルタイムで確認し、重いアプリを終了して RAM を解放します。";
+"memory.app_memory" = "アプリメモリ";
+"memory.wired" = "確保済み";
+"memory.compressed" = "圧縮済み";
+"memory.cached_files" = "キャッシュファイル";
+"memory.active_apps" = "実行中のアプリ";
+"memory.memory_footprint" = "メモリ使用量";
+"memory.footer_note" = "macOS は必要に応じてキャッシュを自動解放します。重いアプリを終了するとアクティブ RAM が空きます。";
+"memory.help_title" = "macOS のメモリ管理";
+
+/* Applications */
+"apps.title" = "アプリ";
+"apps.search_placeholder" = "アプリを検索…";
+"apps.scanning" = "アプリをスキャン中…";
+"apps.running" = "実行中";
+"apps.drop_title" = "アプリをドロップして確認・アンインストール";
+"apps.drop_subtitle" = "ゴミ箱へ移動する前に、関連ファイルをプレビューできます。";
+"apps.empty_title" = "アプリを選択またはドロップ";
+"apps.empty_subtitle" = "サードパーティ製アプリを選択またはドラッグして、ゴミ箱へ移す前に Library 内の関連ファイルを確認します。";
+
+/* Software Updater */
+"updater.title" = "アップデート";
+"updater.subtitle" = "インストール済みアプリの新しいバージョンや変更点を確認します。";
+"updater.check_now" = "今すぐ確認";
+"updater.checking" = "アプリのアップデートを確認中…";
+"updater.all_up_to_date" = "確認したアプリはすべて最新です";
+"updater.none_detected" = "更新が必要なサードパーティ製アプリは見つかりませんでした。";
+"updater.no_changelog" = "このバージョンの変更履歴は提供されていません。";
+
+/* System Junk & Scoped Developer Caches */
+"junk.title" = "システムキャッシュ";
+"junk.subtitle" = "サードパーティ製アプリのキャッシュとログを確認し、安全にゴミ箱へ移動します。";
+"junk.scanning" = "安全なキャッシュとログをスキャン中…";
+"junk.scanning_note" = "個人データやシステムファイルには一切触れません。";
+"junk.clean_title" = "クリーンな状態です";
+"junk.clean_subtitle" = "クリーン可能なサードパーティ製のキャッシュやログはありません。";
+"junk.dev_caches_title" = "開発者キャッシュ";
+"junk.dev_caches_opt_in" = "任意";
+"junk.trash_title" = "ゴミ箱";
+
+/* Big Files */
+"big_files.title" = "大容量ファイル";
+"big_files.subtitle" = "容量を大きく使っているファイルを見つけ、不要なものをゴミ箱へ移します。";
+"big_files.scan_more_folders" = "フォルダを追加スキャン";
+"big_files.never_auto_selected" = "自動選択なし · ゴミ箱のみ";
+"big_files.click_folder_hint" = "下の個人フォルダをクリックすると、このスキャンに含まれます。";
+"big_files.coverage_notice" = "既定ではアプリキャッシュ、ログ、DerivedData のみスキャンします（メール、Safari、写真は対象外）。";
+"big_files.disk_size_tooltip" = "ファイルサイズはディスク上の実割り当て容量（APFS ブロック）を示し、Finder の論理サイズとわずかに異なる場合があります。";
+"big_files.all_folders" = "すべてのフォルダ";
+"big_files.scan_downloads" = "ダウンロードをスキャン";
+
+/* Startup Items */
+"startup.title" = "起動項目";
+"startup.subtitle" = "ログイン時に自動起動するサードパーティ製バックグラウンド項目を一時停止または削除します。";
+"startup.login_items_notice" = "LaunchAgents は Brimless で直接管理でき、ログイン項目アプリはシステム設定で調整します。";
+"startup.login_items_button" = "ログイン項目";
+"startup.scanning" = "起動エージェントをスキャン中…";
+"startup.clean_title" = "起動項目はクリーンです";
+"startup.clean_subtitle" = "~/Library/LaunchAgents にサードパーティ製エージェントは見つかりませんでした。";
+"startup.orphaned" = "本体なし";
+"startup.runs_at_login" = "ログイン時起動";
+
+/* Cleanup History */
+"history.title" = "クリーン履歴";
+"history.subtitle" = "ゴミ箱へ移動した項目を確認し、まだゴミ箱にある項目をワンクリックで元に戻せます。";
+"history.empty_title" = "クリーン履歴はまだありません";
+"history.restored" = "復元済み";
+"history.not_in_trash" = "ゴミ箱にありません";
+"history.clear_button" = "履歴を消去";
+"history.clear_confirm_title" = "クリーン履歴を消去しますか？";
+
+/* Settings & Feedback */
+"settings.title" = "設定";
+"settings.subtitle" = "メニューバー表示、クイック操作、アプリの動作をカスタマイズします。";
+"settings.menu_bar_title" = "メニューバー";
+"settings.menu_bar_subtitle" = "Mac 画面上部のメニューバー表示のプレビュー";
+"settings.general_title" = "一般とクイックスキャン";
+"settings.general_subtitle" = "自動起動、アップデート確認、スキャン設定";
+"settings.launch_at_login" = "ログイン時に起動";
+"settings.launch_at_login_subtitle" = "Mac 起動時にメニューバーへ静かに常駐させます";
+"settings.auto_updates" = "自動アップデート";
+"settings.auto_updates_subtitle" = "署名済みアップデートを毎日確認";
+"settings.high_ram_alert" = "高メモリ負荷の通知";
+"settings.high_ram_alert_subtitle" = "RAM 使用率が 90% 超で 60 秒続いたときに静かに通知";
+"settings.unused_threshold" = "未使用アプリの基準";
+"settings.unused_threshold_subtitle" = "最近開いていないアプリをクイックスキャンで提案";
+"settings.temp_unit" = "温度の単位";
+"settings.temp_unit_subtitle" = "既定は macOS 設定に従うか、°C / °F を選択";
+"settings.history_title" = "クリーン履歴";
+"settings.feedback_title" = "フィードバックを送信";
+"settings.feedback_subtitle" = "GitHub で不具合を報告するか、フィードバック用テンプレートをコピー";
+"settings.send_feedback" = "フィードバックを送信…";
+"settings.holiday_snow" = "ホリデースノー";
+"settings.holiday_snow_subtitle" = "1月15日までアプリ内に控えめな雪を表示";
+"settings.about_button" = "Brimless について";
+"feedback.github_route" = "GitHub Issue を開く";
+"feedback.copy_template" = "フィードバックテンプレートをコピー";
+
+/* Update Sheet */
+"update_sheet.title" = "ソフトウェアアップデート";
+"update_sheet.installed_format" = "インストール済み: v%@";
+"update_sheet.checking" = "Brimless のアップデートを確認中…";
+"update_sheet.up_to_date_title" = "Brimless は最新です";
+"update_sheet.available_title" = "アップデートがあります";
+"update_sheet.whats_new" = "新機能・変更点";
+"update_sheet.update_and_relaunch" = "アップデートして再起動";
+"update_sheet.view_release" = "リリースを表示";
+"update_sheet.downloading_generic" = "アップデートをダウンロード中…";
+"update_sheet.verifying_title" = "検証して準備中…";
+"update_sheet.verifying_subtitle" = "インストール前にアップデートの署名を検証しています。";
+"update_sheet.installing_title" = "インストールして再起動中…";
+"update_sheet.installing_subtitle" = "完了すると Brimless が自動的に再起動します。";
+"update_sheet.keep_open" = "Brimless を開いたままにしてください…";
+"update_sheet.relaunching_shortly" = "まもなく再起動します…";
+"update_sheet.retry_relaunch" = "再起動を再試行";
+"update_sheet.error_title" = "アップデートを確認できませんでした";
+"update_sheet.full_notes" = "GitHub で全文を見る";
+"update_sheet.open_releases" = "GitHub Releases を開く";
+
+/* Menu Bar & About */
+"menu_bar.junk" = "キャッシュ";
+"menu_bar.clean" = "クリーン";
+"menu_bar.updates" = "更新";
+"menu_bar.none" = "なし";
+"menu_bar.system_thermal" = "システム温度";
+"about.version_format" = "バージョン %@";
+"about.description" = "メモリ負荷の監視、アプリのクリーンなアンインストール、Mac の整理を軽快に行う macOS ユーティリティです。";
+"about.license" = "BSD 3-Clause ライセンス · オープンソース";

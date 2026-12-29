@@ -93,9 +93,9 @@ struct SettingsView: View {
                             .foregroundStyle(BrimTheme.accentText)
                     }
                     VStack(alignment: .leading, spacing: 1.5) {
-                        Text("Menu Bar")
+                        Text(BrimStrings.localized("settings.menu_bar_title"))
                             .font(.system(size: 14.5, weight: .semibold))
-                        Text("Live preview of what appears at the top of your Mac screen")
+                        Text(BrimStrings.localized("settings.menu_bar_subtitle"))
                             .font(.system(size: 11.5))
                             .foregroundStyle(.secondary)
                     }
@@ -289,9 +289,9 @@ struct SettingsView: View {
                             .foregroundStyle(BrimTheme.cyan)
                     }
                     VStack(alignment: .leading, spacing: 1.5) {
-                        Text("General & Quick Scan")
+                        Text(BrimStrings.localized("settings.general_title"))
                             .font(.system(size: 14.5, weight: .semibold))
-                        Text("Startup behavior, background update checks, and scan preferences")
+                        Text(BrimStrings.localized("settings.general_subtitle"))
                             .font(.system(size: 11.5))
                             .foregroundStyle(.secondary)
                     }
@@ -302,8 +302,8 @@ struct SettingsView: View {
 
                 VStack(alignment: .leading, spacing: 6) {
                     toggleRow(
-                        title: "Launch at Login",
-                        subtitle: "Start Brimless quietly in your menu bar when your Mac boots",
+                        title: BrimStrings.localized("settings.launch_at_login"),
+                        subtitle: BrimStrings.localized("settings.launch_at_login_subtitle"),
                         isOn: Binding(
                             get: { settings.launchAtLogin },
                             set: { settings.setLaunchAtLogin($0) }
@@ -324,8 +324,8 @@ struct SettingsView: View {
 
                 VStack(alignment: .leading, spacing: 6) {
                     toggleRow(
-                        title: "High RAM Pressure Alert",
-                        subtitle: "Notify quietly if RAM stays above 90% for 60 seconds",
+                        title: BrimStrings.localized("settings.high_ram_alert"),
+                        subtitle: BrimStrings.localized("settings.high_ram_alert_subtitle"),
                         isOn: Binding(
                             get: { settings.highRamAlertEnabled },
                             set: { enabled in
@@ -347,9 +347,9 @@ struct SettingsView: View {
 
                 HStack(spacing: 12) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Unused App Threshold")
+                        Text(BrimStrings.localized("settings.unused_threshold"))
                             .font(.system(size: 12.5, weight: .semibold))
-                        Text("Suggest apps in Quick Scan that haven't been opened recently")
+                        Text(BrimStrings.localized("settings.unused_threshold_subtitle"))
                             .font(.system(size: 11))
                             .foregroundStyle(.secondary)
                     }
@@ -385,9 +385,9 @@ struct SettingsView: View {
 
                 HStack(spacing: 12) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Temperature Unit")
+                        Text(BrimStrings.localized("settings.temp_unit"))
                             .font(.system(size: 12.5, weight: .semibold))
-                        Text("Follows macOS System Settings by default, or pick °C / °F")
+                        Text(BrimStrings.localized("settings.temp_unit_subtitle"))
                             .font(.system(size: 11))
                             .foregroundStyle(.secondary)
                     }
@@ -423,7 +423,7 @@ struct SettingsView: View {
 
                 HStack(spacing: 12) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Cleanup History")
+                        Text(BrimStrings.localized("settings.history_title"))
                             .font(.system(size: 12.5, weight: .semibold))
                         Text("Local log of Trash moves (kept up to \(CleanupHistoryService.maxAgeDays) days or \(CleanupHistoryService.maxEntries) items)")
                             .font(.system(size: 11))
@@ -450,7 +450,7 @@ struct SettingsView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(BrimStrings.localized("settings.feedback_title"))
                             .font(.system(size: 12.5, weight: .semibold))
-                        Text("Report a bug on GitHub or copy a plain feedback template to your clipboard")
+                        Text(BrimStrings.localized("settings.feedback_subtitle"))
                             .font(.system(size: 11))
                             .foregroundStyle(.secondary)
                     }
@@ -462,7 +462,7 @@ struct SettingsView: View {
                         HStack(spacing: 5) {
                             Image(systemName: "bubble.left.and.text.bubble.right")
                                 .font(.system(size: 10.5, weight: .semibold))
-                            Text("Send Feedback…")
+                            Text(BrimStrings.localized("settings.send_feedback"))
                                 .font(.system(size: 11.5, weight: .medium))
                         }
                         .padding(.horizontal, 10)
@@ -477,8 +477,8 @@ struct SettingsView: View {
                 if holiday.isHolidayActive {
                     HairlineDivider()
                     toggleRow(
-                        title: "Holiday Snowfall",
-                        subtitle: "Gentle festive snow inside Brimless through January 15",
+                        title: BrimStrings.localized("settings.holiday_snow"),
+                        subtitle: BrimStrings.localized("settings.holiday_snow_subtitle"),
                         isOn: Binding(
                             get: { holiday.isSnowEnabled },
                             set: { _ in holiday.toggleSnow() }
@@ -492,9 +492,9 @@ struct SettingsView: View {
     private var automaticUpdatesSettingRow: some View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("Automatic Updates")
+                Text(BrimStrings.localized("settings.auto_updates"))
                     .font(.system(size: 12.5, weight: .semibold))
-                Text("Check daily for signed updates")
+                Text(BrimStrings.localized("settings.auto_updates_subtitle"))
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
@@ -580,7 +580,7 @@ struct SettingsView: View {
                 HStack(spacing: 5) {
                     Image(systemName: "arrow.triangle.2.circlepath")
                         .font(.system(size: 10.5, weight: .semibold))
-                    Text("Check for Updates")
+                    Text(BrimStrings.localized("action.check_for_updates"))
                         .font(.system(size: 11.5, weight: .medium))
                 }
                 .padding(.horizontal, 10)
@@ -641,7 +641,7 @@ struct SettingsView: View {
                 openWindow(id: "about")
                 NSApp.activate(ignoringOtherApps: true)
             } label: {
-                Text("About Brimless")
+                Text(BrimStrings.localized("settings.about_button"))
                     .font(.system(size: 11.5, weight: .medium))
                     .padding(.horizontal, 8)
                     .padding(.vertical, 4)
@@ -696,6 +696,7 @@ struct SettingsView: View {
                         Image(systemName: "arrow.up.right")
                             .font(.system(size: 11, weight: .semibold))
                             .foregroundStyle(.tertiary)
+                            .flipsForRightToLeftLayoutDirection(true)
                     }
                     .padding(13)
                     .background(

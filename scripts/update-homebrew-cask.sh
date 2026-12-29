@@ -35,7 +35,7 @@ cask "brimless" do
   desc "Lightweight native SwiftUI macOS memory monitor, app uninstaller, junk cleaner, and software updater"
   homepage "https://ashusterdev.github.io/Brimless-App/"
 
-  depends_on macos: ">= :sonoma"
+  depends_on macos: :sonoma
 
   app "Brimless.app"
 

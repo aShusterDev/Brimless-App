@@ -128,9 +128,26 @@ Most Mac cleaners are expensive, bloated, or full of upsells. **Brimless** is a 
 > **Brimless never requires Full Disk Access.** It is designed so it cannot touch `/System`, `/Library`, Apple built-in apps (`com.apple.*`), Keychains, browsing history, or logins — it only scans personal folders when you explicitly ask, and never auto-selects personal files. Nothing is permanently deleted except when you explicitly empty the Trash inside Brimless, which always asks first.
 
 - **Native Universal Binary** — Runs natively on **macOS 14 Sonoma or later** across both **Apple Silicon (M1–M4 `arm64`)** and **Intel (`x86_64`)** Macs with dynamic VM page-size telemetry (16 KB on Apple Silicon, 4 KB on Intel).
-- **Native Swift & SwiftUI** — Built natively for macOS with only Sparkle 2 as an external dependency for signed updates.
+- **Native Swift & SwiftUI** — Built natively for macOS, with signed and verified automatic updates inside the app.
 - **Lightweight Native Architecture** — Built in native Swift and SwiftUI with adaptive background polling so Brimless stays quiet in the menu bar.
 - **No Accounts, No Tracking** — No analytics, no telemetry, no background daemons. Cleanup History is stored locally on your Mac (`0600`, auto-pruned at 90 days / 500 items, clearable anytime in Settings). Brimless only contacts the network to check for its own signed updates and to look up app updates you asked about. See the full list on the [privacy page](https://ashusterdev.github.io/Brimless-App/privacy.html).
+
+---
+
+### Supported Languages
+
+Brimless follows your macOS language and per-app language preferences (**System Settings → General → Language & Region → Applications**).
+
+- **English** (`en`) — Base
+- **Russian / Русский** (`ru`)
+- **Hebrew / עברית** (`he`, full RTL layout)
+- **Spanish / Español** (`es`) — machine-translated, community review welcome
+- **French / Français** (`fr`) — machine-translated, community review welcome
+- **German / Deutsch** (`de`) — machine-translated, community review welcome
+- **Portuguese (Brazil) / Português do Brasil** (`pt-BR`) — machine-translated, community review welcome
+- **Japanese / 日本語** (`ja`) — machine-translated, community review welcome
+
+See [LOCALIZATION.md](LOCALIZATION.md) for review status and RTL spot-check instructions.
 
 ---
 
@@ -154,5 +171,5 @@ brew install --cask aShusterDev/tap/brimless
 ---
 
 <div align="center">
-  <sub>BSD 3-Clause License · Free &amp; Open Source · <a href="SECURITY.md">Security Policy</a> · <a href="CHANGELOG.md">Changelog</a> · <a href="https://ashusterdev.github.io/Brimless-App/privacy.html">Privacy &amp; Network Calls</a></sub>
+  <sub>BSD 3-Clause License · Free &amp; Open Source · <a href="SECURITY.md">Security Policy</a> · <a href="LOCALIZATION.md">Supported Languages</a> · <a href="CHANGELOG.md">Changelog</a> · <a href="https://ashusterdev.github.io/Brimless-App/privacy.html">Privacy &amp; Network Calls</a></sub>
 </div>

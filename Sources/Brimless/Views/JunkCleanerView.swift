@@ -29,9 +29,9 @@ struct JunkCleanerView: View {
                             SubtleCard(padding: 40, accentGlow: true, glowTint: BrimTheme.cyan) {
                                 VStack(spacing: 14) {
                                     BrimActivityLoader(task: .clean, size: 58, lineWidth: 3.6, icon: "sparkles", showHalo: true)
-                                    Text("Scanning safe app caches & logs…")
+                                    Text(BrimStrings.localized("junk.scanning"))
                                         .font(.system(size: 13.5, weight: .semibold))
-                                    Text("Personal data and system files are never touched.")
+                                    Text(BrimStrings.localized("junk.scanning_note"))
                                         .font(.system(size: 12))
                                         .foregroundStyle(.secondary)
                                 }
@@ -43,9 +43,9 @@ struct JunkCleanerView: View {
                                     Image(systemName: "sparkles")
                                         .font(.system(size: 30, weight: .light))
                                         .foregroundStyle(BrimTheme.mintGradient)
-                                    Text("Everything Looks Clean")
+                                    Text(BrimStrings.localized("junk.clean_title"))
                                         .font(.system(size: 15.5, weight: .semibold))
-                                    Text("No cleanable third-party caches or logs were found.")
+                                    Text(BrimStrings.localized("junk.clean_subtitle"))
                                         .font(.system(size: 12.5))
                                         .foregroundStyle(.secondary)
                                 }
@@ -180,7 +180,7 @@ struct JunkCleanerView: View {
                 HStack(spacing: 5) {
                     Image(systemName: "arrow.clockwise")
                         .font(.system(size: 11.5, weight: .semibold))
-                    Text("Rescan")
+                    Text(BrimStrings.localized("action.rescan"))
                         .font(.system(size: 12, weight: .semibold))
                 }
                 .foregroundStyle(BrimTheme.accentText)
@@ -227,7 +227,7 @@ struct JunkCleanerView: View {
                                     label: "About Developer Caches",
                                     hint: "Explains which developer package caches are included and why they stay opt-in"
                                 ) {
-                                    Text("Scoped Developer Caches")
+                                    Text(BrimStrings.localized("junk.dev_caches_title"))
                                         .font(.system(size: 13, weight: .semibold))
                                     Text("Includes Homebrew, npm, Yarn, pnpm, pip, Gradle, and Cargo caches. Every item moves safely to Trash and is excluded from Quick Scan so active builds are never disrupted unexpectedly.")
                                         .font(.system(size: 11.5))
@@ -257,10 +257,10 @@ struct JunkCleanerView: View {
                             }
                         }
                     } label: {
-                        Image(systemName: "chevron.right")
+                        Image(systemName: isExpanded ? "chevron.down" : "chevron.right")
                             .font(.system(size: 11, weight: .semibold))
                             .foregroundStyle(.tertiary)
-                            .rotationEffect(.degrees(isExpanded ? 90 : 0))
+                            .flipsForRightToLeftLayoutDirection(!isExpanded)
                             .frame(width: 24, height: 24)
                     }
                     .buttonStyle(.plain)
@@ -376,7 +376,7 @@ struct JunkCleanerView: View {
                 }
 
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Trash")
+                    Text(BrimStrings.localized("junk.trash_title"))
                         .font(.system(size: 13.5, weight: .semibold))
                     Text("\(cleaner.trashItemCount) item\(cleaner.trashItemCount == 1 ? "" : "s") currently waiting in ~/.Trash")
                         .font(.system(size: 11.5))

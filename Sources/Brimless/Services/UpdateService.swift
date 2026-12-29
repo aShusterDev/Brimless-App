@@ -10,6 +10,23 @@ struct AppReleaseInfo: Equatable, Sendable {
     let title: String
     let notes: String
     let htmlURL: URL
+    let isInformationOnly: Bool
+
+    init(
+        version: String,
+        tagName: String,
+        title: String,
+        notes: String,
+        htmlURL: URL,
+        isInformationOnly: Bool = false
+    ) {
+        self.version = version
+        self.tagName = tagName
+        self.title = title
+        self.notes = notes
+        self.htmlURL = htmlURL
+        self.isInformationOnly = isInformationOnly
+    }
 
     /// Extracts concise, plain-text bullet points for the in-app update summary.
     var conciseBullets: [String] {
@@ -70,7 +87,19 @@ enum UpdateStatus: Equatable, Sendable {
     case checking
     case upToDate(latestVersion: String)
     case available(AppReleaseInfo)
+    case downloading(receivedBytes: Int64, expectedBytes: Int64)
+    case extracting(progress: Double)
+    case installing
     case error(String)
+
+    var isBusy: Bool {
+        switch self {
+        case .checking, .downloading, .extracting, .installing:
+            return true
+        case .idle, .upToDate, .available, .error:
+            return false
+        }
+    }
 }
 
 @MainActor
@@ -92,9 +121,210 @@ private final class SparkleUpdaterDelegateProxy: NSObject, SPUUpdaterDelegate {
     }
 }
 
-/// Thin, auditable wrapper around Sparkle 2 (`SPUStandardUpdaterController`).
+/// Custom Sparkle `SPUUserDriver` that keeps the entire update flow inside Brimless's own
+/// SwiftUI sheet with zero native Sparkle dialogs and one-click Update & Relaunch.
+/// Sparkle's signed-feed (`SURequireSignedFeed`) and EdDSA archive checks
+/// (`SUVerifyUpdateBeforeExtraction`) remain completely enforced by `SPUUpdater`.
+@MainActor
+final class BrimlessSparkleUserDriver: NSObject, SPUUserDriver {
+    weak var service: UpdateService?
+
+    private(set) var pendingInstallReply: ((SPUUserUpdateChoice) -> Void)?
+    private(set) var pendingCheckCancellation: (() -> Void)?
+    private(set) var pendingDownloadCancellation: (() -> Void)?
+    private(set) var pendingRetryTermination: (() -> Void)?
+
+    private var receivedBytes: Int64 = 0
+    private var expectedBytes: Int64 = 0
+    var autoInstallOnUpdateFound: Bool = false
+
+    var hasPendingInstallReply: Bool { pendingInstallReply != nil }
+    var canCancelActiveStep: Bool { pendingDownloadCancellation != nil || pendingCheckCancellation != nil }
+    var canRetryTermination: Bool { pendingRetryTermination != nil }
+
+    // MARK: - Actions Triggered by UpdateService / UpdateSheetView
+
+    /// Responds to Sparkle's pending update prompt with `.install` (single-shot safe).
+    /// Returns `true` if a live Sparkle reply was consumed; `false` if a fresh `checkForUpdates()` is needed.
+    @discardableResult
+    func confirmInstall() -> Bool {
+        autoInstallOnUpdateFound = true
+        if let reply = popInstallReply() {
+            reply(.install)
+            return true
+        }
+        return false
+    }
+
+    /// Cleanly dismisses a pending Sparkle update prompt without skipping the version.
+    func dismissPendingPrompt() {
+        autoInstallOnUpdateFound = false
+        if let reply = popInstallReply() {
+            reply(.dismiss)
+        }
+    }
+
+    /// Cancels an active update check or archive download.
+    func cancelActiveOperation() {
+        autoInstallOnUpdateFound = false
+        if let cancel = pendingDownloadCancellation {
+            pendingDownloadCancellation = nil
+            cancel()
+        } else if let cancel = pendingCheckCancellation {
+            pendingCheckCancellation = nil
+            cancel()
+        }
+    }
+
+    /// Retries asking macOS to terminate the running app if termination was delayed.
+    func retryApplicationTermination() {
+        pendingRetryTermination?()
+    }
+
+    private func popInstallReply() -> ((SPUUserUpdateChoice) -> Void)? {
+        let reply = pendingInstallReply
+        pendingInstallReply = nil
+        return reply
+    }
+
+    private func resetTransientHandlers() {
+        pendingInstallReply = nil
+        pendingCheckCancellation = nil
+        pendingDownloadCancellation = nil
+        pendingRetryTermination = nil
+        receivedBytes = 0
+        expectedBytes = 0
+    }
+
+    // MARK: - SPUUserDriver Conformance
+
+    func show(_ request: SPUUpdatePermissionRequest, reply: @escaping (SUUpdatePermissionResponse) -> Void) {
+        let automatic = service?.automaticUpdatesEnabled ?? true
+        // Never send system profiling data (matches Privacy & Network Calls page).
+        reply(SUUpdatePermissionResponse(automaticUpdateChecks: automatic, sendSystemProfile: false))
+    }
+
+    func showUserInitiatedUpdateCheck(cancellation: @escaping () -> Void) {
+        pendingCheckCancellation = cancellation
+        service?.driverDidStartChecking()
+    }
+
+    func showUpdateFound(with appcastItem: SUAppcastItem, state: SPUUserUpdateState, reply: @escaping (SPUUserUpdateChoice) -> Void) {
+        pendingCheckCancellation = nil
+        let release = UpdateService.releaseInfo(from: appcastItem)
+        handleUpdateFound(release: release, reply: reply)
+    }
+
+    /// Internal testable entry point mirroring `showUpdateFound(with:state:reply:)`.
+    func handleUpdateFound(release: AppReleaseInfo, reply: @escaping (SPUUserUpdateChoice) -> Void) {
+        pendingCheckCancellation = nil
+        service?.driverDidFindUpdate(release)
+
+        // Never instruct Sparkle to install an information-only update.
+        if release.isInformationOnly {
+            autoInstallOnUpdateFound = false
+            reply(.dismiss)
+            return
+        }
+
+        if autoInstallOnUpdateFound {
+            // User already clicked "Update & Relaunch" — proceed straight into download/verify/install.
+            reply(.install)
+        } else {
+            pendingInstallReply = reply
+        }
+    }
+
+    func showUpdateReleaseNotes(with downloadData: SPUDownloadData) {
+        if let raw = String(data: downloadData.data, encoding: .utf8) {
+            service?.driverDidReceiveReleaseNotes(raw)
+        }
+    }
+
+    func showUpdateReleaseNotesFailedToDownloadWithError(_ error: any Error) {
+        // Non-fatal: the appcast description or GitHub Releases link remains available.
+    }
+
+    func showUpdateNotFoundWithError(_ error: any Error, acknowledgement: @escaping () -> Void) {
+        resetTransientHandlers()
+        autoInstallOnUpdateFound = false
+        service?.driverDidNotFindUpdate()
+        acknowledgement()
+    }
+
+    func showUpdaterError(_ error: any Error, acknowledgement: @escaping () -> Void) {
+        resetTransientHandlers()
+        autoInstallOnUpdateFound = false
+        service?.driverDidEncounterError(error)
+        acknowledgement()
+    }
+
+    func showDownloadInitiated(cancellation: @escaping () -> Void) {
+        pendingCheckCancellation = nil
+        pendingDownloadCancellation = cancellation
+        receivedBytes = 0
+        expectedBytes = 0
+        service?.driverDidUpdateDownload(receivedBytes: 0, expectedBytes: 0)
+    }
+
+    func showDownloadDidReceiveExpectedContentLength(_ expectedContentLength: UInt64) {
+        expectedBytes = Int64(min(expectedContentLength, UInt64(Int64.max)))
+        service?.driverDidUpdateDownload(receivedBytes: receivedBytes, expectedBytes: expectedBytes)
+    }
+
+    func showDownloadDidReceiveData(ofLength length: UInt64) {
+        let delta = Int64(min(length, UInt64(Int64.max)))
+        receivedBytes = receivedBytes.addingReportingOverflow(delta).partialValue
+        service?.driverDidUpdateDownload(receivedBytes: receivedBytes, expectedBytes: expectedBytes)
+    }
+
+    func showDownloadDidStartExtractingUpdate() {
+        pendingDownloadCancellation = nil
+        service?.driverDidUpdateExtraction(progress: 0)
+    }
+
+    func showExtractionReceivedProgress(_ progress: Double) {
+        let clamped = min(max(progress, 0.0), 1.0)
+        service?.driverDidUpdateExtraction(progress: clamped)
+    }
+
+    func showReady(toInstallAndRelaunch reply: @escaping (SPUUserUpdateChoice) -> Void) {
+        pendingDownloadCancellation = nil
+        // One-click "Update & Relaunch": proceed immediately without a second confirmation dialog.
+        service?.driverDidBeginInstalling(canRetryTermination: false)
+        reply(.install)
+    }
+
+    func showInstallingUpdate(
+        withApplicationTerminated applicationTerminated: Bool,
+        retryTerminatingApplication: @escaping () -> Void
+    ) {
+        pendingDownloadCancellation = nil
+        pendingRetryTermination = applicationTerminated ? nil : retryTerminatingApplication
+        service?.driverDidBeginInstalling(canRetryTermination: !applicationTerminated)
+    }
+
+    func showUpdateInstalledAndRelaunched(_ relaunched: Bool, acknowledgement: @escaping () -> Void) {
+        resetTransientHandlers()
+        autoInstallOnUpdateFound = false
+        acknowledgement()
+    }
+
+    func dismissUpdateInstallation() {
+        resetTransientHandlers()
+        autoInstallOnUpdateFound = false
+        service?.driverDidDismissSession()
+    }
+
+    func showUpdateInFocus() {
+        service?.driverDidRequestFocus()
+    }
+}
+
+/// Auditable Sparkle 2 updater wrapper powered by `BrimlessSparkleUserDriver`.
 /// All archive downloads, EdDSA signature checks (`SUVerifyUpdateBeforeExtraction`),
-/// signed feed checks (`SURequireSignedFeed`), and relaunches are handled by Sparkle.
+/// signed feed checks (`SURequireSignedFeed`), and relaunches are performed by Sparkle 2
+/// while the entire user experience stays inside Brimless's own SwiftUI sheet.
 @MainActor
 @Observable
 final class UpdateService {
@@ -115,11 +345,17 @@ final class UpdateService {
     private(set) var availableUpdate: AppReleaseInfo?
     private(set) var justUpdatedVersion: String?
     private(set) var isSparkleConfigured: Bool = false
+    private(set) var canCancelCurrentOperation: Bool = false
+    private(set) var canRetryTermination: Bool = false
+
+    /// Optional callback used to focus the Software Update window when Sparkle requests focus.
+    @ObservationIgnored
+    var onRequestUpdateWindowFocus: (() -> Void)?
 
     var automaticUpdatesEnabled: Bool {
         didSet {
             UserDefaults.standard.set(automaticUpdatesEnabled, forKey: Self.autoUpdateDefaultsKey)
-            if let updater = updaterController?.updater {
+            if let updater {
                 updater.automaticallyChecksForUpdates = automaticUpdatesEnabled
                 updater.updateCheckInterval = Self.dailyCheckIntervalSeconds
             }
@@ -127,20 +363,26 @@ final class UpdateService {
     }
 
     @ObservationIgnored
-    private var updaterController: SPUStandardUpdaterController?
+    private var updater: SPUUpdater?
     @ObservationIgnored
     private let delegateProxy = SparkleUpdaterDelegateProxy()
     @ObservationIgnored
+    let userDriver: BrimlessSparkleUserDriver
+    @ObservationIgnored
     private var activeCheckContinuation: CheckedContinuation<Void, Never>?
 
-    init() {
+    init(configureSparkle: Bool = true) {
+        self.userDriver = BrimlessSparkleUserDriver()
         if UserDefaults.standard.object(forKey: Self.autoUpdateDefaultsKey) == nil {
             self.automaticUpdatesEnabled = true
         } else {
             self.automaticUpdatesEnabled = UserDefaults.standard.bool(forKey: Self.autoUpdateDefaultsKey)
         }
+        self.userDriver.service = self
 
-        configureSparkleIfAvailable()
+        if configureSparkle {
+            configureSparkleIfAvailable()
+        }
     }
 
     var currentVersion: String {
@@ -149,8 +391,8 @@ final class UpdateService {
 
     private func configureSparkleIfAvailable() {
         // Sparkle requires running from a .app bundle with both SUFeedURL and SUPublicEDKey set.
-        // In local ad-hoc dev builds before EdDSA keys are generated, skip starting Sparkle
-        // rather than raising Sparkle's misconfiguration alert on launch.
+        // In local ad-hoc dev builds before EdDSA keys are embedded, skip starting Sparkle
+        // rather than raising a misconfiguration error on launch.
         let isAppBundle = Bundle.main.bundleURL.pathExtension.lowercased() == "app"
         let publicKey = (Bundle.main.object(forInfoDictionaryKey: "SUPublicEDKey") as? String)?
             .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
@@ -164,25 +406,20 @@ final class UpdateService {
 
         delegateProxy.onFindValidUpdate = { [weak self] item in
             guard let self else { return }
-            let version = item.displayVersionString.isEmpty ? item.versionString : item.displayVersionString
-            let plainNotes = Self.stripHTML(item.itemDescription ?? "")
-            let release = AppReleaseInfo(
-                version: version,
-                tagName: "v\(version)",
-                title: item.title ?? "Brimless v\(version)",
-                notes: plainNotes,
-                htmlURL: item.releaseNotesURL ?? Self.releasesPageURL
-            )
+            let release = Self.releaseInfo(from: item)
             self.availableUpdate = release
-            self.status = .available(release)
-            self.finishActiveCheck()
+            if !self.status.isBusy {
+                self.status = .available(release)
+            }
         }
 
         delegateProxy.onDidNotFindUpdate = { [weak self] _ in
             guard let self else { return }
-            self.availableUpdate = nil
-            self.status = .upToDate(latestVersion: self.currentVersion)
-            self.finishActiveCheck()
+            if !self.userDriver.hasPendingInstallReply {
+                self.availableUpdate = nil
+                self.status = .upToDate(latestVersion: self.currentVersion)
+                self.finishActiveCheck()
+            }
         }
 
         delegateProxy.onDidAbortWithError = { [weak self] error in
@@ -193,26 +430,35 @@ final class UpdateService {
             } else {
                 self.status = .error(Self.friendlyErrorMessage(for: error))
             }
+            self.canCancelCurrentOperation = false
+            self.canRetryTermination = false
             self.finishActiveCheck()
         }
 
-        let controller = SPUStandardUpdaterController(
-            startingUpdater: false,
-            updaterDelegate: delegateProxy,
-            userDriverDelegate: nil
+        let spuUpdater = SPUUpdater(
+            hostBundle: Bundle.main,
+            applicationBundle: Bundle.main,
+            userDriver: userDriver,
+            delegate: delegateProxy
         )
-        controller.updater.automaticallyChecksForUpdates = automaticUpdatesEnabled
-        controller.updater.automaticallyDownloadsUpdates = false
-        controller.updater.updateCheckInterval = Self.dailyCheckIntervalSeconds
-        controller.startUpdater()
+        spuUpdater.automaticallyChecksForUpdates = automaticUpdatesEnabled
+        spuUpdater.automaticallyDownloadsUpdates = false
+        spuUpdater.sendsSystemProfile = false
+        spuUpdater.updateCheckInterval = Self.dailyCheckIntervalSeconds
 
-        self.updaterController = controller
-        self.isSparkleConfigured = true
+        do {
+            try spuUpdater.start()
+            self.updater = spuUpdater
+            self.isSparkleConfigured = true
+        } catch {
+            self.updater = nil
+            self.isSparkleConfigured = false
+        }
     }
 
     func checkOnLaunchSilently() {
         detectJustUpdated()
-        guard automaticUpdatesEnabled, let updater = updaterController?.updater else { return }
+        guard automaticUpdatesEnabled, let updater else { return }
         updater.automaticallyChecksForUpdates = true
         updater.updateCheckInterval = Self.dailyCheckIntervalSeconds
     }
@@ -235,32 +481,199 @@ final class UpdateService {
     }
 
     func checkForUpdates(silent: Bool = false) async {
-        guard let controller = updaterController, isSparkleConfigured else {
+        // Never interrupt an active download, extraction, or installation.
+        if case .downloading = status { return }
+        if case .extracting = status { return }
+        if case .installing = status { return }
+
+        guard let updater, isSparkleConfigured else {
             if !silent {
                 status = .error("Automatic updates are disabled in local development builds without a signing key. Check GitHub Releases directly.")
             }
             return
         }
 
+        if silent {
+            updater.checkForUpdatesInBackground()
+            return
+        }
+
+        // If Sparkle already found an update in this session and is awaiting user choice, show it immediately.
+        if userDriver.hasPendingInstallReply, let availableUpdate {
+            status = .available(availableUpdate)
+            return
+        }
+
+        guard updater.canCheckForUpdates else {
+            return
+        }
+
+        userDriver.autoInstallOnUpdateFound = false
         status = .checking
 
-        if silent {
-            controller.updater.checkForUpdatesInBackground()
-            return
-        }
-
-        guard controller.updater.canCheckForUpdates else {
-            return
-        }
-
-        // Use Sparkle's informational probe check so feed verification runs natively via Sparkle
-        // without popping up Sparkle's modal error alert ("Cancel Update") when offline or unreachable.
-        // Verified installs still hand off to Sparkle's standard driver via `installUpdate(_:)`.
         await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
             finishActiveCheck()
             activeCheckContinuation = continuation
-            controller.updater.checkForUpdateInformation()
+            updater.checkForUpdates()
         }
+    }
+
+    /// One-click Update & Relaunch driven entirely inside Brimless's sheet.
+    func installUpdate(_ release: AppReleaseInfo) async {
+        if release.isInformationOnly {
+            NSWorkspace.shared.open(release.htmlURL)
+            userDriver.dismissPendingPrompt()
+            return
+        }
+
+        guard let updater, isSparkleConfigured else {
+            NSWorkspace.shared.open(release.htmlURL)
+            return
+        }
+
+        // If Sparkle is already holding an open update prompt, reply `.install` immediately.
+        if userDriver.confirmInstall() {
+            return
+        }
+
+        // Otherwise (e.g. after dismissing earlier or after a background discovery), kick off
+        // a fresh Sparkle check with `autoInstallOnUpdateFound = true` so it proceeds straight
+        // into download -> EdDSA verify -> extract -> install & relaunch with zero extra clicks.
+        guard updater.canCheckForUpdates else { return }
+        status = .checking
+        updater.checkForUpdates()
+    }
+
+    /// Dismisses a pending Sparkle update prompt when the user chooses "Later" or closes the sheet,
+    /// freeing Sparkle's session cleanly while preserving the known `availableUpdate` badge.
+    func dismissUpdatePromptIfNeeded() {
+        guard userDriver.hasPendingInstallReply else { return }
+        userDriver.dismissPendingPrompt()
+    }
+
+    func cancelActiveUpdate() {
+        userDriver.cancelActiveOperation()
+    }
+
+    func retryApplicationTermination() {
+        userDriver.retryApplicationTermination()
+    }
+
+    // MARK: - Internal Driver State Callbacks
+
+    func driverDidStartChecking() {
+        status = .checking
+        canCancelCurrentOperation = userDriver.canCancelActiveStep
+        canRetryTermination = false
+    }
+
+    func driverDidFindUpdate(_ release: AppReleaseInfo) {
+        availableUpdate = release
+        status = .available(release)
+        canCancelCurrentOperation = false
+        canRetryTermination = false
+        finishActiveCheck()
+    }
+
+    func driverDidReceiveReleaseNotes(_ rawHTMLOrText: String) {
+        guard let existing = availableUpdate else { return }
+        let cleaned = Self.stripHTML(rawHTMLOrText)
+        guard !cleaned.isEmpty else { return }
+        let updated = AppReleaseInfo(
+            version: existing.version,
+            tagName: existing.tagName,
+            title: existing.title,
+            notes: cleaned,
+            htmlURL: existing.htmlURL,
+            isInformationOnly: existing.isInformationOnly
+        )
+        availableUpdate = updated
+        if case .available = status {
+            status = .available(updated)
+        }
+    }
+
+    func driverDidNotFindUpdate() {
+        availableUpdate = nil
+        status = .upToDate(latestVersion: currentVersion)
+        canCancelCurrentOperation = false
+        canRetryTermination = false
+        finishActiveCheck()
+    }
+
+    func driverDidEncounterError(_ error: Error) {
+        if Self.isNoUpdateError(error) {
+            availableUpdate = nil
+            status = .upToDate(latestVersion: currentVersion)
+        } else {
+            status = .error(Self.friendlyErrorMessage(for: error))
+        }
+        canCancelCurrentOperation = false
+        canRetryTermination = false
+        finishActiveCheck()
+    }
+
+    func driverDidUpdateDownload(receivedBytes: Int64, expectedBytes: Int64) {
+        status = .downloading(receivedBytes: receivedBytes, expectedBytes: expectedBytes)
+        canCancelCurrentOperation = userDriver.canCancelActiveStep
+        canRetryTermination = false
+    }
+
+    func driverDidUpdateExtraction(progress: Double) {
+        status = .extracting(progress: progress)
+        canCancelCurrentOperation = false
+        canRetryTermination = false
+    }
+
+    func driverDidBeginInstalling(canRetryTermination: Bool) {
+        status = .installing
+        canCancelCurrentOperation = false
+        self.canRetryTermination = canRetryTermination
+    }
+
+    func driverDidDismissSession() {
+        canCancelCurrentOperation = false
+        canRetryTermination = false
+        if status.isBusy {
+            if let availableUpdate {
+                status = .available(availableUpdate)
+            } else {
+                status = .idle
+            }
+        }
+        finishActiveCheck()
+    }
+
+    func driverDidRequestFocus() {
+        onRequestUpdateWindowFocus?()
+    }
+
+    private func finishActiveCheck() {
+        if let continuation = activeCheckContinuation {
+            activeCheckContinuation = nil
+            continuation.resume()
+        }
+    }
+
+    // MARK: - Helpers & Error Mapping
+
+    static func releaseInfo(from item: SUAppcastItem) -> AppReleaseInfo {
+        let version = item.displayVersionString.isEmpty ? item.versionString : item.displayVersionString
+        let plainNotes = stripHTML(item.itemDescription ?? "")
+        let targetURL: URL
+        if item.isInformationOnlyUpdate, let infoURL = item.infoURL {
+            targetURL = infoURL
+        } else {
+            targetURL = item.releaseNotesURL ?? releasesPageURL
+        }
+        return AppReleaseInfo(
+            version: version,
+            tagName: "v\(version)",
+            title: item.title ?? "Brimless v\(version)",
+            notes: plainNotes,
+            htmlURL: targetURL,
+            isInformationOnly: item.isInformationOnlyUpdate
+        )
     }
 
     nonisolated static func isNoUpdateError(_ error: Error) -> Bool {
@@ -318,21 +731,6 @@ final class UpdateService {
             return "A secure connection to GitHub couldn't be verified right now. Check your network or try again shortly."
         default:
             return nil
-        }
-    }
-
-    func installUpdate(_ release: AppReleaseInfo) async {
-        if let controller = updaterController, isSparkleConfigured {
-            controller.checkForUpdates(nil)
-        } else {
-            NSWorkspace.shared.open(release.htmlURL)
-        }
-    }
-
-    private func finishActiveCheck() {
-        if let continuation = activeCheckContinuation {
-            activeCheckContinuation = nil
-            continuation.resume()
         }
     }
 

@@ -4,12 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Brimless — Free, Lightweight Mac Cleaner, Memory Monitor &amp; App Updater</title>
-  <meta name="description" content="A calm, native SwiftUI macOS utility for review-first Quick Scan, memory pressure, battery capacity, cycle count, charging wattage and CPU temperature, clean app uninstalls, big files, and Trash-first cleanup — free forever, BSD 3-Clause open source, without Full Disk Access." />
+  <meta name="description" content="A calm, free, open-source macOS utility. Review first, remove with confidence, restore anytime — without Full Disk Access." />
   <meta name="theme-color" content="#080c10" />
 
   <meta property="og:type" content="website" />
   <meta property="og:title" content="Brimless — Keep Your Mac Light, Clean &amp; Effortless" />
-  <meta property="og:description" content="Free, open-source native SwiftUI macOS utility: review-first Quick Scan, Memory &amp; Battery/Thermal Health, Clean App Uninstaller, Big Files, Cleanup History Put Back, and Software Updater — zero Full Disk Access." />
+  <meta property="og:description" content="A calm, free, open-source macOS utility. Review first, remove with confidence, restore anytime — without Full Disk Access." />
   <meta property="og:image" content="assets/app-preview.png" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Brimless for macOS" />
@@ -503,6 +503,52 @@
       color: var(--mint); background: rgba(61, 219, 184, 0.20);
       border-color: rgba(61, 219, 184, 0.45);
     }
+
+    /* Real-UI dark stage for Memory, Battery & Thermal showcase */
+    .story-stage.real-stage-active .mac-menubar { display: none; }
+    .app-window.real-stage {
+      background: radial-gradient(ellipse 75% 70% at 50% 45%, rgba(61, 219, 184, 0.12), rgba(7, 12, 16, 0.98) 70%);
+    }
+    .app-window.real-stage .win-topbar { display: none; }
+    .app-window.real-stage .app-main { padding: 14px 16px; min-height: 410px; justify-content: center; }
+    .real-ui-stage {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 382px;
+      width: 100%;
+      overflow: hidden;
+    }
+    .real-ui-main {
+      width: 86%;
+      max-height: 374px;
+      object-fit: contain;
+      filter: drop-shadow(0 20px 44px rgba(0, 0, 0, 0.55));
+      transform: translateX(0) scale(1);
+      transition: transform 0.85s cubic-bezier(.22,1,.36,1), width 0.85s cubic-bezier(.22,1,.36,1);
+    }
+    .real-ui-stage.split .real-ui-main {
+      width: 68%;
+      transform: translateX(-16%) scale(0.98);
+    }
+    .real-ui-popover {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      width: 31%;
+      max-height: 356px;
+      object-fit: contain;
+      filter: drop-shadow(0 18px 36px rgba(0, 0, 0, 0.62));
+      opacity: 0;
+      transform: translateY(-42%) translateX(26px) scale(0.94);
+      transition: opacity 0.72s cubic-bezier(.22,1,.36,1), transform 0.78s cubic-bezier(.22,1,.36,1);
+      pointer-events: none;
+    }
+    .real-ui-stage.split .real-ui-popover {
+      opacity: 1;
+      transform: translateY(-50%) translateX(0) scale(1);
+    }
     .qs-check-box {
       width: 15px; height: 15px; border-radius: 4.5px; flex-shrink: 0;
       display: grid; place-items: center; font-size: 9.5px; font-weight: 800;
@@ -699,7 +745,7 @@
     /* Install Section */
     .dl-meta-bar {
       display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 12px;
       margin-bottom: 24px;
     }
@@ -891,7 +937,7 @@
       </div>
       <h1>Keep your Mac light, clean, and effortless.</h1>
       <p class="lead">
-        A calm, native SwiftUI utility for memory pressure, battery &amp; thermal health (cycle count, max capacity, charging wattage, and CPU temperature), clean app uninstalls, big files, and Trash-first cleanup — free forever, without Full Disk Access.
+        A calm, free, open-source macOS utility. Review first, remove with confidence, restore anytime — without Full Disk Access.
       </p>
 
       <div class="cta-group">
@@ -1073,70 +1119,11 @@
                 </div>
               </div>
 
-              <!-- Pane 2: Memory (Ring-Free Layout), Battery Wattage/Capacity & Thermal + Morph Quit -->
+              <!-- Pane 2: Memory, Battery & Thermal (Real UI Staged Cleanly on Dark Teal — No Invented Layout) -->
               <div class="tab-pane" data-pane="memory">
-                <div class="pane-head">
-                  <div><h3>Memory</h3><p>Monitor live memory pressure and quit heavy apps to free RAM.</p></div>
-                  <div class="hw-pill"><span>&#9889; <strong>85% &middot; 35W</strong></span><span>&middot;</span><span>96% max &middot; 118 cyc</span><span>&middot;</span><strong>44&deg;C</strong></div>
-                </div>
-
-                <div class="mini-card glow-mint">
-                  <div class="mem-head-row">
-                    <div style="display:flex; align-items:center; gap:9px;">
-                      <span class="mem-pct-lg" id="mem-pct">68%</span>
-                      <span class="mem-press-pill">&#9679; Normal</span>
-                      <span style="font-size:11px; color:var(--text-secondary);" id="mem-used-of">10.88 GB used of 16 GB</span>
-                    </div>
-                    <span style="font-size:11px; font-weight:600; color:var(--text);" id="mem-avail">Available: 5.12 GB</span>
-                  </div>
-
-                  <div class="mem-comp-bar">
-                    <div class="mem-comp-seg" id="seg-app" style="width:42%; background:var(--cyan);"></div>
-                    <div class="mem-comp-seg" id="seg-wired" style="width:15%; background:var(--violet);"></div>
-                    <div class="mem-comp-seg" id="seg-comp" style="width:11%; background:var(--amber);"></div>
-                  </div>
-
-                  <div class="mem-tiles-4">
-                    <div class="mem-tile"><span class="mem-stripe" style="background:var(--cyan)"></span><div><span>App</span><strong id="tile-app">6.84 GB</strong></div></div>
-                    <div class="mem-tile"><span class="mem-stripe" style="background:var(--violet)"></span><div><span>Wired</span><strong>2.41 GB</strong></div></div>
-                    <div class="mem-tile"><span class="mem-stripe" style="background:var(--amber)"></span><div><span>Comp.</span><strong>1.63 GB</strong></div></div>
-                    <div class="mem-tile"><span class="mem-stripe" style="background:var(--mint)"></span><div><span>Cached</span><strong id="tile-cached">3.42 GB</strong></div></div>
-                  </div>
-
-                  <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:10px; padding-top:9px; border-top:1px solid rgba(255,255,255,0.07);">
-                    <span style="font-size:10.5px; color:var(--text-secondary);">macOS drops cached files on demand; quitting heavy apps frees RAM.</span>
-                    <div class="demo-btn subtle-mint" id="demo-flush" style="padding:5px 10px; font-size:11px;">&#8635; Refresh Caches</div>
-                  </div>
-                </div>
-
-                <div class="mini-card" style="padding:8px 6px;">
-                  <div style="display:flex; justify-content:space-between; font-size:10.5px; color:var(--text-tertiary); padding:2px 11px 5px; font-weight:600;">
-                    <span>Active Applications</span><span>Memory Footprint</span>
-                  </div>
-                  <div class="active-app-row" id="app-row-chrome">
-                    <div class="app-avatar" style="background:linear-gradient(135deg,#4285f4,#34a853);">C</div>
-                    <div class="app-mid">
-                      <div class="app-name-line"><span>Google Chrome</span><span class="app-peek-mem">&middot; 2.48 GB</span></div>
-                      <div class="app-mem-track"><div class="app-mem-fill" style="width:100%;"></div></div>
-                    </div>
-                    <div class="app-trailing"><span class="app-mem-val">2.48 GB</span><span class="quit-pill" id="chrome-quit-pill">Quit</span></div>
-                  </div>
-                  <div class="active-app-row" id="app-row-figma">
-                    <div class="app-avatar" style="background:linear-gradient(135deg,#a259ff,#ff7262);">F</div>
-                    <div class="app-mid">
-                      <div class="app-name-line"><span>Figma</span><span class="app-peek-mem">&middot; 1.34 GB</span></div>
-                      <div class="app-mem-track"><div class="app-mem-fill" id="figma-bar" style="width:56%;"></div></div>
-                    </div>
-                    <div class="app-trailing"><span class="app-mem-val">1.34 GB</span><span class="quit-pill">Quit</span></div>
-                  </div>
-                  <div class="active-app-row" id="app-row-spotify">
-                    <div class="app-avatar" style="background:linear-gradient(135deg,#1db954,#14833b);">S</div>
-                    <div class="app-mid">
-                      <div class="app-name-line"><span>Spotify</span><span class="app-peek-mem">&middot; 642.5 MB</span></div>
-                      <div class="app-mem-track"><div class="app-mem-fill" id="spotify-bar" style="width:28%;"></div></div>
-                    </div>
-                    <div class="app-trailing"><span class="app-mem-val">642.5 MB</span><span class="quit-pill">Quit</span></div>
-                  </div>
+                <div class="real-ui-stage" id="mem-real-stage">
+                  <img class="real-ui-main" src="assets/memory-real.png" alt="Brimless real Memory view with live pressure, active apps, battery charging wattage, and thermal status" />
+                  <img class="real-ui-popover" src="assets/menu-bar-real.png" alt="Brimless real Menu Bar popover with live RAM, charging wattage, and chip temperature" />
                 </div>
               </div>
 
@@ -1398,7 +1385,7 @@
           <thead>
             <tr>
               <th>Feature</th>
-              <th class="col-brimless">Brimless (v2.0)</th>
+              <th class="col-brimless">Brimless</th>
               <th>Pearcleaner</th>
               <th>PureMac</th>
               <th>Mole</th>
@@ -1407,65 +1394,65 @@
           </thead>
           <tbody>
             <tr>
-              <th>Price</th>
-              <td class="col-brimless"><strong>Free</strong> (optional Ko-fi tips)</td>
-              <td>Free</td>
-              <td>Free</td>
-              <td>Free CLI (paid desktop app)</td>
-              <td>~US$40/yr or ~US$120 one-time</td>
-            </tr>
-            <tr>
-              <th>License</th>
-              <td class="col-brimless"><strong>BSD 3-Clause</strong> (open source)</td>
-              <td>Apache 2.0 + Commons Clause (source-available)</td>
-              <td>MIT (open source)</td>
-              <td>GPL-3.0 (CLI)</td>
-              <td>Proprietary (closed source)</td>
-            </tr>
-            <tr>
-              <th>Full Disk Access</th>
-              <td class="col-brimless"><strong>Never required</strong> (opt-in per-folder only in Big Files)</td>
-              <td>Required</td>
-              <td>Required</td>
-              <td>Required for deep scans</td>
-              <td>Required (direct edition)</td>
-            </tr>
-            <tr>
-              <th>Apple Notarized</th>
-              <td class="col-brimless"><strong>Yes</strong> (starting v2.0.0)</td>
-              <td>No (Gatekeeper bypass)</td>
+              <th>Clean Uninstaller</th>
+              <td class="col-brimless"><strong>Yes</strong></td>
               <td>Yes</td>
-              <td>CLI via Homebrew</td>
+              <td>Yes</td>
+              <td>Yes</td>
+              <td>Yes</td>
+            </tr>
+            <tr>
+              <th>Software Updater</th>
+              <td class="col-brimless"><strong>Yes</strong></td>
+              <td>No</td>
+              <td>No</td>
+              <td>No</td>
               <td>Yes</td>
             </tr>
             <tr>
               <th>Deletion Safety</th>
-              <td class="col-brimless"><strong>Trash-first + Put Back</strong> (only explicit Empty Trash is permanent)</td>
-              <td>Trash-first options</td>
-              <td>Trash-first + confirmed deep cache cleans</td>
-              <td>Trash default; supports permanent delete (<code>--permanent</code>)</td>
-              <td>Trash or permanent depending on module</td>
+              <td class="col-brimless"><strong>Trash + Put Back</strong></td>
+              <td>Trash</td>
+              <td>Trash + deep cleans</td>
+              <td>Trash or permanent</td>
+              <td>Trash or permanent</td>
+            </tr>
+            <tr>
+              <th>Full Disk Access</th>
+              <td class="col-brimless"><strong>Never required</strong></td>
+              <td>Required</td>
+              <td>Required</td>
+              <td>Deep scans only</td>
+              <td>Required</td>
             </tr>
             <tr>
               <th>Interface</th>
-              <td class="col-brimless">Native SwiftUI + Menu Bar</td>
-              <td>Native GUI</td>
-              <td>Native GUI + CLI</td>
-              <td>Terminal CLI (paid GUI)</td>
-              <td>Native GUI + Menu Bar</td>
+              <td class="col-brimless">Native app + Menu Bar</td>
+              <td>Native app</td>
+              <td>Native app + CLI</td>
+              <td>Terminal CLI</td>
+              <td>Native app + Menu Bar</td>
             </tr>
             <tr>
               <th>Telemetry / Accounts</th>
               <td class="col-brimless"><strong>None</strong></td>
               <td>None</td>
               <td>None</td>
-              <td>None (CLI)</td>
-              <td>Account / license activation</td>
+              <td>None</td>
+              <td>Account / license</td>
+            </tr>
+            <tr>
+              <th>Price</th>
+              <td class="col-brimless"><strong>Free</strong></td>
+              <td>Free</td>
+              <td>Free</td>
+              <td>Free CLI</td>
+              <td>$39.95/yr or $119.95 once</td>
             </tr>
           </tbody>
         </table>
       </div>
-      <p class="compare-note">Pricing and capabilities reflect public documentation as of December 2026.</p>
+      <p class="compare-note">Features and USD pricing reflect public documentation as of December 2026.</p>
     </section>
 
     <!-- Install Section -->
@@ -1473,24 +1460,20 @@
       <div class="sec-head">
         <span class="sec-kicker">Download &amp; Install</span>
         <h2>Two clean ways to get Brimless.</h2>
-        <p>Universal Binary for Apple Silicon (M1–M4) &amp; Intel Macs on macOS 14 Sonoma or newer.</p>
+        <p>Universal Binary for Apple Silicon &amp; Intel Macs on macOS 14 Sonoma or newer, available in multiple languages.</p>
       </div>
 
       <div class="dl-meta-bar">
         <div class="dl-meta-item glow-card">
-          <span class="dl-meta-label">Version</span>
-          <span class="dl-meta-val">v2.0.0 &middot; Universal</span>
+          <span class="dl-meta-label">Version &amp; Date</span>
+          <span class="dl-meta-val">v2.0.0 &middot; Dec 2026</span>
         </div>
         <div class="dl-meta-item glow-card">
-          <span class="dl-meta-label">Release Date</span>
-          <span class="dl-meta-val">December 2026</span>
-        </div>
-        <div class="dl-meta-item glow-card">
-          <span class="dl-meta-label">File Size</span>
+          <span class="dl-meta-label">Download Size</span>
           <span class="dl-meta-val">7.4 MB DMG &middot; 6.4 MB ZIP</span>
         </div>
         <div class="dl-meta-item glow-card">
-          <span class="dl-meta-label">Verification</span>
+          <span class="dl-meta-label">Checksum</span>
           <span class="dl-meta-val"><a href="https://github.com/aShusterDev/Brimless-App/releases/latest/download/checksums.txt">SHA-256 checksums.txt</a></span>
         </div>
       </div>
@@ -1502,12 +1485,11 @@
 
         <div class="install-steps">
           <div class="step-card glow-card">
-            <h4><span class="step-num">1</span> Direct Download (DMG or ZIP)</h4>
-            <p>Download the notarized <code>v2.0.0</code> installer and drag <strong>Brimless.app</strong> into <strong>Applications</strong>.</p>
+            <h4><span class="step-num">1</span> Direct Download</h4>
+            <p>Download the signed installer and drag <strong>Brimless.app</strong> into <strong>Applications</strong>.</p>
             <div class="dl-links-row">
-              <a class="dl-chip" href="https://github.com/aShusterDev/Brimless-App/releases/latest/download/Brimless.dmg">Brimless.dmg (7.4 MB)</a>
-              <a class="dl-chip subtle" href="https://github.com/aShusterDev/Brimless-App/releases/latest/download/Brimless-macOS.zip">Brimless-macOS.zip (6.4 MB)</a>
-              <a class="dl-chip subtle" href="https://github.com/aShusterDev/Brimless-App/releases/latest/download/checksums.txt">checksums.txt</a>
+              <a class="dl-chip" href="https://github.com/aShusterDev/Brimless-App/releases/latest/download/Brimless.dmg">Download DMG</a>
+              <a class="dl-chip subtle" href="https://github.com/aShusterDev/Brimless-App/releases/latest/download/Brimless-macOS.zip">Download ZIP</a>
             </div>
           </div>
           <div class="step-card glow-card">
@@ -1519,8 +1501,8 @@
             </div>
           </div>
           <div class="step-card glow-card">
-            <h4><span class="step-num">3</span> Signed Sparkle Updates</h4>
-            <p>Starting with <code>v2.0.0</code>, Brimless checks daily for EdDSA-verified updates and installs them cleanly from Settings.</p>
+            <h4><span class="step-num">3</span> Automatic Updates</h4>
+            <p>Updates are signed, verified, and installed automatically inside Brimless via Sparkle.</p>
           </div>
         </div>
       </div>
@@ -1531,17 +1513,17 @@
       <div class="sec-head">
         <span class="sec-kicker">FAQ</span>
         <h2>Straight answers before you install.</h2>
-        <p>How Brimless handles permissions, signing, updates, privacy, and uninstalling itself.</p>
+        <p>How Brimless handles permissions, updates, privacy, and uninstalling itself.</p>
       </div>
 
       <div class="faq-list">
         <details class="faq-item glow-card" open>
           <summary>
-            <span>Why doesn't Brimless ask for Full Disk Access — and what does that limit?</span>
+            <span>Why doesn't Brimless ask for Full Disk Access?</span>
             <span class="faq-chevron">+</span>
           </summary>
           <div class="faq-body">
-            Full Disk Access lets an app read your Mail, Messages, Safari history, Photos, and Keychains; Brimless is intentionally designed to work without it. In <strong>Big Files</strong>, Downloads, Documents, and Desktop are only scanned if you explicitly click to include them (using macOS's standard one-time per-folder prompt), and personal files are never auto-selected or part of Quick Scan. The trade-off is deliberate: Brimless does not scan Mail, Safari data, Photos, or offer malware scanning (macOS's built-in XProtect handles baseline malware defense).
+            Full Disk Access lets an app read your Mail, Messages, Safari history, Photos, and Keychains — Brimless is built so it never needs that access. Downloads, Documents, and Desktop stay untouched unless you explicitly include them in Big Files, and Mail, Safari, and Photos are never scanned.
           </div>
         </details>
 
@@ -1551,17 +1533,17 @@
             <span class="faq-chevron">+</span>
           </summary>
           <div class="faq-body">
-            Starting with <strong>v2.0.0</strong> (publishing at launch), official Brimless releases are signed with an Apple Developer ID certificate, notarized and stapled by Apple under Hardened Runtime with zero special entitlements, and pass Gatekeeper cleanly without right-click overrides. Existing <code>1.x</code> users who installed earlier ad-hoc builds will do a one-time manual download and drag-to-Applications upgrade to <code>v2.0.0</code>.
+            Yes. Official releases starting with <strong>v2.0.0</strong> are signed with an Apple Developer ID and notarized by Apple, so macOS opens them cleanly with no Gatekeeper warnings. Earlier <code>1.x</code> users only need to drag <code>v2.0.0</code> into Applications once to switch over.
           </div>
         </details>
 
         <details class="faq-item glow-card">
           <summary>
-            <span>How are automatic updates verified?</span>
+            <span>How are updates checked and verified?</span>
             <span class="faq-chevron">+</span>
           </summary>
           <div class="faq-body">
-            Starting with <strong>v2.0.0</strong>, updates are delivered via <strong>Sparkle 2</strong> with EdDSA cryptographic signature verification before archive extraction (<code>SUVerifyUpdateBeforeExtraction</code>) and a signed <code>appcast.xml</code> feed (<code>SURequireSignedFeed</code>). Brimless checks at most once per day (toggleable anytime in Settings), and the public verification key is committed in <code>scripts/SparklePublicKey.txt</code> so anyone can verify the shipped bundle matches the repository.
+            Brimless checks for updates at most once per day (which you can turn off anytime in Settings). Every update is cryptographically signed and verified automatically before installing — technical verification details are documented in <a href="https://github.com/aShusterDev/Brimless-App/blob/main/SECURITY.md" target="_blank" rel="noopener">SECURITY.md</a>.
           </div>
         </details>
 
@@ -1571,17 +1553,17 @@
             <span class="faq-chevron">+</span>
           </summary>
           <div class="faq-body">
-            Quit Brimless from the menu bar, then drag <code>Brimless.app</code> from <code>/Applications</code> to your Trash. To also clear its local Cleanup History log and preferences, move <code>~/Library/Application Support/Brimless</code> and <code>~/Library/Preferences/com.brimless.mac.plist</code> to Trash — Brimless installs no background daemons, login helpers, or system extensions.
+            Quit Brimless from the menu bar and drag <code>Brimless.app</code> from <code>/Applications</code> to Trash. Brimless installs no background daemons or system extensions; you can also remove <code>~/Library/Application Support/Brimless</code> and its preferences file if you want a clean slate.
           </div>
         </details>
 
         <details class="faq-item glow-card">
           <summary>
-            <span>What network calls or data collection does Brimless perform?</span>
+            <span>Does Brimless collect any data?</span>
             <span class="faq-chevron">+</span>
           </summary>
           <div class="faq-body">
-            None for tracking: Brimless has zero accounts, zero analytics, zero telemetry, and zero crash-reporting SDKs. It only makes outbound requests to check for its own signed updates and to look up newer versions of installed third-party apps when you run Software Updater or Quick Scan — see the full endpoint list on the <a href="privacy.html">Privacy &amp; Network Calls page</a>.
+            No. Brimless has zero accounts, analytics, or telemetry — it only goes online to check for its own updates and newer versions of apps you ask to check. See every request on the <a href="privacy.html">Privacy &amp; Network Calls page</a>.
           </div>
         </details>
       </div>
@@ -1800,24 +1782,6 @@
       });
     }
 
-    function updateRamUI(pct, appText, cachedText) {
-      const usedGb = (16 * pct / 100).toFixed(2);
-      const freeGb = (16 - parseFloat(usedGb)).toFixed(2);
-      const appPct = Math.max(18, pct - 26);
-      document.getElementById('mem-pct').textContent = pct + '%';
-      document.getElementById('mem-used-of').textContent = usedGb + ' GB used of 16 GB';
-      document.getElementById('mem-avail').textContent = 'Available: ' + freeGb + ' GB';
-      document.getElementById('seg-app').style.width = appPct + '%';
-      if (appText) document.getElementById('tile-app').textContent = appText;
-      if (cachedText) document.getElementById('tile-cached').textContent = cachedText;
-      document.getElementById('qs-mem-val').textContent = pct + '%';
-      document.getElementById('mb-trigger-val').textContent = pct + '%';
-      document.getElementById('mb-pct-label').textContent = pct + '% RAM';
-      document.getElementById('mb-bar-fill').style.width = pct + '%';
-      document.getElementById('mb-used-label').textContent = usedGb + ' GB used';
-      document.getElementById('mb-free-label').textContent = freeGb + ' GB free';
-    }
-
     function resetPaneState(key) {
       if (key === 'quickscan') {
         const btn = document.getElementById('qs-action-btn');
@@ -1830,10 +1794,8 @@
           document.getElementById(id).classList.remove('scanning-now', 'cleaned', 'checked');
         });
       } else if (key === 'memory') {
-        updateRamUI(68, '6.84 GB', '3.42 GB');
-        document.getElementById('app-row-chrome').classList.remove('quitting', 'sim-hover');
-        document.getElementById('figma-bar').style.width = '56%';
-        document.getElementById('spotify-bar').style.width = '28%';
+        const stage = document.getElementById('mem-real-stage');
+        if (stage) stage.classList.remove('split');
       } else if (key === 'apps') {
         document.querySelectorAll('.app-trash-row').forEach(r => r.classList.remove('trashed', 'unchecked'));
         document.getElementById('app-check-target').classList.add('unchecked');
@@ -1859,6 +1821,7 @@
         dlPill.textContent = '+ Downloads';
         const dmgRow = document.getElementById('bf-dmg-row');
         dmgRow.style.display = 'none';
+        dmgRow.classList.remove('trashed');
         dmgRow.classList.add('unchecked');
         document.getElementById('bf-footer-status').textContent = '0 files selected';
         document.getElementById('bf-trash-btn').classList.add('muted');
@@ -1909,24 +1872,10 @@
         }));
 
       } else if (step.key === 'memory') {
-        // Show Menu Bar Popover briefly -> Hover & Quit Chrome (real lever) -> Secondary Refresh Caches
-        after(250, () => { mbPopover.classList.add('open'); mbTrigger.classList.add('lit'); });
-        after(1550, () => {
-          mbPopover.classList.remove('open');
-          mbTrigger.classList.remove('lit');
-          const chromeRow = document.getElementById('app-row-chrome');
-          moveCursorTo(chromeRow);
-          chromeRow.classList.add('sim-hover');
-          after(720, () => clickCursorAt(document.getElementById('chrome-quit-pill'), () => {
-            chromeRow.classList.add('quitting');
-            updateRamUI(56, '4.36 GB', '3.10 GB');
-            document.getElementById('figma-bar').style.width = '100%';
-            document.getElementById('spotify-bar').style.width = '48%';
-            after(650, () => clickCursorAt(document.getElementById('demo-flush'), () => {
-              updateRamUI(52, '4.36 GB', '1.42 GB');
-              showHud('Caches Refreshed · Released 1.68 GB', 1900);
-            }));
-          }));
+        // Real Memory UI staged cleanly on dark teal -> smoothly reveals real Menu Bar popover beside it
+        const stage = document.getElementById('mem-real-stage');
+        after(1250, () => {
+          if (stage) stage.classList.add('split');
         });
 
       } else if (step.key === 'apps') {
@@ -1981,14 +1930,20 @@
         const dlPill = document.getElementById('bf-downloads-pill');
         const dmgRow = document.getElementById('bf-dmg-row');
         const trashBtn = document.getElementById('bf-trash-btn');
-        after(380, () => clickCursorAt(dlPill, () => {
+        after(320, () => clickCursorAt(dlPill, () => {
           dlPill.classList.add('active');
           dlPill.textContent = '✓ Downloads';
           dmgRow.style.display = 'flex';
-          after(720, () => clickCursorAt(dmgRow, () => {
+          after(620, () => clickCursorAt(dmgRow, () => {
             dmgRow.classList.remove('unchecked');
             document.getElementById('bf-footer-status').textContent = '1 file selected · Moves 2.15 GB safely to Trash';
             trashBtn.classList.remove('muted');
+            after(680, () => clickCursorAt(trashBtn, () => {
+              dmgRow.classList.add('trashed');
+              document.getElementById('bf-footer-status').textContent = '0 files selected · Cleared 2.15 GB to Trash';
+              trashBtn.classList.add('muted');
+              showHud('Moved 2.15 GB safely to Trash', 2000);
+            }));
           }));
         }));
 
@@ -2013,7 +1968,8 @@
       }
     }
 
-    function activateStep(index) {
+    let autoAdvanceLocked = false;
+    function activateStep(index, lockStep = false) {
       clearStepTimers();
       activeIndex = index;
       const step = STEPS[index];
@@ -2024,11 +1980,14 @@
         if (fill) fill.style.height = '0%';
       });
       panes.forEach(p => p.classList.toggle('active', p.dataset.pane === step.key));
+      appWin.classList.toggle('real-stage', step.key === 'memory');
+      document.querySelector('.story-stage')?.classList.toggle('real-stage-active', step.key === 'memory');
       winTitleEl.textContent = step.title;
 
       if (!isShowcaseRunning) return;
 
       playStepAnimation(index);
+      if (lockStep) return;
 
       // Smooth progressive green bar filling 0% -> 100%, then auto-advancing (looping cleanly at end)
       stepStartedAt = performance.now();
@@ -2073,6 +2032,15 @@
     try {
       document.getElementById('mb-clock').textContent = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
     } catch (_) {}
+
+    // Allow deterministic step selection for showcase capture
+    window.__brimlessShowcase = {
+      startStep(index, lockStep = false) {
+        isShowcaseRunning = true;
+        activateStep(index, lockStep);
+      },
+      steps: STEPS.map(s => ({ key: s.key, duration: s.duration }))
+    };
   </script>
 </body>
 </html>

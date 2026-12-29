@@ -36,7 +36,7 @@ struct StartupView: View {
                         SubtleCard(padding: 40, accentGlow: true, glowTint: BrimTheme.cyan) {
                             VStack(spacing: 14) {
                                 BrimActivityLoader(task: .scan, size: 58, lineWidth: 3.6, icon: "bolt.circle", showHalo: true)
-                                Text("Scanning user startup & background agents…")
+                                Text(BrimStrings.localized("startup.scanning"))
                                     .font(.system(size: 13.5, weight: .semibold))
                                 Text("Only third-party items in ~/Library/LaunchAgents are shown.")
                                     .font(.system(size: 12))
@@ -55,9 +55,9 @@ struct StartupView: View {
                                         .font(.system(size: 27))
                                         .foregroundStyle(BrimTheme.mintGradient)
                                 }
-                                Text("Clean Startup")
+                                Text(BrimStrings.localized("startup.clean_title"))
                                     .font(.system(size: 16, weight: .semibold))
-                                Text("No third-party background launch agents were found in ~/Library/LaunchAgents.")
+                                Text(BrimStrings.localized("startup.clean_subtitle"))
                                     .font(.system(size: 12.5))
                                     .foregroundStyle(.secondary)
                                     .multilineTextAlignment(.center)
@@ -141,10 +141,10 @@ struct StartupView: View {
     private var header: some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("Startup Items")
+                Text(BrimStrings.localized("startup.title"))
                     .font(.system(size: 25, weight: .semibold))
                     .tracking(-0.45)
-                Text("Pause or remove third-party background helpers that start automatically at login.")
+                Text(BrimStrings.localized("startup.subtitle"))
                     .font(.system(size: 13))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -156,7 +156,7 @@ struct StartupView: View {
                 HStack(spacing: 5) {
                     Image(systemName: "arrow.clockwise")
                         .font(.system(size: 11.5, weight: .semibold))
-                    Text("Rescan")
+                    Text(BrimStrings.localized("action.rescan"))
                         .font(.system(size: 12, weight: .semibold))
                 }
                 .foregroundStyle(BrimTheme.accentText)
@@ -171,7 +171,7 @@ struct StartupView: View {
 
     private var loginItemsSettingsBar: some View {
         HStack(spacing: 10) {
-            Text("Brimless manages LaunchAgents directly; open-at-login apps are adjusted in System Settings.")
+            Text(BrimStrings.localized("startup.login_items_notice"))
                 .font(.system(size: 11.5))
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -180,10 +180,11 @@ struct StartupView: View {
                 startupService.openSystemLoginItemsSettings()
             } label: {
                 HStack(spacing: 5) {
-                    Text("Login Items")
+                    Text(BrimStrings.localized("startup.login_items_button"))
                         .font(.system(size: 11.5, weight: .semibold))
                     Image(systemName: "arrow.up.right")
                         .font(.system(size: 9.5, weight: .semibold))
+                        .flipsForRightToLeftLayoutDirection(true)
                 }
                 .foregroundStyle(.primary.opacity(0.9))
                 .padding(.horizontal, 10)
@@ -261,14 +262,14 @@ private struct StartupAgentRowView: View {
                         .font(.system(size: 13, weight: .semibold))
                         .lineLimit(1)
                     if item.isOrphaned {
-                        Text("Orphaned")
+                        Text(BrimStrings.localized("startup.orphaned"))
                             .font(.system(size: 9.5, weight: .semibold))
                             .foregroundStyle(BrimTheme.amberText)
                             .padding(.horizontal, 6.5)
                             .padding(.vertical, 1.5)
                             .background(Capsule().fill(BrimTheme.amber.opacity(0.18)))
                     } else if item.runAtLoad {
-                        Text("Runs at Login")
+                        Text(BrimStrings.localized("startup.runs_at_login"))
                             .font(.system(size: 9.5, weight: .medium))
                             .foregroundStyle(.secondary)
                             .padding(.horizontal, 6.5)

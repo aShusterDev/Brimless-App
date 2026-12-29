@@ -87,7 +87,7 @@ struct SoftwareUpdaterView: View {
                         SubtleCard(padding: 40, accentGlow: true, glowTint: BrimTheme.amber) {
                             VStack(spacing: 14) {
                                 BrimActivityLoader(task: .update, size: 60, lineWidth: 3.8, icon: "arrow.down.app", showHalo: true)
-                                Text("Checking installed apps for updates…")
+                                Text(BrimStrings.localized("updater.checking"))
                                     .font(.system(size: 14, weight: .semibold))
                                 Text("Checking your installed apps for newer versions.")
                                     .font(.system(size: 12))
@@ -173,10 +173,10 @@ struct SoftwareUpdaterView: View {
 
     private var headerTitle: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text("Software Updater")
+            Text(BrimStrings.localized("updater.title"))
                 .font(.system(size: 25, weight: .semibold))
                 .tracking(-0.45)
-            Text("Check installed apps for new versions, changelogs, and quick cleanup.")
+            Text(BrimStrings.localized("updater.subtitle"))
                 .font(.system(size: 13))
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -215,7 +215,7 @@ struct SoftwareUpdaterView: View {
                         .foregroundStyle(BrimTheme.mintGradient)
                 }
 
-                Text("All Checked Apps Are Up to Date")
+                Text(BrimStrings.localized("updater.all_up_to_date"))
                     .font(.system(size: 16, weight: .semibold))
 
                 if updater.checkedAppCount > 0 {
@@ -225,7 +225,7 @@ struct SoftwareUpdaterView: View {
                         .multilineTextAlignment(.center)
                         .frame(maxWidth: 420)
                 } else {
-                    Text("No outdated third-party apps were detected.")
+                    Text(BrimStrings.localized("updater.none_detected"))
                         .font(.system(size: 12.5))
                         .foregroundStyle(.secondary)
                 }
@@ -372,7 +372,7 @@ struct SoftwareUpdaterView: View {
                         .foregroundStyle(.secondary)
 
                     if displayedLines.isEmpty {
-                        Text("No changelog provided by the developer for this release.")
+                        Text(BrimStrings.localized("updater.no_changelog"))
                             .font(.system(size: 12))
                             .foregroundStyle(.tertiary)
                             .italic()

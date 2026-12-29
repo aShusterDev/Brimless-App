@@ -58,7 +58,7 @@ Creator of Brimless — a free, open-source, Apple-notarized native SwiftUI util
 
 ### About Section
 ```text
-Brimless is a calm, free, open-source (BSD 3-Clause) native SwiftUI utility for macOS 14 Sonoma and later (Apple Silicon & Intel).
+Brimless is a calm, free, open-source (BSD 3-Clause) native SwiftUI utility for macOS 14 Sonoma and later (Apple Silicon & Intel), available in multiple languages.
 
 Review first. Remove with confidence. Restore anytime.
 
@@ -70,7 +70,7 @@ What Brimless does:
 • Safe System Junk, Opt-In Developer Caches & Big Files — scans Library caches with zero permission prompts while Downloads, Documents, and Desktop stay opt-in and never auto-selected.
 • Reversible Cleanup History — every removed file and uninstalled app moves to macOS Trash and is recorded locally (90 days / 500 items) so you can restore anything anytime.
 
-Built on strict trust boundaries: never asks for Full Disk Access, zero accounts, zero telemetry, Apple Developer ID signed & notarized starting with v2.0.0, and EdDSA-verified Sparkle 2 updates.
+Built on strict trust boundaries: never asks for Full Disk Access, zero accounts, zero telemetry, Apple Developer ID signed & notarized starting with v2.0.0, and signed, verified automatic updates.
 
 Download free: https://ashusterdev.github.io/Brimless-App/
 Source code: https://github.com/aShusterDev/Brimless-App
@@ -81,7 +81,7 @@ Every feature in Brimless is free forever. Optional tips here help cover the ann
 
 ### Status Update (Launch Day)
 ```text
-Brimless v2.0.0 is live — Apple notarized, Sparkle 2 signed updates, Big Files, reversible cleanup history, live charging wattage & thermal telemetry, still 100% free and never asks for Full Disk Access.
+Brimless v2.0.0 is live — Apple notarized, signed automatic updates, Big Files, reversible cleanup history, live charging wattage & thermal telemetry, still 100% free and never asks for Full Disk Access.
 ```
 
 ### Goal Title & Description (Optional Ko-fi Goal)

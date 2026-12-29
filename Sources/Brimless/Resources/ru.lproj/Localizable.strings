@@ -1,0 +1,179 @@
+/*
+  Localizable.strings (Russian — Русский)
+  Status: Ready for native review by Alex (@aShusterDev)
+  Brimless — Open-source native macOS utility
+*/
+
+/* Sidebar Navigation */
+"nav.quick_scan" = "Быстрая проверка";
+"nav.memory" = "Память";
+"nav.applications" = "Приложения";
+"nav.software_updater" = "Обновления ПО";
+"nav.system_junk" = "Системный кэш";
+"nav.big_files" = "Крупные файлы";
+"nav.startup_items" = "Автозагрузка";
+"nav.history" = "История";
+"nav.settings" = "Настройки";
+"sidebar.buy_coffee" = "Угостить кофе";
+"sidebar.collapse" = "Свернуть панель";
+"sidebar.expand" = "Развернуть панель";
+
+/* Common Actions */
+"action.rescan" = "Повторить";
+"action.scan_again" = "Проверить снова";
+"action.cancel" = "Отмена";
+"action.close" = "Закрыть";
+"action.done" = "Готово";
+"action.clear" = "Очистить";
+"action.hide" = "Скрыть";
+"action.later" = "Позже";
+"action.try_again" = "Повторить";
+"action.select_all" = "Выбрать все";
+"action.deselect_all" = "Снять выбор";
+"action.move_to_trash" = "В Корзину";
+"action.uninstall" = "Удалить";
+"action.put_back" = "Восстановить";
+"action.reveal_in_finder" = "Показать в Finder";
+"action.check_for_updates" = "Проверить обновления";
+"action.refresh_caches" = "Обновить кэши";
+"action.refreshing" = "Обновление…";
+"action.clean_selected" = "Очистить выбранное";
+"action.open_brimless" = "Открыть Brimless";
+
+/* Quick Scan */
+"quick_scan.title" = "Быстрая проверка";
+"quick_scan.subtitle" = "Проверьте память, безопасные кэши, обновления ПО и редко используемые приложения за один проход.";
+"quick_scan.ready_title" = "Готово к проверке Mac";
+"quick_scan.start" = "Быстрая проверка";
+"quick_scan.confirm_title" = "Выполнить очистку?";
+
+/* Memory */
+"memory.title" = "Память";
+"memory.subtitle" = "Следите за нагрузкой на память и закрывайте тяжёлые приложения для освобождения ОЗУ.";
+"memory.app_memory" = "Память приложений";
+"memory.wired" = "Зарезервировано";
+"memory.compressed" = "Сжато";
+"memory.cached_files" = "Файлы в кэше";
+"memory.active_apps" = "Активные приложения";
+"memory.memory_footprint" = "Потребление памяти";
+"memory.footer_note" = "macOS сама освобождает кэш при необходимости; закрытие тяжёлых приложений освобождает активную ОЗУ.";
+"memory.help_title" = "Как macOS управляет памятью";
+
+/* Applications */
+"apps.title" = "Приложения";
+"apps.search_placeholder" = "Поиск приложений…";
+"apps.scanning" = "Поиск приложений…";
+"apps.running" = "Запущено";
+"apps.drop_title" = "Перетащите приложение для проверки и удаления";
+"apps.drop_subtitle" = "Brimless покажет связанные файлы до перемещения чего-либо в Корзину.";
+"apps.empty_title" = "Выберите или перетащите приложение";
+"apps.empty_subtitle" = "Выберите или перетащите стороннее приложение, чтобы просмотреть остатки в Library перед удалением в Корзину.";
+
+/* Software Updater */
+"updater.title" = "Обновления ПО";
+"updater.subtitle" = "Проверяйте установленные приложения на наличие новых версий и списков изменений.";
+"updater.check_now" = "Проверить";
+"updater.checking" = "Проверка обновлений установленных приложений…";
+"updater.all_up_to_date" = "Все проверенные приложения актуальны";
+"updater.none_detected" = "Устаревшие сторонние приложения не обнаружены.";
+"updater.no_changelog" = "Разработчик не предоставил список изменений для этого выпуска.";
+
+/* System Junk & Scoped Developer Caches */
+"junk.title" = "Системный кэш";
+"junk.subtitle" = "Просматривайте и безопасно перемещайте в Корзину кэши и журналы сторонних приложений.";
+"junk.scanning" = "Поиск безопасных кэшей и журналов…";
+"junk.scanning_note" = "Личные данные и системные файлы никогда не затрагиваются.";
+"junk.clean_title" = "Всё чисто";
+"junk.clean_subtitle" = "Доступных для очистки кэшей и журналов сторонних приложений не найдено.";
+"junk.dev_caches_title" = "Кэши разработчика";
+"junk.dev_caches_opt_in" = "По выбору";
+"junk.trash_title" = "Корзина";
+
+/* Big Files */
+"big_files.title" = "Крупные файлы";
+"big_files.subtitle" = "Находите самые большие файлы и перемещайте ненужное в Корзину.";
+"big_files.scan_more_folders" = "Добавить папки";
+"big_files.never_auto_selected" = "Без автовыбора · Только в Корзину";
+"big_files.click_folder_hint" = "Нажмите на личную папку ниже, чтобы включить её в проверку.";
+"big_files.coverage_notice" = "По умолчанию проверяются кэши приложений, журналы и DerivedData — Почта, Safari и Фото исключены.";
+"big_files.disk_size_tooltip" = "Размеры отражают реально занятое место на диске (блоки APFS), которое может немного отличаться от логического размера в Finder.";
+"big_files.all_folders" = "Все папки";
+"big_files.scan_downloads" = "Проверить Загрузки";
+
+/* Startup Items */
+"startup.title" = "Автозагрузка";
+"startup.subtitle" = "Приостанавливайте или удаляйте сторонние фоновые агенты, запускаемые при входе.";
+"startup.login_items_notice" = "Brimless напрямую управляет LaunchAgents; объекты входа настраиваются в Системных настройках.";
+"startup.login_items_button" = "Объекты входа";
+"startup.scanning" = "Поиск пользовательских агентов автозагрузки…";
+"startup.clean_title" = "Автозагрузка чиста";
+"startup.clean_subtitle" = "Сторонние фоновые агенты в ~/Library/LaunchAgents не найдены.";
+"startup.orphaned" = "Без приложения";
+"startup.runs_at_login" = "При входе";
+
+/* Cleanup History */
+"history.title" = "История очистки";
+"history.subtitle" = "Просматривайте перемещённые в Корзину элементы и восстанавливайте их в один клик.";
+"history.empty_title" = "История очистки пока пуста";
+"history.restored" = "Восстановлено";
+"history.not_in_trash" = "Нет в Корзине";
+"history.clear_button" = "Очистить историю";
+"history.clear_confirm_title" = "Очистить историю очистки?";
+
+/* Settings & Feedback */
+"settings.title" = "Настройки";
+"settings.subtitle" = "Настройте виджет в строке меню, быстрые действия и поведение приложения.";
+"settings.menu_bar_title" = "Строка меню";
+"settings.menu_bar_subtitle" = "Предпросмотр значка в верхней строке экрана Mac";
+"settings.general_title" = "Основные и быстрая проверка";
+"settings.general_subtitle" = "Запуск при входе, проверка обновлений и параметры сканирования";
+"settings.launch_at_login" = "Запускать при входе";
+"settings.launch_at_login_subtitle" = "Тихо запускать Brimless в строке меню при включении Mac";
+"settings.auto_updates" = "Автообновления";
+"settings.auto_updates_subtitle" = "Ежедневная проверка подписанных обновлений";
+"settings.high_ram_alert" = "Уведомление о высокой нагрузке ОЗУ";
+"settings.high_ram_alert_subtitle" = "Тихо уведомлять, если загрузка ОЗУ выше 90% более 60 секунд";
+"settings.unused_threshold" = "Порог неиспользуемых приложений";
+"settings.unused_threshold_subtitle" = "Предлагать в Быстрой проверке приложения, которые давно не открывались";
+"settings.temp_unit" = "Единицы температуры";
+"settings.temp_unit_subtitle" = "По умолчанию как в macOS, или выберите °C / °F";
+"settings.history_title" = "История очистки";
+"settings.feedback_title" = "Обратная связь";
+"settings.feedback_subtitle" = "Создайте задачу на GitHub или скопируйте шаблон отзыва в буфер обмена";
+"settings.send_feedback" = "Отправить отзыв…";
+"settings.holiday_snow" = "Праздничный снег";
+"settings.holiday_snow_subtitle" = "Лёгкий праздничный снег в Brimless до 15 января";
+"settings.about_button" = "О Brimless";
+"feedback.github_route" = "Открыть задачу на GitHub";
+"feedback.copy_template" = "Скопировать шаблон отзыва";
+
+/* Update Sheet */
+"update_sheet.title" = "Обновление ПО";
+"update_sheet.installed_format" = "Установлена: v%@";
+"update_sheet.checking" = "Проверка обновлений Brimless…";
+"update_sheet.up_to_date_title" = "Установлена последняя версия";
+"update_sheet.available_title" = "Доступно обновление";
+"update_sheet.whats_new" = "Что нового";
+"update_sheet.update_and_relaunch" = "Обновить и перезапустить";
+"update_sheet.view_release" = "Открыть релиз";
+"update_sheet.downloading_generic" = "Загрузка обновления…";
+"update_sheet.verifying_title" = "Проверка и подготовка обновления…";
+"update_sheet.verifying_subtitle" = "Проверка подписи обновления перед установкой.";
+"update_sheet.installing_title" = "Установка и перезапуск…";
+"update_sheet.installing_subtitle" = "Brimless автоматически откроется снова после завершения установки.";
+"update_sheet.keep_open" = "Пожалуйста, не закрывайте Brimless…";
+"update_sheet.relaunching_shortly" = "Перезапуск через мгновение…";
+"update_sheet.retry_relaunch" = "Повторить перезапуск";
+"update_sheet.error_title" = "Не удалось проверить обновления";
+"update_sheet.full_notes" = "Полные заметки на GitHub";
+"update_sheet.open_releases" = "Открыть релизы GitHub";
+
+/* Menu Bar & About */
+"menu_bar.junk" = "Кэш";
+"menu_bar.clean" = "Чисто";
+"menu_bar.updates" = "Обновления";
+"menu_bar.none" = "Нет";
+"menu_bar.system_thermal" = "Температура системы";
+"about.version_format" = "Версия %@";
+"about.description" = "Лёгкая утилита для macOS: контроль памяти, чистое удаление приложений и порядок на вашем Mac.";
+"about.license" = "Лицензия BSD 3-Clause · Открытый исходный код";

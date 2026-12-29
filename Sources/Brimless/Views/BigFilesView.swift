@@ -55,11 +55,12 @@ private struct BigFileRowView: View {
                 }
 
                 HStack(spacing: 6) {
-                    Text(item.displayPath())
+                    Text(BrimStrings.ltrIsolate(item.displayPath()))
                         .font(.system(size: 11))
                         .foregroundStyle(.tertiary)
                         .lineLimit(1)
                         .truncationMode(.middle)
+                        .environment(\.layoutDirection, .leftToRight)
 
                     if let modifiedLabel {
                         Text("· \(modifiedLabel)")

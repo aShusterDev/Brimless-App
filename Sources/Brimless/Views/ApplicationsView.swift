@@ -403,6 +403,7 @@ struct ApplicationsView: View {
                     HStack(spacing: 5) {
                         Image(systemName: "chevron.left")
                             .font(.system(size: 11, weight: .semibold))
+                            .flipsForRightToLeftLayoutDirection(true)
                         Text(BrimStrings.localized("apps.title"))
                             .font(.system(size: 12, weight: .semibold))
                     }

@@ -393,6 +393,7 @@ struct UpdateSheetView: View {
                     HStack(spacing: 6) {
                         Image(systemName: release.isInformationOnly ? "arrow.up.right" : "arrow.down.circle.fill")
                             .font(.system(size: 12.5, weight: .semibold))
+                            .flipsForRightToLeftLayoutDirection(release.isInformationOnly)
                         Text(release.isInformationOnly ? BrimStrings.localized("update_sheet.view_release") : BrimStrings.localized("update_sheet.update_and_relaunch"))
                             .font(.system(size: 12.5, weight: .semibold))
                     }

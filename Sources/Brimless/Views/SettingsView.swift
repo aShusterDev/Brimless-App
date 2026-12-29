@@ -696,6 +696,7 @@ struct SettingsView: View {
                         Image(systemName: "arrow.up.right")
                             .font(.system(size: 11, weight: .semibold))
                             .foregroundStyle(.tertiary)
+                            .flipsForRightToLeftLayoutDirection(true)
                     }
                     .padding(13)
                     .background(

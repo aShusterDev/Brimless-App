@@ -52,11 +52,12 @@ private struct CleanupHistoryRowView: View {
                 }
 
                 HStack(spacing: 6) {
-                    Text(entry.displayOriginalPath())
+                    Text(BrimStrings.ltrIsolate(entry.displayOriginalPath()))
                         .font(.system(size: 11))
                         .foregroundStyle(.tertiary)
                         .lineLimit(1)
                         .truncationMode(.middle)
+                        .environment(\.layoutDirection, .leftToRight)
 
                     Text("· \(Self.relativeFormatter.localizedString(for: entry.timestamp, relativeTo: Date()))")
                         .font(.system(size: 10.5))

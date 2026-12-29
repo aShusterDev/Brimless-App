@@ -184,6 +184,7 @@ struct StartupView: View {
                         .font(.system(size: 11.5, weight: .semibold))
                     Image(systemName: "arrow.up.right")
                         .font(.system(size: 9.5, weight: .semibold))
+                        .flipsForRightToLeftLayoutDirection(true)
                 }
                 .foregroundStyle(.primary.opacity(0.9))
                 .padding(.horizontal, 10)

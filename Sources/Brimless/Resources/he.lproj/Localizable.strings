@@ -1,0 +1,179 @@
+/*
+  Localizable.strings (Hebrew — עברית, RTL)
+  Status: Ready for native review by Alex (@aShusterDev)
+  Brimless — Open-source native macOS utility
+*/
+
+/* Sidebar Navigation */
+"nav.quick_scan" = "סריקה מהירה";
+"nav.memory" = "זיכרון";
+"nav.applications" = "יישומים";
+"nav.software_updater" = "עדכוני תוכנה";
+"nav.system_junk" = "קבצי מטמון";
+"nav.big_files" = "קבצים גדולים";
+"nav.startup_items" = "פריטי הפעלה";
+"nav.history" = "היסטוריה";
+"nav.settings" = "הגדרות";
+"sidebar.buy_coffee" = "הזמן אותי לקפה";
+"sidebar.collapse" = "כווץ סרגל צד";
+"sidebar.expand" = "הרחב סרגל צד";
+
+/* Common Actions */
+"action.rescan" = "סרוק שוב";
+"action.scan_again" = "סרוק שוב";
+"action.cancel" = "ביטול";
+"action.close" = "סגור";
+"action.done" = "סיום";
+"action.clear" = "נקה";
+"action.hide" = "הסתר";
+"action.later" = "מאוחר יותר";
+"action.try_again" = "נסה שוב";
+"action.select_all" = "בחר הכול";
+"action.deselect_all" = "בטל בחירה";
+"action.move_to_trash" = "העבר לאשפה";
+"action.uninstall" = "הסר התקנה";
+"action.put_back" = "שחזר";
+"action.reveal_in_finder" = "הצג ב-Finder";
+"action.check_for_updates" = "בדוק עדכונים";
+"action.refresh_caches" = "רענון מטמון";
+"action.refreshing" = "מרענן…";
+"action.clean_selected" = "נקה נבחרים";
+"action.open_brimless" = "פתח את Brimless";
+
+/* Quick Scan */
+"quick_scan.title" = "סריקה מהירה";
+"quick_scan.subtitle" = "בדוק זיכרון, קבצי מטמון בטוחים, עדכוני תוכנה ויישומים שאינם בשימוש בסריקה אחת.";
+"quick_scan.ready_title" = "מוכן לבדוק את ה-Mac שלך";
+"quick_scan.start" = "סריקה מהירה";
+"quick_scan.confirm_title" = "להפעיל ניקוי מהיר?";
+
+/* Memory */
+"memory.title" = "זיכרון";
+"memory.subtitle" = "עקוב אחר עומס הזיכרון בזמן אמת וסגור יישומים כבדים כדי לפנות RAM.";
+"memory.app_memory" = "זיכרון יישומים";
+"memory.wired" = "זיכרון מערכת";
+"memory.compressed" = "דחוס";
+"memory.cached_files" = "קבצי מטמון";
+"memory.active_apps" = "יישומים פעילים";
+"memory.memory_footprint" = "צריכת זיכרון";
+"memory.footer_note" = "macOS משחררת קבצי מטמון לפי צורך; סגירת יישומים כבדים מפנה זיכרון פעיל.";
+"memory.help_title" = "כיצד macOS מנהלת זיכרון";
+
+/* Applications */
+"apps.title" = "יישומים";
+"apps.search_placeholder" = "חפש יישומים…";
+"apps.scanning" = "סורק יישומים…";
+"apps.running" = "פועל";
+"apps.drop_title" = "גרור יישום לבדיקה והסרה";
+"apps.drop_subtitle" = "Brimless יציג את הקבצים הנלווים לפני העברת כל פריט לאשפה.";
+"apps.empty_title" = "בחר או גרור יישום";
+"apps.empty_subtitle" = "בחר או גרור יישום צד שלישי כדי לבדוק את קבצי ה-Library הנלווים לפני ההעברה לאשפה.";
+
+/* Software Updater */
+"updater.title" = "עדכוני תוכנה";
+"updater.subtitle" = "בדוק יישומים מותקנים לגרסאות חדשות ורשימות שינויים.";
+"updater.check_now" = "בדוק עכשיו";
+"updater.checking" = "בודק עדכונים ליישומים מותקנים…";
+"updater.all_up_to_date" = "כל היישומים שנבדקו מעודכנים";
+"updater.none_detected" = "לא נמצאו יישומי צד שלישי הדורשים עדכון.";
+"updater.no_changelog" = "המפתח לא סיפק רשימת שינויים לגרסה זו.";
+
+/* System Junk & Scoped Developer Caches */
+"junk.title" = "קבצי מטמון";
+"junk.subtitle" = "צפה והעבר בבטחה לאשפה קבצי מטמון ויומנים של יישומי צד שלישי.";
+"junk.scanning" = "סורק קבצי מטמון ויומנים בטוחים…";
+"junk.scanning_note" = "קבצים אישיים וקבצי מערכת אינם נפגעים לעולם.";
+"junk.clean_title" = "הכול נקי";
+"junk.clean_subtitle" = "לא נמצאו קבצי מטמון או יומנים של צד שלישי לניקוי.";
+"junk.dev_caches_title" = "מטמוני פיתוח מוגדרים";
+"junk.dev_caches_opt_in" = "לבחירה";
+"junk.trash_title" = "אשפה";
+
+/* Big Files */
+"big_files.title" = "קבצים גדולים";
+"big_files.subtitle" = "אתר את הקבצים הגדולים ביותר והעבר את מה שאינך צריך לאשפה.";
+"big_files.scan_more_folders" = "סרוק תיקיות נוספות";
+"big_files.never_auto_selected" = "ללא בחירה אוטומטית · לאשפה בלבד";
+"big_files.click_folder_hint" = "לחץ על תיקייה אישית למטה כדי לכלול אותה בסריקה זו.";
+"big_files.coverage_notice" = "סורק מטמון יישומים, יומנים ו-DerivedData כברירת מחדל — Mail, Safari ו-Photos אינם נסרקים.";
+"big_files.disk_size_tooltip" = "גדלי הקבצים משקפים נפח מוקצה בדיסק (בלוקי APFS), שיכול להשתנות מעט מהגודל הלוגי ב-Finder.";
+"big_files.all_folders" = "כל התיקיות";
+"big_files.scan_downloads" = "סרוק הורדות";
+
+/* Startup Items */
+"startup.title" = "פריטי הפעלה";
+"startup.subtitle" = "השהה או הסר סוכני רקע של צד שלישי שמופעלים אוטומטית בהתחברות.";
+"startup.login_items_notice" = "Brimless מנהל LaunchAgents ישירות; יישומי התחברות מנוהלים בהגדרות המערכת.";
+"startup.login_items_button" = "פריטי התחברות";
+"startup.scanning" = "סורק סוכני הפעלה ורקע של המשתמש…";
+"startup.clean_title" = "הפעלה נקייה";
+"startup.clean_subtitle" = "לא נמצאו סוכני רקע של צד שלישי ב-~/Library/LaunchAgents.";
+"startup.orphaned" = "ללא יישום";
+"startup.runs_at_login" = "פועל בהתחברות";
+
+/* Cleanup History */
+"history.title" = "היסטוריית ניקוי";
+"history.subtitle" = "צפה בפריטים שהועברו לאשפה ושחזר כל פריט שעדיין באשפה בלחיצה אחת.";
+"history.empty_title" = "אין עדיין היסטוריית ניקוי";
+"history.restored" = "שוחזר";
+"history.not_in_trash" = "לא באשפה";
+"history.clear_button" = "נקה היסטוריה";
+"history.clear_confirm_title" = "לנקות את היסטוריית הניקוי?";
+
+/* Settings & Feedback */
+"settings.title" = "הגדרות";
+"settings.subtitle" = "התאם את הווידג׳ט בשורת התפריטים, פעולות מהירות והתנהגות היישום.";
+"settings.menu_bar_title" = "שורת התפריטים";
+"settings.menu_bar_subtitle" = "תצוגה מקדימה של מה שמופיע בראש מסך ה-Mac";
+"settings.general_title" = "כללי וסריקה מהירה";
+"settings.general_subtitle" = "הפעלה בהתחברות, בדיקת עדכונים והעדפות סריקה";
+"settings.launch_at_login" = "הפעל בהתחברות";
+"settings.launch_at_login_subtitle" = "הפעל את Brimless בשקט בשורת התפריטים עם עליית המחשב";
+"settings.auto_updates" = "עדכונים אוטומטיים";
+"settings.auto_updates_subtitle" = "בדיקה יומית לעדכונים חתומים";
+"settings.high_ram_alert" = "התראת עומס זיכרון גבוה";
+"settings.high_ram_alert_subtitle" = "התרע בשקט אם ניצול ה-RAM מעל 90% למשך 60 שניות";
+"settings.unused_threshold" = "סף יישומים שאינם בשימוש";
+"settings.unused_threshold_subtitle" = "הצע בסריקה המהירה יישומים שלא נפתחו לאחרונה";
+"settings.temp_unit" = "יחידת טמפרטורה";
+"settings.temp_unit_subtitle" = "עוקב אחר הגדרות macOS כברירת מחדל, או בחר °C / °F";
+"settings.history_title" = "היסטוריית ניקוי";
+"settings.feedback_title" = "שלח משוב";
+"settings.feedback_subtitle" = "דווח על תקלה ב-GitHub או העתק תבנית משוב ללוח";
+"settings.send_feedback" = "שלח משוב…";
+"settings.holiday_snow" = "שלג חורפי";
+"settings.holiday_snow_subtitle" = "שלג עדין בתוך Brimless עד 15 בינואר";
+"settings.about_button" = "אודות Brimless";
+"feedback.github_route" = "פתח דיווח ב-GitHub";
+"feedback.copy_template" = "העתק תבנית משוב";
+
+/* Update Sheet */
+"update_sheet.title" = "עדכון תוכנה";
+"update_sheet.installed_format" = "גרסה מותקנת: v%@";
+"update_sheet.checking" = "בודק עדכונים עבור Brimless…";
+"update_sheet.up_to_date_title" = "Brimless מעודכן";
+"update_sheet.available_title" = "עדכון זמין";
+"update_sheet.whats_new" = "מה חדש";
+"update_sheet.update_and_relaunch" = "עדכן והפעל מחדש";
+"update_sheet.view_release" = "צפה בגרסה";
+"update_sheet.downloading_generic" = "מוריד עדכון…";
+"update_sheet.verifying_title" = "מאמת ומכין את העדכון…";
+"update_sheet.verifying_subtitle" = "מאמת את חתימת העדכון לפני ההתקנה.";
+"update_sheet.installing_title" = "מתקין ומפעיל מחדש…";
+"update_sheet.installing_subtitle" = "Brimless ייפתח מחדש אוטומטית בסיום ההתקנה.";
+"update_sheet.keep_open" = "נא להשאיר את Brimless פתוח…";
+"update_sheet.relaunching_shortly" = "מופעל מחדש בעוד רגע…";
+"update_sheet.retry_relaunch" = "נסה להפעיל מחדש";
+"update_sheet.error_title" = "לא ניתן לבדוק עדכונים";
+"update_sheet.full_notes" = "הערות מלאות ב-GitHub";
+"update_sheet.open_releases" = "פתח גרסאות ב-GitHub";
+
+/* Menu Bar & About */
+"menu_bar.junk" = "מטמון";
+"menu_bar.clean" = "נקי";
+"menu_bar.updates" = "עדכונים";
+"menu_bar.none" = "ללא";
+"menu_bar.system_thermal" = "חום מערכת";
+"about.version_format" = "גרסה %@";
+"about.description" = "כלי קל ל-macOS לניטור זיכרון, הסרת יישומים נקייה ושמירה על Mac מסודר.";
+"about.license" = "רישיון BSD 3-Clause · קוד פתוח";

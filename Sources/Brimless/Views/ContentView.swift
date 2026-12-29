@@ -140,7 +140,8 @@ private struct AnimatedSidebarActionPill: View {
                 Circle()
                     .fill(BrimTheme.amber)
                     .frame(width: 6, height: 6)
-                    .offset(x: -6, y: 5)
+                    .padding(.top, 5)
+                    .padding(.trailing, 6)
             }
         }
     }
@@ -171,6 +172,7 @@ private struct AnimatedSidebarActionPill: View {
             Image(systemName: trailingIcon)
                 .font(.system(size: 9.5, weight: .semibold))
                 .foregroundStyle(trailingColor)
+                .flipsForRightToLeftLayoutDirection(isArrow)
                 .scaleEffect(isHovered && isHeart ? 1.22 : 1.0)
                 .offset(x: isHovered && isArrow ? 1.5 : 0, y: isHovered && isArrow ? -1.5 : 0)
         }
@@ -885,6 +887,7 @@ struct ContentView: View {
         } label: {
             Image(systemName: isCollapsed ? "sidebar.squares.right" : "sidebar.left")
                 .font(.system(size: 12.5, weight: .medium))
+                .flipsForRightToLeftLayoutDirection(true)
                 .frame(width: 26, height: 26)
         }
         .buttonStyle(BrimSubtleButtonStyle(cornerRadius: 7, hoverFillOpacity: 0.12, restingFillOpacity: 0.06, showHoverBorder: true))
@@ -893,9 +896,9 @@ struct ContentView: View {
         .help(
             isWindowTooNarrow
                 ? "Widen window to expand sidebar"
-                : (isCollapsed ? "Expand Sidebar (⌥⌘S)" : "Collapse Sidebar (⌥⌘S)")
+                : (isCollapsed ? "\(BrimStrings.localized("sidebar.expand")) (⌥⌘S)" : "\(BrimStrings.localized("sidebar.collapse")) (⌥⌘S)")
         )
-        .accessibilityLabel(isCollapsed ? "Expand Sidebar" : "Collapse Sidebar")
+        .accessibilityLabel(isCollapsed ? BrimStrings.localized("sidebar.expand") : BrimStrings.localized("sidebar.collapse"))
         .accessibilityHint("Shows or hides sidebar navigation labels")
     }
 

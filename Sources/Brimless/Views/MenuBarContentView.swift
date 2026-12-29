@@ -305,6 +305,7 @@ struct MenuBarContentView: View {
                         Image(systemName: "arrow.up.right")
                             .font(.system(size: 9.5, weight: .semibold))
                             .foregroundStyle(BrimTheme.amberText)
+                            .flipsForRightToLeftLayoutDirection(true)
                     }
                     .padding(.horizontal, 10)
                     .padding(.vertical, 6.5)

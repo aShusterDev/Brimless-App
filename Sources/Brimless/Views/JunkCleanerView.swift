@@ -257,10 +257,10 @@ struct JunkCleanerView: View {
                             }
                         }
                     } label: {
-                        Image(systemName: "chevron.right")
+                        Image(systemName: isExpanded ? "chevron.down" : "chevron.right")
                             .font(.system(size: 11, weight: .semibold))
                             .foregroundStyle(.tertiary)
-                            .rotationEffect(.degrees(isExpanded ? 90 : 0))
+                            .flipsForRightToLeftLayoutDirection(!isExpanded)
                             .frame(width: 24, height: 24)
                     }
                     .buttonStyle(.plain)

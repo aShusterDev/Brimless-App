@@ -134,6 +134,23 @@ Most Mac cleaners are expensive, bloated, or full of upsells. **Brimless** is a 
 
 ---
 
+### Supported Languages
+
+Brimless follows your macOS language and per-app language preferences (**System Settings → General → Language & Region → Applications**).
+
+- **English** (`en`) — Base
+- **Russian / Русский** (`ru`)
+- **Hebrew / עברית** (`he`, full RTL layout)
+- **Spanish / Español** (`es`) — machine-translated, community review welcome
+- **French / Français** (`fr`) — machine-translated, community review welcome
+- **German / Deutsch** (`de`) — machine-translated, community review welcome
+- **Portuguese (Brazil) / Português do Brasil** (`pt-BR`) — machine-translated, community review welcome
+- **Japanese / 日本語** (`ja`) — machine-translated, community review welcome
+
+See [LOCALIZATION.md](LOCALIZATION.md) for review status and RTL spot-check instructions.
+
+---
+
 ### How to Install
 
 #### Direct Installer (DMG)
@@ -154,5 +171,5 @@ brew install --cask aShusterDev/tap/brimless
 ---
 
 <div align="center">
-  <sub>BSD 3-Clause License · Free &amp; Open Source · <a href="SECURITY.md">Security Policy</a> · <a href="CHANGELOG.md">Changelog</a> · <a href="https://ashusterdev.github.io/Brimless-App/privacy.html">Privacy &amp; Network Calls</a></sub>
+  <sub>BSD 3-Clause License · Free &amp; Open Source · <a href="SECURITY.md">Security Policy</a> · <a href="LOCALIZATION.md">Supported Languages</a> · <a href="CHANGELOG.md">Changelog</a> · <a href="https://ashusterdev.github.io/Brimless-App/privacy.html">Privacy &amp; Network Calls</a></sub>
 </div>

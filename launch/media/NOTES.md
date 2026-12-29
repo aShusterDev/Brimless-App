@@ -58,7 +58,7 @@ Creator of Brimless — a free, open-source, Apple-notarized native SwiftUI util
 
 ### About Section
 ```text
-Brimless is a calm, free, open-source (BSD 3-Clause) native SwiftUI utility for macOS 14 Sonoma and later (Apple Silicon & Intel).
+Brimless is a calm, free, open-source (BSD 3-Clause) native SwiftUI utility for macOS 14 Sonoma and later (Apple Silicon & Intel), available in multiple languages.
 
 Review first. Remove with confidence. Restore anytime.
 

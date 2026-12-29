@@ -505,6 +505,7 @@
     }
 
     /* Real-UI dark stage for Memory, Battery & Thermal showcase */
+    .story-stage.real-stage-active .mac-menubar { display: none; }
     .app-window.real-stage {
       background: radial-gradient(ellipse 75% 70% at 50% 45%, rgba(61, 219, 184, 0.12), rgba(7, 12, 16, 0.98) 70%);
     }
@@ -1967,7 +1968,8 @@
       }
     }
 
-    function activateStep(index) {
+    let autoAdvanceLocked = false;
+    function activateStep(index, lockStep = false) {
       clearStepTimers();
       activeIndex = index;
       const step = STEPS[index];
@@ -1979,11 +1981,13 @@
       });
       panes.forEach(p => p.classList.toggle('active', p.dataset.pane === step.key));
       appWin.classList.toggle('real-stage', step.key === 'memory');
+      document.querySelector('.story-stage')?.classList.toggle('real-stage-active', step.key === 'memory');
       winTitleEl.textContent = step.title;
 
       if (!isShowcaseRunning) return;
 
       playStepAnimation(index);
+      if (lockStep) return;
 
       // Smooth progressive green bar filling 0% -> 100%, then auto-advancing (looping cleanly at end)
       stepStartedAt = performance.now();
@@ -2031,9 +2035,9 @@
 
     // Allow deterministic step selection for showcase capture
     window.__brimlessShowcase = {
-      startStep(index) {
+      startStep(index, lockStep = false) {
         isShowcaseRunning = true;
-        activateStep(index);
+        activateStep(index, lockStep);
       },
       steps: STEPS.map(s => ({ key: s.key, duration: s.duration }))
     };

@@ -503,6 +503,51 @@
       color: var(--mint); background: rgba(61, 219, 184, 0.20);
       border-color: rgba(61, 219, 184, 0.45);
     }
+
+    /* Real-UI dark stage for Memory, Battery & Thermal showcase */
+    .app-window.real-stage {
+      background: radial-gradient(ellipse 75% 70% at 50% 45%, rgba(61, 219, 184, 0.12), rgba(7, 12, 16, 0.98) 70%);
+    }
+    .app-window.real-stage .win-topbar { display: none; }
+    .app-window.real-stage .app-main { padding: 14px 16px; min-height: 410px; justify-content: center; }
+    .real-ui-stage {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 382px;
+      width: 100%;
+      overflow: hidden;
+    }
+    .real-ui-main {
+      width: 86%;
+      max-height: 374px;
+      object-fit: contain;
+      filter: drop-shadow(0 20px 44px rgba(0, 0, 0, 0.55));
+      transform: translateX(0) scale(1);
+      transition: transform 0.85s cubic-bezier(.22,1,.36,1), width 0.85s cubic-bezier(.22,1,.36,1);
+    }
+    .real-ui-stage.split .real-ui-main {
+      width: 68%;
+      transform: translateX(-16%) scale(0.98);
+    }
+    .real-ui-popover {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      width: 31%;
+      max-height: 356px;
+      object-fit: contain;
+      filter: drop-shadow(0 18px 36px rgba(0, 0, 0, 0.62));
+      opacity: 0;
+      transform: translateY(-42%) translateX(26px) scale(0.94);
+      transition: opacity 0.72s cubic-bezier(.22,1,.36,1), transform 0.78s cubic-bezier(.22,1,.36,1);
+      pointer-events: none;
+    }
+    .real-ui-stage.split .real-ui-popover {
+      opacity: 1;
+      transform: translateY(-50%) translateX(0) scale(1);
+    }
     .qs-check-box {
       width: 15px; height: 15px; border-radius: 4.5px; flex-shrink: 0;
       display: grid; place-items: center; font-size: 9.5px; font-weight: 800;
@@ -1073,70 +1118,11 @@
                 </div>
               </div>
 
-              <!-- Pane 2: Memory (Ring-Free Layout), Battery Wattage/Capacity & Thermal + Morph Quit -->
+              <!-- Pane 2: Memory, Battery & Thermal (Real UI Staged Cleanly on Dark Teal — No Invented Layout) -->
               <div class="tab-pane" data-pane="memory">
-                <div class="pane-head">
-                  <div><h3>Memory</h3><p>Monitor live memory pressure and quit heavy apps to free RAM.</p></div>
-                  <div class="hw-pill"><span>&#9889; <strong>85% &middot; 35W</strong></span><span>&middot;</span><span>96% max &middot; 118 cyc</span><span>&middot;</span><strong>44&deg;C</strong></div>
-                </div>
-
-                <div class="mini-card glow-mint">
-                  <div class="mem-head-row">
-                    <div style="display:flex; align-items:center; gap:9px;">
-                      <span class="mem-pct-lg" id="mem-pct">68%</span>
-                      <span class="mem-press-pill">&#9679; Normal</span>
-                      <span style="font-size:11px; color:var(--text-secondary);" id="mem-used-of">10.88 GB used of 16 GB</span>
-                    </div>
-                    <span style="font-size:11px; font-weight:600; color:var(--text);" id="mem-avail">Available: 5.12 GB</span>
-                  </div>
-
-                  <div class="mem-comp-bar">
-                    <div class="mem-comp-seg" id="seg-app" style="width:42%; background:var(--cyan);"></div>
-                    <div class="mem-comp-seg" id="seg-wired" style="width:15%; background:var(--violet);"></div>
-                    <div class="mem-comp-seg" id="seg-comp" style="width:11%; background:var(--amber);"></div>
-                  </div>
-
-                  <div class="mem-tiles-4">
-                    <div class="mem-tile"><span class="mem-stripe" style="background:var(--cyan)"></span><div><span>App</span><strong id="tile-app">6.84 GB</strong></div></div>
-                    <div class="mem-tile"><span class="mem-stripe" style="background:var(--violet)"></span><div><span>Wired</span><strong>2.41 GB</strong></div></div>
-                    <div class="mem-tile"><span class="mem-stripe" style="background:var(--amber)"></span><div><span>Comp.</span><strong>1.63 GB</strong></div></div>
-                    <div class="mem-tile"><span class="mem-stripe" style="background:var(--mint)"></span><div><span>Cached</span><strong id="tile-cached">3.42 GB</strong></div></div>
-                  </div>
-
-                  <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:10px; padding-top:9px; border-top:1px solid rgba(255,255,255,0.07);">
-                    <span style="font-size:10.5px; color:var(--text-secondary);">macOS drops cached files on demand; quitting heavy apps frees RAM.</span>
-                    <div class="demo-btn subtle-mint" id="demo-flush" style="padding:5px 10px; font-size:11px;">&#8635; Refresh Caches</div>
-                  </div>
-                </div>
-
-                <div class="mini-card" style="padding:8px 6px;">
-                  <div style="display:flex; justify-content:space-between; font-size:10.5px; color:var(--text-tertiary); padding:2px 11px 5px; font-weight:600;">
-                    <span>Active Applications</span><span>Memory Footprint</span>
-                  </div>
-                  <div class="active-app-row" id="app-row-chrome">
-                    <div class="app-avatar" style="background:linear-gradient(135deg,#4285f4,#34a853);">C</div>
-                    <div class="app-mid">
-                      <div class="app-name-line"><span>Google Chrome</span><span class="app-peek-mem">&middot; 2.48 GB</span></div>
-                      <div class="app-mem-track"><div class="app-mem-fill" style="width:100%;"></div></div>
-                    </div>
-                    <div class="app-trailing"><span class="app-mem-val">2.48 GB</span><span class="quit-pill" id="chrome-quit-pill">Quit</span></div>
-                  </div>
-                  <div class="active-app-row" id="app-row-figma">
-                    <div class="app-avatar" style="background:linear-gradient(135deg,#a259ff,#ff7262);">F</div>
-                    <div class="app-mid">
-                      <div class="app-name-line"><span>Figma</span><span class="app-peek-mem">&middot; 1.34 GB</span></div>
-                      <div class="app-mem-track"><div class="app-mem-fill" id="figma-bar" style="width:56%;"></div></div>
-                    </div>
-                    <div class="app-trailing"><span class="app-mem-val">1.34 GB</span><span class="quit-pill">Quit</span></div>
-                  </div>
-                  <div class="active-app-row" id="app-row-spotify">
-                    <div class="app-avatar" style="background:linear-gradient(135deg,#1db954,#14833b);">S</div>
-                    <div class="app-mid">
-                      <div class="app-name-line"><span>Spotify</span><span class="app-peek-mem">&middot; 642.5 MB</span></div>
-                      <div class="app-mem-track"><div class="app-mem-fill" id="spotify-bar" style="width:28%;"></div></div>
-                    </div>
-                    <div class="app-trailing"><span class="app-mem-val">642.5 MB</span><span class="quit-pill">Quit</span></div>
-                  </div>
+                <div class="real-ui-stage" id="mem-real-stage">
+                  <img class="real-ui-main" src="assets/memory-real.png" alt="Brimless real Memory view with live pressure, active apps, battery charging wattage, and thermal status" />
+                  <img class="real-ui-popover" src="assets/menu-bar-real.png" alt="Brimless real Menu Bar popover with live RAM, charging wattage, and chip temperature" />
                 </div>
               </div>
 
@@ -1795,24 +1781,6 @@
       });
     }
 
-    function updateRamUI(pct, appText, cachedText) {
-      const usedGb = (16 * pct / 100).toFixed(2);
-      const freeGb = (16 - parseFloat(usedGb)).toFixed(2);
-      const appPct = Math.max(18, pct - 26);
-      document.getElementById('mem-pct').textContent = pct + '%';
-      document.getElementById('mem-used-of').textContent = usedGb + ' GB used of 16 GB';
-      document.getElementById('mem-avail').textContent = 'Available: ' + freeGb + ' GB';
-      document.getElementById('seg-app').style.width = appPct + '%';
-      if (appText) document.getElementById('tile-app').textContent = appText;
-      if (cachedText) document.getElementById('tile-cached').textContent = cachedText;
-      document.getElementById('qs-mem-val').textContent = pct + '%';
-      document.getElementById('mb-trigger-val').textContent = pct + '%';
-      document.getElementById('mb-pct-label').textContent = pct + '% RAM';
-      document.getElementById('mb-bar-fill').style.width = pct + '%';
-      document.getElementById('mb-used-label').textContent = usedGb + ' GB used';
-      document.getElementById('mb-free-label').textContent = freeGb + ' GB free';
-    }
-
     function resetPaneState(key) {
       if (key === 'quickscan') {
         const btn = document.getElementById('qs-action-btn');
@@ -1825,10 +1793,8 @@
           document.getElementById(id).classList.remove('scanning-now', 'cleaned', 'checked');
         });
       } else if (key === 'memory') {
-        updateRamUI(68, '6.84 GB', '3.42 GB');
-        document.getElementById('app-row-chrome').classList.remove('quitting', 'sim-hover');
-        document.getElementById('figma-bar').style.width = '56%';
-        document.getElementById('spotify-bar').style.width = '28%';
+        const stage = document.getElementById('mem-real-stage');
+        if (stage) stage.classList.remove('split');
       } else if (key === 'apps') {
         document.querySelectorAll('.app-trash-row').forEach(r => r.classList.remove('trashed', 'unchecked'));
         document.getElementById('app-check-target').classList.add('unchecked');
@@ -1854,6 +1820,7 @@
         dlPill.textContent = '+ Downloads';
         const dmgRow = document.getElementById('bf-dmg-row');
         dmgRow.style.display = 'none';
+        dmgRow.classList.remove('trashed');
         dmgRow.classList.add('unchecked');
         document.getElementById('bf-footer-status').textContent = '0 files selected';
         document.getElementById('bf-trash-btn').classList.add('muted');
@@ -1904,24 +1871,10 @@
         }));
 
       } else if (step.key === 'memory') {
-        // Show Menu Bar Popover briefly -> Hover & Quit Chrome (real lever) -> Secondary Refresh Caches
-        after(250, () => { mbPopover.classList.add('open'); mbTrigger.classList.add('lit'); });
-        after(1550, () => {
-          mbPopover.classList.remove('open');
-          mbTrigger.classList.remove('lit');
-          const chromeRow = document.getElementById('app-row-chrome');
-          moveCursorTo(chromeRow);
-          chromeRow.classList.add('sim-hover');
-          after(720, () => clickCursorAt(document.getElementById('chrome-quit-pill'), () => {
-            chromeRow.classList.add('quitting');
-            updateRamUI(56, '4.36 GB', '3.10 GB');
-            document.getElementById('figma-bar').style.width = '100%';
-            document.getElementById('spotify-bar').style.width = '48%';
-            after(650, () => clickCursorAt(document.getElementById('demo-flush'), () => {
-              updateRamUI(52, '4.36 GB', '1.42 GB');
-              showHud('Caches Refreshed · Released 1.68 GB', 1900);
-            }));
-          }));
+        // Real Memory UI staged cleanly on dark teal -> smoothly reveals real Menu Bar popover beside it
+        const stage = document.getElementById('mem-real-stage');
+        after(1250, () => {
+          if (stage) stage.classList.add('split');
         });
 
       } else if (step.key === 'apps') {
@@ -1976,14 +1929,20 @@
         const dlPill = document.getElementById('bf-downloads-pill');
         const dmgRow = document.getElementById('bf-dmg-row');
         const trashBtn = document.getElementById('bf-trash-btn');
-        after(380, () => clickCursorAt(dlPill, () => {
+        after(320, () => clickCursorAt(dlPill, () => {
           dlPill.classList.add('active');
           dlPill.textContent = '✓ Downloads';
           dmgRow.style.display = 'flex';
-          after(720, () => clickCursorAt(dmgRow, () => {
+          after(620, () => clickCursorAt(dmgRow, () => {
             dmgRow.classList.remove('unchecked');
             document.getElementById('bf-footer-status').textContent = '1 file selected · Moves 2.15 GB safely to Trash';
             trashBtn.classList.remove('muted');
+            after(680, () => clickCursorAt(trashBtn, () => {
+              dmgRow.classList.add('trashed');
+              document.getElementById('bf-footer-status').textContent = '0 files selected · Cleared 2.15 GB to Trash';
+              trashBtn.classList.add('muted');
+              showHud('Moved 2.15 GB safely to Trash', 2000);
+            }));
           }));
         }));
 
@@ -2019,6 +1978,7 @@
         if (fill) fill.style.height = '0%';
       });
       panes.forEach(p => p.classList.toggle('active', p.dataset.pane === step.key));
+      appWin.classList.toggle('real-stage', step.key === 'memory');
       winTitleEl.textContent = step.title;
 
       if (!isShowcaseRunning) return;
@@ -2068,6 +2028,15 @@
     try {
       document.getElementById('mb-clock').textContent = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
     } catch (_) {}
+
+    // Allow deterministic step selection for showcase capture
+    window.__brimlessShowcase = {
+      startStep(index) {
+        isShowcaseRunning = true;
+        activateStep(index);
+      },
+      steps: STEPS.map(s => ({ key: s.key, duration: s.duration }))
+    };
   </script>
 </body>
 </html>

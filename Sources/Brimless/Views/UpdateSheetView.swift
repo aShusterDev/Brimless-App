@@ -209,7 +209,7 @@ struct UpdateSheetView: View {
                             .font(.system(size: 11.5, weight: .semibold))
                             .foregroundStyle(.secondary)
 
-                        VStack(alignment: .leading, spacing: 7) {
+                        let bulletList = VStack(alignment: .leading, spacing: 7) {
                             ForEach(Array(bullets.enumerated()), id: \.offset) { _, bullet in
                                 HStack(alignment: .top, spacing: 8) {
                                     Circle()
@@ -223,6 +223,15 @@ struct UpdateSheetView: View {
                                         .frame(maxWidth: .infinity, alignment: .leading)
                                 }
                             }
+                        }
+
+                        if bullets.count > 4 {
+                            ScrollView(.vertical, showsIndicators: true) {
+                                bulletList
+                            }
+                            .frame(maxHeight: 172)
+                        } else {
+                            bulletList
                         }
                     }
                     .padding(14)

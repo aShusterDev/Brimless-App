@@ -28,7 +28,7 @@ struct AppReleaseInfo: Equatable, Sendable {
         self.isInformationOnly = isInformationOnly
     }
 
-    /// Extracts concise, plain-text bullet points for the in-app update summary.
+    /// Extracts concise, plain-text bullet points for the in-app update summary (max 6).
     var conciseBullets: [String] {
         let lines = notes
             .replacingOccurrences(of: "\\n", with: "\n")
@@ -41,7 +41,7 @@ struct AppReleaseInfo: Equatable, Sendable {
             if lower.hasPrefix("#") && (lower.contains("detailed") || lower.contains("technical") || lower.contains("full changelog")) {
                 break
             }
-            if trimmed.hasPrefix("#") {
+            if trimmed.hasPrefix("#") || Self.isRedundantHeading(lower) {
                 continue
             }
             guard trimmed.hasPrefix("- ") || trimmed.hasPrefix("* ") || trimmed.hasPrefix("• ") else {
@@ -51,18 +51,22 @@ struct AppReleaseInfo: Equatable, Sendable {
             if !cleaned.isEmpty {
                 bullets.append(cleaned)
             }
-            if bullets.count >= 5 { break }
+            if bullets.count >= 6 { break }
         }
 
         if bullets.isEmpty {
             let fallbackLines = lines
                 .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-                .filter { !$0.isEmpty && !$0.hasPrefix("#") }
+                .filter { !$0.isEmpty && !$0.hasPrefix("#") && !Self.isRedundantHeading($0.lowercased()) }
                 .map { Self.stripMarkdown($0) }
                 .filter { !$0.isEmpty }
             bullets = Array(fallbackLines.prefix(4))
         }
         return bullets
+    }
+
+    private static func isRedundantHeading(_ lower: String) -> Bool {
+        lower.hasPrefix("what's new") || lower.hasPrefix("whats new") || lower.hasPrefix("release notes")
     }
 
     private static func stripMarkdown(_ text: String) -> String {
@@ -759,14 +763,40 @@ final class UpdateService {
         return (core, isPrerelease)
     }
 
-    private static func stripHTML(_ html: String) -> String {
-        html
-            .replacingOccurrences(of: #"<li[^>]*>"#, with: "\n- ", options: .regularExpression)
-            .replacingOccurrences(of: #"<br\s*/?>"#, with: "\n", options: .regularExpression)
+    nonisolated static func stripHTML(_ html: String) -> String {
+        let withBreaks = html
+            .replacingOccurrences(of: #"<li[^>]*>"#, with: "\n- ", options: [.regularExpression, .caseInsensitive])
+            .replacingOccurrences(of: #"</li>"#, with: "\n", options: [.regularExpression, .caseInsensitive])
+            .replacingOccurrences(of: #"</h[1-6]>"#, with: "\n", options: [.regularExpression, .caseInsensitive])
+            .replacingOccurrences(of: #"</p>"#, with: "\n", options: [.regularExpression, .caseInsensitive])
+            .replacingOccurrences(of: #"<br\s*/?>"#, with: "\n", options: [.regularExpression, .caseInsensitive])
             .replacingOccurrences(of: #"<[^>]+>"#, with: "", options: .regularExpression)
-            .replacingOccurrences(of: "&amp;", with: "&")
-            .replacingOccurrences(of: "&lt;", with: "<")
-            .replacingOccurrences(of: "&gt;", with: ">")
+
+        return decodeHTMLEntities(withBreaks)
             .trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private nonisolated static func decodeHTMLEntities(_ text: String) -> String {
+        let namedEntities: [(String, String)] = [
+            ("&amp;", "&"),
+            ("&lt;", "<"),
+            ("&gt;", ">"),
+            ("&quot;", "\""),
+            ("&#39;", "'"),
+            ("&#x27;", "'"),
+            ("&apos;", "'"),
+            ("&nbsp;", " "),
+            ("&middot;", "·"),
+            ("&bull;", "•"),
+            ("&mdash;", "—"),
+            ("&ndash;", "–"),
+            ("&rarr;", "→"),
+            ("&hellip;", "…")
+        ]
+        var result = text
+        for (entity, replacement) in namedEntities {
+            result = result.replacingOccurrences(of: entity, with: replacement)
+        }
+        return result
     }
 }

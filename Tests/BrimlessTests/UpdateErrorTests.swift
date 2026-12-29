@@ -169,4 +169,58 @@ struct UpdateErrorTests {
         #expect(service.status == .upToDate(latestVersion: service.currentVersion))
         #expect(service.availableUpdate == nil)
     }
+
+    @Test("Parses HTML appcast What's New lists and decodes entities into clean bullet points")
+    func parsesHTMLAppcastBullets() {
+        let html = """
+        <h3>What&#39;s New in Brimless 2.0.2</h3>
+        <ul>
+          <li>Software Update now shows &quot;What&#39;s New&quot; bullets right in the sheet.</li>
+          <li>Low-battery amber alerts trigger below 20% unplugged &mdash; earlier heads-up.</li>
+          <li>Clean icon &amp; unified DMG installer window.</li>
+        </ul>
+        """
+        let plain = UpdateService.stripHTML(html)
+        let release = AppReleaseInfo(
+            version: "2.0.2",
+            tagName: "v2.0.2",
+            title: "Brimless 2.0.2",
+            notes: plain,
+            htmlURL: UpdateService.releasesPageURL
+        )
+
+        #expect(release.conciseBullets == [
+            "Software Update now shows \"What's New\" bullets right in the sheet.",
+            "Low-battery amber alerts trigger below 20% unplugged — earlier heads-up.",
+            "Clean icon & unified DMG installer window."
+        ])
+    }
+
+    @Test("Markdown release notes strip formatting, cap at 6 bullets, and stop before technical sections")
+    func parsesMarkdownBulletsWithCapAndSectionStop() {
+        let md = """
+        ## What's New
+        - **First:** Cleaner `Quick Scan` summary
+        - Second item with [docs](https://example.com)
+        - Third item
+        - Fourth item
+        - Fifth item
+        - Sixth item
+        - Seventh item should be capped
+        ### Technical Details
+        - Internal refactor must not appear
+        """
+        let release = AppReleaseInfo(
+            version: "2.0.2",
+            tagName: "v2.0.2",
+            title: "Brimless 2.0.2",
+            notes: md,
+            htmlURL: UpdateService.releasesPageURL
+        )
+
+        #expect(release.conciseBullets.count == 6)
+        #expect(release.conciseBullets[0] == "First: Cleaner Quick Scan summary")
+        #expect(release.conciseBullets[1] == "Second item with docs")
+        #expect(!release.conciseBullets.contains { $0.contains("Seventh") || $0.contains("Internal") })
+    }
 }

@@ -180,6 +180,12 @@ public struct BrimlessApp: App {
             UpdateSheetView(updateService: updateService)
                 .environment(holidayController)
                 .preferredColorScheme(.dark)
+                .onAppear {
+                    updateService.onRequestUpdateWindowFocus = {
+                        openWindow(id: "updates")
+                        NSApp.activate(ignoringOtherApps: true)
+                    }
+                }
         }
         .windowStyle(.hiddenTitleBar)
         .windowResizability(.contentSize)

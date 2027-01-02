@@ -26,7 +26,7 @@
 
 ### Why Brimless?
 
-Most Mac cleaners are expensive, bloated, or full of upsells. **Brimless** is a native SwiftUI utility designed for clarity and safety — completely free and open source.
+Most Mac cleaners are expensive, bloated, or full of upsells. **Brimless** is a native SwiftUI utility designed for clarity and safety, completely free and open source.
 
 ---
 
@@ -68,7 +68,7 @@ Most Mac cleaners are expensive, bloated, or full of upsells. **Brimless** is a 
 <br />
 
 <details>
-  <summary><strong>More Screenshots</strong> — Memory, Uninstaller, System Junk, Big Files, Startup Items, History, Settings &amp; Menu Bar</summary>
+  <summary><strong>More Screenshots</strong> - Memory, Uninstaller, System Junk, Big Files, Startup Items, History, Settings &amp; Menu Bar</summary>
   <br />
   <table>
     <tr>
@@ -125,12 +125,12 @@ Most Mac cleaners are expensive, bloated, or full of upsells. **Brimless** is a 
 ### Safe by Design
 
 > [!NOTE]
-> **Brimless never requires Full Disk Access.** It is designed so it cannot touch `/System`, `/Library`, Apple built-in apps (`com.apple.*`), Keychains, browsing history, or logins — it only scans personal folders when you explicitly ask, and never auto-selects personal files. Nothing is permanently deleted except when you explicitly empty the Trash inside Brimless, which always asks first.
+> **Brimless never requires Full Disk Access.** It is designed so it cannot touch `/System`, `/Library`, Apple built-in apps (`com.apple.*`), Keychains, browsing history, or logins. It only scans personal folders when you explicitly ask, and never auto-selects personal files. Nothing is permanently deleted except when you explicitly empty the Trash inside Brimless, which always asks first.
 
-- **Native Universal Binary** — Runs natively on **macOS 14 Sonoma or later** across both **Apple Silicon (M1–M4 `arm64`)** and **Intel (`x86_64`)** Macs with dynamic VM page-size telemetry (16 KB on Apple Silicon, 4 KB on Intel).
-- **Native Swift & SwiftUI** — Built natively for macOS, with signed and verified automatic updates inside the app.
-- **Lightweight Native Architecture** — Built in native Swift and SwiftUI with adaptive background polling so Brimless stays quiet in the menu bar.
-- **No Accounts, No Tracking** — No analytics, no telemetry, no background daemons. Cleanup History is stored locally on your Mac (`0600`, auto-pruned at 90 days / 500 items, clearable anytime in Settings). Brimless only contacts the network to check for its own signed updates and to look up app updates you asked about. See the full list on the [privacy page](https://ashusterdev.github.io/Brimless-App/privacy.html).
+- **Native Universal Binary:** Runs natively on **macOS 14 Sonoma or later** across both **Apple Silicon (M1–M4 `arm64`)** and **Intel (`x86_64`)** Macs with dynamic VM page-size telemetry (16 KB on Apple Silicon, 4 KB on Intel).
+- **Native Swift & SwiftUI:** Built natively for macOS, with signed and verified automatic updates inside the app.
+- **Lightweight Native Architecture:** Built in native Swift and SwiftUI with adaptive background polling so Brimless stays quiet in the menu bar.
+- **No Accounts, No Tracking:** No analytics, no telemetry, no background daemons. Cleanup History is stored locally on your Mac (`0600`, auto-pruned at 90 days / 500 items, clearable anytime in Settings). Brimless only contacts the network to check for its own signed updates and to look up app updates you asked about. See the full list on the [privacy page](https://ashusterdev.github.io/Brimless-App/privacy.html).
 
 ---
 
@@ -145,7 +145,7 @@ Brimless supports multiple languages (including full right-to-left layout) and f
 #### Direct Installer (DMG)
 1. Click **Download for macOS** at the top (or grab the latest `Brimless.dmg` from [GitHub Releases](https://github.com/aShusterDev/Brimless-App/releases/latest)).
 2. Open `Brimless.dmg` and drag **Brimless.app** into your **Applications** folder.
-3. Launch **Brimless** — future updates install automatically from inside the app.
+3. Launch **Brimless**. Future updates install automatically from inside the app.
 
 #### Or via Homebrew
 ```bash

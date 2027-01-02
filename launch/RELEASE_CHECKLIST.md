@@ -5,7 +5,7 @@ Follow these steps in order for every public release (`v2.x.y`).
 ## Before Publishing
 
 1. **Changelog (`CHANGELOG.md`):**
-   - Add a `## [X.Y.Z] — YYYY-MM-DD` section at the top with at most 6 short, user-facing bullet points (no engineering jargon or internal symbols). These bullets are parsed directly into the Sparkle `appcast.xml` What's New sheet.
+   - Add a `## [X.Y.Z] - YYYY-MM-DD` section at the top with at most 6 short, user-facing bullet points (no engineering jargon or internal symbols). These bullets are parsed directly into the Sparkle `appcast.xml` What's New sheet.
 2. **Website Version & Size Stamp (`docs/index.html`):**
    - Update the Download & Install metadata bar (`.dl-meta-bar`):
      - **Version & Date:** `vX.Y.Z · Mon YYYY`

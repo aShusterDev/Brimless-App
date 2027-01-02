@@ -1,4 +1,4 @@
-# Brimless v2.0.0 — Free, Open Source, Notarized, and Never Asks for Full Disk Access
+# Brimless v2.0.0 - Free, Open Source, Notarized, and Never Asks for Full Disk Access
 
 Brimless `v2.0.0` is our first **Apple-notarized, universal macOS release** (Apple Silicon & Intel, macOS 14 Sonoma or later), released free forever under the **BSD 3-Clause License**.
 
@@ -24,7 +24,7 @@ Brimless `v2.0.0` is our first **Apple-notarized, universal macOS release** (App
 - **Seamless Clean App Uninstaller (with Drag & Drop):** Instant app-to-app switching that preserves per-app leftover selections, full-row checkbox toggling, `↑`/`↓` keyboard navigation, and drag-and-drop onto the Brimless window or Dock icon.
 - **Big Files (Zero-Prompt Defaults):** Spots large files in `~/Library` caches, logs, and Xcode DerivedData with zero permission prompts; **Downloads**, **Documents**, and **Desktop** sit behind an explicit **Scan More Folders** bar, are never auto-selected, and are excluded from Quick Scan. Mail, Safari, and Photos are never scanned.
 - **Cleanup History & One-Click Put Back:** Local-only log (`~/Library/Application Support/Brimless/cleanup-history.json`, `0600` permissions, auto-pruned at 90 days or 500 entries, clearable in Settings) to restore still-in-Trash files and uninstalled `.app` bundles back to their original folder.
-- **Opt-In Scoped Developer Caches:** Trash-only cleanup for Homebrew, pip, Yarn, pnpm, `~/.npm/_cacache`, `~/.gradle/caches`, and Cargo registry caches — strictly excluded from Quick Scan and never touching project `node_modules`.
+- **Opt-In Scoped Developer Caches:** Trash-only cleanup for Homebrew, pip, Yarn, pnpm, `~/.npm/_cacache`, `~/.gradle/caches`, and Cargo registry caches, strictly excluded from Quick Scan and never touching project `node_modules`.
 - **Startup Items + Login Items Shortcut:** Pause or trash third-party `~/Library/LaunchAgents` and jump directly to macOS System Settings → Login Items for login apps.
 - **Accessibility & Calm Polish:** VoiceOver labels/hints, `Reduce Motion` and `Increase Contrast` support, `⌘1`–`⌘8` keyboard shortcuts, uniform one-sentence copy with `?` help popovers, seasonal snowfall off by default, and adaptive background polling.
 

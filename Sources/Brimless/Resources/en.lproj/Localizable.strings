@@ -42,7 +42,7 @@
 /* Quick Scan */
 "quick_scan.title" = "Quick Scan";
 "quick_scan.subtitle" = "Check memory, safe app caches, software updates, and rarely used apps in one sweep.";
-"quick_scan.ready_title" = "Ready to Check Your Mac";
+"quick_scan.ready_title" = "Ready when you are";
 "quick_scan.start" = "Quick Scan";
 "quick_scan.confirm_title" = "Run Quick Cleanup?";
 
@@ -73,7 +73,7 @@
 "updater.subtitle" = "Check installed apps for new versions, changelogs, and quick cleanup.";
 "updater.check_now" = "Check Now";
 "updater.checking" = "Checking installed apps for updates…";
-"updater.all_up_to_date" = "All Checked Apps Are Up to Date";
+"updater.all_up_to_date" = "Everything is up to date";
 "updater.none_detected" = "No outdated third-party apps were detected.";
 "updater.no_changelog" = "No changelog provided by the developer for this release.";
 
@@ -82,7 +82,7 @@
 "junk.subtitle" = "Safely preview and move third-party app caches and logs to Trash.";
 "junk.scanning" = "Scanning safe app caches & logs…";
 "junk.scanning_note" = "Personal data and system files are never touched.";
-"junk.clean_title" = "Everything Looks Clean";
+"junk.clean_title" = "Nothing to clear";
 "junk.clean_subtitle" = "No cleanable third-party caches or logs were found.";
 "junk.dev_caches_title" = "Scoped Developer Caches";
 "junk.dev_caches_opt_in" = "Opt-in";
@@ -105,7 +105,7 @@
 "startup.login_items_notice" = "Brimless manages LaunchAgents directly; open-at-login apps are adjusted in System Settings.";
 "startup.login_items_button" = "Login Items";
 "startup.scanning" = "Scanning user startup & background agents…";
-"startup.clean_title" = "Clean Startup";
+"startup.clean_title" = "Your startup is quiet";
 "startup.clean_subtitle" = "No third-party background launch agents were found in ~/Library/LaunchAgents.";
 "startup.orphaned" = "Orphaned";
 "startup.runs_at_login" = "Runs at Login";

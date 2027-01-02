@@ -282,11 +282,11 @@ struct SettingsView: View {
                 HStack(spacing: 10) {
                     ZStack {
                         RoundedRectangle(cornerRadius: 8, style: .continuous)
-                            .fill(BrimTheme.cyan.opacity(0.14))
+                            .fill(BrimTheme.mint.opacity(0.14))
                             .frame(width: 30, height: 30)
                         Image(systemName: "slider.horizontal.3")
                             .font(.system(size: 13.5, weight: .semibold))
-                            .foregroundStyle(BrimTheme.cyan)
+                            .foregroundStyle(BrimTheme.accentText)
                     }
                     VStack(alignment: .leading, spacing: 1.5) {
                         Text(BrimStrings.localized("settings.general_title"))

@@ -335,4 +335,56 @@ struct UpdateErrorTests {
         let session6 = UpdateService(configureSparkle: false, defaults: defaults, currentVersionOverride: "2.0.3")
         #expect(session6.availableUpdate == nil)
     }
+
+    @Test("Appcast generator extracts v2.0.3 bullets from CHANGELOG.md and renders cleanly in update sheet")
+    func extractsChangelogBulletsFor203AndRejectsMissingVersion() throws {
+        // Locate repository root from this test source file.
+        let repoRoot = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent() // BrimlessTests
+            .deletingLastPathComponent() // Tests
+            .deletingLastPathComponent() // repo root
+        let scriptURL = repoRoot.appendingPathComponent("scripts/generate-appcast.sh")
+        let changelogURL = repoRoot.appendingPathComponent("CHANGELOG.md")
+        try #require(FileManager.default.fileExists(atPath: scriptURL.path))
+        try #require(FileManager.default.fileExists(atPath: changelogURL.path))
+
+        func runExtract(version: String, requireBullets: Bool) throws -> (status: Int32, stdout: String, stderr: String) {
+            let proc = Process()
+            proc.executableURL = URL(fileURLWithPath: "/bin/bash")
+            var args = [scriptURL.path, "--extract-only", "--version", version, "--changelog", changelogURL.path]
+            if requireBullets { args.append("--require-bullets") }
+            proc.arguments = args
+            let outPipe = Pipe()
+            let errPipe = Pipe()
+            proc.standardOutput = outPipe
+            proc.standardError = errPipe
+            try proc.run()
+            proc.waitUntilExit()
+            let outStr = String(data: outPipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
+            let errStr = String(data: errPipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
+            return (proc.terminationStatus, outStr.trimmingCharacters(in: .whitespacesAndNewlines), errStr.trimmingCharacters(in: .whitespacesAndNewlines))
+        }
+
+        // 1. Live CHANGELOG.md v2.0.3 entry extracts real <ul><li> bullets and parses cleanly for UpdateSheetView.
+        let ok = try runExtract(version: "2.0.3", requireBullets: true)
+        #expect(ok.status == 0, "Expected v2.0.3 extraction to succeed, stderr: \(ok.stderr)")
+        #expect(ok.stdout.contains("<h3>What's New in Brimless 2.0.3</h3><ul><li>"))
+        #expect(!ok.stdout.contains("&quot;") && !ok.stdout.contains("&#x27;"))
+
+        let release = AppReleaseInfo(
+            version: "2.0.3",
+            tagName: "v2.0.3",
+            title: "Brimless 2.0.3",
+            notes: UpdateService.stripHTML(ok.stdout),
+            htmlURL: UpdateService.releasesPageURL
+        )
+        #expect(release.conciseBullets.count == 5)
+        #expect(release.conciseBullets.contains { $0.contains("persist across app relaunches") })
+        #expect(release.conciseBullets.contains { $0.contains("\"What's New\"") })
+
+        // 2. Missing version fails loudly when --require-bullets is enforced (no silent generic fallback).
+        let missing = try runExtract(version: "9.9.9", requireBullets: true)
+        #expect(missing.status != 0)
+        #expect(missing.stderr.contains("No What's New bullets found for version 9.9.9"))
+    }
 }

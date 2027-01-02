@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Brimless — Free, Lightweight Mac Cleaner, Memory Monitor &amp; App Updater</title>
-  <meta name="description" content="A calm, free, open-source macOS utility. Review first, remove with confidence, restore anytime — without Full Disk Access." />
+  <title>Brimless - Free, Lightweight Mac Cleaner, Memory Monitor &amp; App Updater</title>
+  <meta name="description" content="A calm, free, open-source macOS utility. Review first, remove with confidence, restore anytime, without Full Disk Access." />
   <meta name="theme-color" content="#080c10" />
 
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="Brimless — Keep Your Mac Light, Clean &amp; Effortless" />
-  <meta property="og:description" content="A calm, free, open-source macOS utility. Review first, remove with confidence, restore anytime — without Full Disk Access." />
+  <meta property="og:title" content="Brimless - Keep Your Mac Light, Clean &amp; Effortless" />
+  <meta property="og:description" content="A calm, free, open-source macOS utility. Review first, remove with confidence, restore anytime, without Full Disk Access." />
   <meta property="og:image" content="assets/app-preview.png" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Brimless for macOS" />
@@ -212,7 +212,7 @@
     .sec-head h2 { font-size: clamp(1.85rem, 3.6vw, 2.65rem); font-weight: 700; letter-spacing: -0.032em; margin-bottom: 10px; line-height: 1.12; }
     .sec-head p { color: var(--text-secondary); font-size: 15.5px; }
 
-    /* Features Showcase — Auto-Playing Progressive Loop (Active-Step-Expanded Accordion) */
+    /* Features Showcase: Auto-Playing Progressive Loop (Active-Step-Expanded Accordion) */
     .story-grid {
       display: grid;
       grid-template-columns: minmax(0, 0.84fr) minmax(0, 1.16fr);
@@ -699,82 +699,80 @@
     }
 
     /* Install Section */
-    .dl-meta-bar {
+    .install-grid {
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 12px;
-      margin-bottom: 24px;
+      grid-template-columns: minmax(0, 1.04fr) minmax(0, 0.96fr);
+      gap: 26px;
+      align-items: stretch;
     }
-    .dl-meta-item {
-      padding: 13px 16px;
-      border-radius: 14px;
-      background: var(--card);
-      border: 1px solid var(--border);
-    }
-    .dl-meta-label {
-      display: block;
-      font-size: 11px;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: var(--text-tertiary);
-      margin-bottom: 3px;
-    }
-    .dl-meta-val {
-      font-size: 13.5px;
-      font-weight: 650;
-      color: var(--text);
-      font-variant-numeric: tabular-nums;
-    }
-    .dl-meta-val a { color: var(--mint); text-decoration: underline; }
-    .dl-links-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-top: 10px;
-    }
-    .dl-chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 6.5px 12px;
-      border-radius: 9px;
-      font-size: 12.5px;
-      font-weight: 600;
-      color: var(--ice);
-      background: rgba(61, 219, 184, 0.12);
-      border: 1px solid rgba(61, 219, 184, 0.30);
-      transition: background 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
-    }
-    .dl-chip:hover { background: rgba(61, 219, 184, 0.22); border-color: rgba(61, 219, 184, 0.52); transform: translateY(-1px); }
-    .dl-chip.subtle {
-      color: var(--text-secondary);
-      background: rgba(255, 255, 255, 0.05);
-      border-color: rgba(255, 255, 255, 0.12);
-    }
-    .dl-chip.subtle:hover { color: var(--text); border-color: rgba(61, 219, 184, 0.38); }
-    .install-grid { display: grid; grid-template-columns: 1.12fr 0.88fr; gap: 26px; align-items: center; }
     .install-img-card {
       border-radius: 20px; overflow: hidden;
       border: 1px solid var(--border-strong); box-shadow: 0 24px 64px rgba(0, 0, 0, 0.50); background: #0e1318;
+      display: flex; align-items: center; justify-content: center;
       transition: transform 0.32s cubic-bezier(.22,1,.36,1), border-color 0.25s ease, box-shadow 0.32s ease;
     }
     .install-img-card:hover { transform: translateY(-4px) scale(1.01); border-color: rgba(61, 219, 184, 0.38); box-shadow: 0 32px 76px rgba(0, 0, 0, 0.60), 0 0 36px rgba(61, 219, 184, 0.12); }
-    .install-img-card img { width: 100%; display: block; }
-    .install-steps { display: flex; flex-direction: column; gap: 14px; }
-    .step-card {
-      padding: 18px 20px; border-radius: 16px;
-      background: var(--card); border: 1px solid var(--border);
-      transition: transform 0.22s ease, border-color 0.22s ease, background 0.22s ease;
+    .install-img-card img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+    .dl-panel {
+      padding: 28px;
+      border-radius: 20px;
+      background: linear-gradient(155deg, rgba(61, 219, 184, 0.065), rgba(255, 255, 255, 0.032) 48%, rgba(14, 20, 25, 0.62));
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.44);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 18px;
+      min-width: 0;
     }
-    .step-card:hover { transform: translateX(4px); border-color: rgba(61, 219, 184, 0.30); background: var(--card-hover); }
-    .step-num {
-      display: inline-flex; align-items: center; justify-content: center;
-      width: 24px; height: 24px; border-radius: 99px; margin-right: 9px;
-      font-size: 12px; font-weight: 700; color: #051916; background: var(--mint);
+    .dl-panel-head h3 { font-size: 18px; font-weight: 680; letter-spacing: -0.02em; margin-bottom: 4px; }
+    .dl-panel-head p { font-size: 13.5px; color: var(--text-secondary); }
+    .dl-primary-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px 16px;
     }
-    .step-card h4 { font-size: 14.5px; font-weight: 650; display: flex; align-items: center; margin-bottom: 5px; }
-    .step-card p { font-size: 13px; color: var(--text-secondary); }
+    .dl-primary-row .btn-primary { padding: 13.5px 24px; font-size: 15px; }
+    .dl-zip-link {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      padding: 6px 2px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+      transition: color 0.18s ease, border-color 0.18s ease;
+    }
+    .dl-zip-link:hover { color: var(--ice); border-color: rgba(61, 219, 184, 0.55); }
+
+    .dl-meta-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px 8px;
+      font-size: 12.2px;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.5;
+    }
+    .dl-meta-strip [data-release-version] { color: var(--text); font-weight: 650; }
+    .dl-meta-strip .dl-sep { color: var(--text-tertiary); }
+    .dl-meta-strip a { color: var(--mint); text-decoration: underline; text-underline-offset: 2px; }
+    .dl-meta-strip a:hover { color: var(--ice); }
+
+    .dl-divider { height: 1px; background: rgba(255, 255, 255, 0.08); }
+    .dl-brew-block { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+    .dl-brew-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+    .dl-panel .brew-bar { width: 100%; justify-content: space-between; margin-bottom: 0; }
+    .dl-updates-note {
+      font-size: 12.2px;
+      color: var(--text-tertiary);
+      line-height: 1.45;
+    }
 
     /* FAQ Accordion */
     .faq-list { max-width: 780px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
@@ -849,7 +847,8 @@
       .story-stage { order: -1; min-width: 0; max-width: 100%; }
       .story-steps { min-width: 0; max-width: 100%; }
       .install-grid, .safety-grid { grid-template-columns: minmax(0, 1fr); }
-      .install-img-card, .install-steps, .step-card { min-width: 0; max-width: 100%; }
+      .install-img-card, .dl-panel { min-width: 0; max-width: 100%; }
+      .dl-panel { order: -1; }
     }
     @media (max-width: 660px) {
       html, body { max-width: 100%; overflow-x: clip; }
@@ -1030,8 +1029,10 @@
       .safety-box { padding: 30px 18px; border-radius: 20px; }
       .safety-item { padding: 16px; }
       .compare-wrap { border-radius: 16px; max-width: 100%; -webkit-overflow-scrolling: touch; }
-      .dl-meta-bar { grid-template-columns: minmax(0, 1fr); gap: 10px; }
-      .step-card { padding: 16px; }
+      .dl-panel { padding: 20px 16px; border-radius: 16px; gap: 15px; }
+      .dl-primary-row { flex-direction: column; align-items: stretch; gap: 10px; }
+      .dl-primary-row .btn-primary { width: 100%; justify-content: center; }
+      .dl-zip-link { align-self: flex-start; }
       details.faq-item summary { padding: 15px 16px; font-size: 14px; }
       .faq-body { padding: 0 16px 16px; font-size: 13px; }
       .support-card { padding: 30px 18px; border-radius: 20px; }
@@ -1081,7 +1082,7 @@
       </div>
       <h1>Keep your Mac light, clean, and effortless.</h1>
       <p class="lead">
-        A calm, free, open-source macOS utility. Review first, remove with confidence, restore anytime — without Full Disk Access.
+        A calm, free, open-source macOS utility. Review first, remove with confidence, restore anytime, without Full Disk Access.
       </p>
 
       <div class="cta-group">
@@ -1123,7 +1124,7 @@
     <section id="features">
       <div class="sec-head reveal">
         <span class="sec-kicker">Features Showcase</span>
-        <h2>Everything Brimless does — in motion.</h2>
+        <h2>Everything Brimless does, in motion.</h2>
         <p>Clean, lightweight tools designed for everyday MacBook owners.</p>
       </div>
 
@@ -1223,7 +1224,7 @@
             <div class="win-topbar">
               <div class="win-topbar-l">
                 <div class="traffic-lights"><span class="tl r"></span><span class="tl y"></span><span class="tl g"></span></div>
-                <div class="win-title-pill"><img src="assets/logo.png" alt="" /><span id="win-active-title">Brimless — Quick Scan</span></div>
+                <div class="win-title-pill"><img src="assets/logo.png" alt="" /><span id="win-active-title">Brimless - Quick Scan</span></div>
               </div>
             </div>
 
@@ -1253,12 +1254,12 @@
                   <div class="qs-val amber">2 available</div>
                 </div>
                 <div class="qs-row" id="qs-r4">
-                  <div class="qs-row-l"><span class="qs-check-box">&#10003;</span><div class="qs-icon cyan">&#9638;</div><div><div class="qs-title">Unused Applications</div><div class="qs-sub">3 apps not opened in 30+ days — opt in to move to Trash</div></div></div>
+                  <div class="qs-row-l"><span class="qs-check-box">&#10003;</span><div class="qs-icon cyan">&#9638;</div><div><div class="qs-title">Unused Applications</div><div class="qs-sub">3 apps not opened in 30+ days, opt in to move to Trash</div></div></div>
                   <div class="qs-val" style="color:var(--cyan);">1.18 GB</div>
                 </div>
 
                 <div style="display:flex; align-items:center; justify-content:space-between; padding-top:4px;">
-                  <span style="font-size:11px; color:var(--text-secondary);" id="qs-footer-status">Nothing pre-selected — check any category to review</span>
+                  <span style="font-size:11px; color:var(--text-secondary);" id="qs-footer-status">Nothing pre-selected. Check any category to review.</span>
                   <div class="demo-btn muted" id="qs-clean-btn" style="padding:6px 13px; font-size:11.5px;">Clean Up</div>
                 </div>
               </div>
@@ -1415,7 +1416,7 @@
                 </div>
 
                 <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:7px 11px; border-radius:9px; background:rgba(255,255,255,0.035); border:1px solid rgba(255,255,255,0.075); font-size:10.5px; color:var(--text-secondary);">
-                  <span>Scans App Caches, Logs, and DerivedData by default — Mail, Safari, and Photos are excluded.</span>
+                  <span>Scans App Caches, Logs, and DerivedData by default. Mail, Safari, and Photos are excluded.</span>
                   <span class="help-q">?</span>
                 </div>
 
@@ -1446,7 +1447,7 @@
                   <div class="startup-row" id="startup-orphan-row">
                     <div>
                       <div style="font-size:12.5px; font-weight:600;">Old App Updater <span style="font-size:10px; color:var(--amber); background:rgba(250,189,46,0.16); padding:1.5px 7px; border-radius:99px; margin-left:5px;">Orphaned</span></div>
-                      <div style="font-size:10.5px; color:var(--text-tertiary);">com.example.oldapp.updater.plist — app missing</div>
+                      <div style="font-size:10.5px; color:var(--text-tertiary);">com.example.oldapp.updater.plist (app missing)</div>
                     </div>
                     <span id="startup-trash-btn" style="font-size:11px; color:var(--red); font-weight:650; padding:4px 10px; border-radius:7px; background:rgba(250,92,97,0.14); border:1px solid rgba(250,92,97,0.32);">Trash</span>
                   </div>
@@ -1547,14 +1548,14 @@
             <div class="safety-check">&#10003;</div>
             <div>
               <h4>Never Requires Full Disk Access</h4>
-              <p>Works cleanly inside standard user folders — Brimless never scans Mail, Safari, or Photos, and only checks Downloads, Documents, or Desktop when you click to include them.</p>
+              <p>Works cleanly inside standard user folders. Brimless never scans Mail, Safari, or Photos, and only checks Downloads, Documents, or Desktop when you click to include them.</p>
             </div>
           </div>
           <div class="safety-item glow-card">
             <div class="safety-check">&#10003;</div>
             <div>
               <h4>Trash-First Cleanup &amp; Put Back</h4>
-              <p>Everything Brimless removes moves to Trash first — with one-click Put Back from local Cleanup History (90 days / 500 items) — and only explicit confirmed Empty Trash deletes permanently.</p>
+              <p>Everything Brimless removes moves to Trash first, with one-click Put Back from local Cleanup History (90 days / 500 items). Only explicit confirmed Empty Trash deletes permanently.</p>
             </div>
           </div>
           <div class="safety-item glow-card">
@@ -1568,7 +1569,7 @@
             <div class="safety-check">&#10003;</div>
             <div>
               <h4>No Accounts, No Tracking</h4>
-              <p>Zero analytics, telemetry, or accounts — Brimless only contacts the network for its own signed updates and app update checks you request (<a href="privacy.html" style="color:var(--mint); text-decoration:underline;">full privacy list</a>).</p>
+              <p>Zero analytics, telemetry, or accounts. Brimless only contacts the network for its own signed updates and app update checks you request (<a href="privacy.html" style="color:var(--mint); text-decoration:underline;">full privacy list</a>).</p>
             </div>
           </div>
         </div>
@@ -1662,23 +1663,8 @@
     <section id="install" class="reveal">
       <div class="sec-head">
         <span class="sec-kicker">Download &amp; Install</span>
-        <h2>Two clean ways to get Brimless.</h2>
+        <h2>Get Brimless for macOS.</h2>
         <p>Universal Binary for Apple Silicon &amp; Intel Macs on macOS 14 Sonoma or newer, available in multiple languages.</p>
-      </div>
-
-      <div class="dl-meta-bar">
-        <div class="dl-meta-item glow-card">
-          <span class="dl-meta-label">Version &amp; Date</span>
-          <span class="dl-meta-val">v2.0.2 &middot; Dec 2026</span>
-        </div>
-        <div class="dl-meta-item glow-card">
-          <span class="dl-meta-label">Download Size</span>
-          <span class="dl-meta-val">7.6 MB DMG &middot; 6.5 MB ZIP</span>
-        </div>
-        <div class="dl-meta-item glow-card">
-          <span class="dl-meta-label">Checksum</span>
-          <span class="dl-meta-val"><a href="https://github.com/aShusterDev/Brimless-App/releases/latest/download/checksums.txt">SHA-256 checksums.txt</a></span>
-        </div>
       </div>
 
       <div class="install-grid">
@@ -1686,27 +1672,41 @@
           <img src="assets/install-guide.png" alt="Drag Brimless.app into your Applications folder" />
         </div>
 
-        <div class="install-steps">
-          <div class="step-card glow-card">
-            <h4><span class="step-num">1</span> Direct Download</h4>
-            <p>Download the signed installer and drag <strong>Brimless.app</strong> into <strong>Applications</strong>.</p>
-            <div class="dl-links-row">
-              <a class="dl-chip" href="https://github.com/aShusterDev/Brimless-App/releases/latest/download/Brimless.dmg">Download DMG</a>
-              <a class="dl-chip subtle" href="https://github.com/aShusterDev/Brimless-App/releases/latest/download/Brimless-macOS.zip">Download ZIP</a>
-            </div>
+        <div class="dl-panel glow-card">
+          <div class="dl-panel-head">
+            <h3>Direct Download</h3>
+            <p>Open the signed installer and drag <strong>Brimless.app</strong> into <strong>Applications</strong>.</p>
           </div>
-          <div class="step-card glow-card">
-            <h4><span class="step-num">2</span> Or Install via Homebrew</h4>
-            <p style="margin-bottom:10px;">Prefer Terminal? Install in one command:</p>
-            <div class="brew-bar" style="width:100%; justify-content:space-between; margin-bottom:0;">
+
+          <div class="dl-primary-row">
+            <a class="btn-primary" href="https://github.com/aShusterDev/Brimless-App/releases/latest/download/Brimless.dmg">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              <span>Download Brimless.dmg</span>
+            </a>
+            <a class="dl-zip-link" href="https://github.com/aShusterDev/Brimless-App/releases/latest/download/Brimless-macOS.zip">or download ZIP</a>
+          </div>
+
+          <div class="dl-meta-strip" id="release-stamp">
+            <span data-release-version="2.0.3">v2.0.3</span>
+            <span class="dl-sep" aria-hidden="true">&middot;</span>
+            <span data-release-date="Jan 2027">Jan 2027</span>
+            <span class="dl-sep" aria-hidden="true">&middot;</span>
+            <span><span data-release-dmg-size="7.6 MB">7.6 MB</span> DMG &middot; <span data-release-zip-size="6.5 MB">6.5 MB</span> ZIP</span>
+            <span class="dl-sep" aria-hidden="true">&middot;</span>
+            <a href="https://github.com/aShusterDev/Brimless-App/releases/latest/download/checksums.txt">SHA-256 checksums</a>
+          </div>
+
+          <div class="dl-divider"></div>
+
+          <div class="dl-brew-block">
+            <span class="dl-brew-label">Or install via Homebrew</span>
+            <div class="brew-bar">
               <div style="display:flex; gap:8px; overflow:hidden;"><span class="prompt">$</span><code>brew install --cask aShusterDev/tap/brimless</code></div>
               <button class="copy-btn" data-copy="brew install --cask aShusterDev/tap/brimless" type="button">Copy</button>
             </div>
           </div>
-          <div class="step-card glow-card">
-            <h4><span class="step-num">3</span> Automatic Updates</h4>
-            <p>Updates are signed, verified, and installed automatically inside Brimless via Sparkle.</p>
-          </div>
+
+          <p class="dl-updates-note">Signed automatic updates install inside Brimless via Sparkle.</p>
         </div>
       </div>
     </section>
@@ -1726,7 +1726,7 @@
             <span class="faq-chevron">+</span>
           </summary>
           <div class="faq-body">
-            Full Disk Access lets an app read your Mail, Messages, Safari history, Photos, and Keychains — Brimless is built so it never needs that access. Downloads, Documents, and Desktop stay untouched unless you explicitly include them in Big Files, and Mail, Safari, and Photos are never scanned.
+            Full Disk Access lets an app read your Mail, Messages, Safari history, Photos, and Keychains, and Brimless is built so it never needs that access. Downloads, Documents, and Desktop stay untouched unless you explicitly include them in Big Files, and Mail, Safari, and Photos are never scanned.
           </div>
         </details>
 
@@ -1746,7 +1746,7 @@
             <span class="faq-chevron">+</span>
           </summary>
           <div class="faq-body">
-            Brimless checks for updates at most once per day (which you can turn off anytime in Settings). Every update is cryptographically signed and verified automatically before installing — technical verification details are documented in <a href="https://github.com/aShusterDev/Brimless-App/blob/main/SECURITY.md" target="_blank" rel="noopener">SECURITY.md</a>.
+            Brimless checks for updates at most once per day (which you can turn off anytime in Settings). Every update is cryptographically signed and verified automatically before installing. Technical verification details are documented in <a href="https://github.com/aShusterDev/Brimless-App/blob/main/SECURITY.md" target="_blank" rel="noopener">SECURITY.md</a>.
           </div>
         </details>
 
@@ -1766,7 +1766,7 @@
             <span class="faq-chevron">+</span>
           </summary>
           <div class="faq-body">
-            No. Brimless has zero accounts, analytics, or telemetry — it only goes online to check for its own updates and newer versions of apps you ask to check. See every request on the <a href="privacy.html">Privacy &amp; Network Calls page</a>.
+            No. Brimless has zero accounts, analytics, or telemetry. It only goes online to check for its own updates and newer versions of apps you ask to check. See every request on the <a href="privacy.html">Privacy &amp; Network Calls page</a>.
           </div>
         </details>
       </div>
@@ -1915,14 +1915,14 @@
     const mbPopover = document.getElementById('mb-popover');
 
     const STEPS = [
-      { key: 'quickscan', title: 'Brimless — Quick Scan', duration: 6400 },
-      { key: 'memory',    title: 'Brimless — Memory, Battery & Thermal', duration: 6000 },
-      { key: 'apps',      title: 'Brimless — Clean App Uninstaller', duration: 5000 },
-      { key: 'updater',   title: 'Brimless — Software Updater', duration: 5000 },
-      { key: 'junk',      title: 'Brimless — System Junk & Dev Caches', duration: 5400 },
-      { key: 'bigfiles',  title: 'Brimless — Big Files', duration: 5600 },
-      { key: 'startup',   title: 'Brimless — Startup Items', duration: 5000 },
-      { key: 'history',   title: 'Brimless — Cleanup History', duration: 4800 }
+      { key: 'quickscan', title: 'Brimless - Quick Scan', duration: 6400 },
+      { key: 'memory',    title: 'Brimless - Memory, Battery & Thermal', duration: 6000 },
+      { key: 'apps',      title: 'Brimless - Clean App Uninstaller', duration: 5000 },
+      { key: 'updater',   title: 'Brimless - Software Updater', duration: 5000 },
+      { key: 'junk',      title: 'Brimless - System Junk & Dev Caches', duration: 5400 },
+      { key: 'bigfiles',  title: 'Brimless - Big Files', duration: 5600 },
+      { key: 'startup',   title: 'Brimless - Startup Items', duration: 5000 },
+      { key: 'history',   title: 'Brimless - Cleanup History', duration: 4800 }
     ];
 
     let activeIndex = 0;
@@ -2009,7 +2009,7 @@
         btn.textContent = 'Quick Scan';
         document.getElementById('qs-headline').textContent = 'Ready to Check Your Mac';
         document.getElementById('qs-time').textContent = 'All opt-in';
-        document.getElementById('qs-footer-status').textContent = 'Nothing pre-selected — check any category to review';
+        document.getElementById('qs-footer-status').textContent = 'Nothing pre-selected. Check any category to review.';
         document.getElementById('qs-clean-btn').classList.add('muted');
         ['qs-r1', 'qs-r2', 'qs-r3', 'qs-r4'].forEach(id => {
           document.getElementById(id).classList.remove('scanning-now', 'cleaned', 'checked');
@@ -2088,7 +2088,7 @@
             // User explicitly opts in to System Junk to review before cleaning
             after(620, () => clickCursorAt(document.getElementById('qs-r2'), () => {
               document.getElementById('qs-r2').classList.add('checked');
-              document.getElementById('qs-footer-status').textContent = 'Move 2.42 GB safe caches to Trash — ready for confirmation';
+              document.getElementById('qs-footer-status').textContent = 'Move 2.42 GB safe caches to Trash, ready for confirmation';
               document.getElementById('qs-clean-btn').classList.remove('muted');
             }));
           });

@@ -5,6 +5,14 @@ Starting with `v2.0.0`, Brimless follows [Semantic Versioning](https://semver.or
 
 ---
 
+## [2.0.3] - 2027-01-01
+
+- Discovered software updates now persist across app relaunches until installed or skipped.
+- Fixed HTML entity decoding so quotes and apostrophes in "What's New" bullets render cleanly.
+- Aligned the Settings General & Quick Scan section icon to the dark teal mint palette.
+- Refined Quick Scan and empty-state headlines with calmer, conclusion-first copy.
+- Made the Brimless landing page mobile-responsive across phone viewports while keeping desktop unchanged.
+
 ## [2.0.2] — 2026-12-29
 
 - Software Update now displays clear "What's New" bullet points directly inside the update sheet.

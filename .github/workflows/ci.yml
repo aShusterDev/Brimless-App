@@ -25,6 +25,17 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 (node24)
+        with:
+          fetch-tags: true
+
+      - name: Verify website version stamp and copy hygiene
+        run: |
+          chmod +x scripts/check-website-version.sh
+          ./scripts/check-website-version.sh
+          if grep -rnE "—|&mdash;|&#8212;|&#x2014;" docs/ README.md launch/; then
+            echo "Error: Em dashes found in website, README, or launch copy." >&2
+            exit 1
+          fi
 
       - name: Build release binary
         run: swift build -c release

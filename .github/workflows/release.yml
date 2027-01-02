@@ -65,6 +65,17 @@ jobs:
             echo "exists=false" >> "$GITHUB_OUTPUT"
           fi
 
+      - name: Verify CHANGELOG.md has What's New bullets for stable releases
+        if: steps.check_release.outputs.exists != 'true'
+        run: |
+          VER="${{ steps.version.outputs.ver }}"
+          chmod +x scripts/generate-appcast.sh
+          if [[ "$VER" != *-* ]]; then
+            ./scripts/generate-appcast.sh --extract-only --require-bullets --version "$VER" --changelog CHANGELOG.md
+          else
+            echo "Pre-release ${VER}: skipping strict CHANGELOG bullet requirement."
+          fi
+
       - name: Validate signing, notarization & Sparkle secrets
         if: steps.check_release.outputs.exists != 'true'
         env:
@@ -181,13 +192,19 @@ jobs:
         run: |
           chmod +x scripts/generate-appcast.sh
           TAG="${{ steps.version.outputs.tag }}"
+          VER="${{ steps.version.outputs.ver }}"
+          EXTRA_ARGS=()
+          if [[ "$VER" != *-* ]]; then
+            EXTRA_ARGS+=(--require-bullets)
+          fi
           ./scripts/generate-appcast.sh \
-            --version "${{ steps.version.outputs.ver }}" \
+            --version "$VER" \
             --build "${{ steps.version.outputs.build }}" \
             --zip dist/Brimless-macOS.zip \
             --output dist/appcast.xml \
             --changelog CHANGELOG.md \
-            --download-url "https://github.com/aShusterDev/Brimless-App/releases/download/${TAG}/Brimless-macOS.zip"
+            --download-url "https://github.com/aShusterDev/Brimless-App/releases/download/${TAG}/Brimless-macOS.zip" \
+            "${EXTRA_ARGS[@]}"
 
       - name: Generate and verify SHA-256 checksums
         if: steps.check_release.outputs.exists != 'true'

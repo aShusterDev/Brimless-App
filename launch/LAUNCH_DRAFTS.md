@@ -1,11 +1,11 @@
-# Brimless v2.0.0 — Launch Drafts (Do Not Post Until v2.0.0 Publishes)
+# Brimless v2.0.0 - Launch Drafts (Do Not Post Until v2.0.0 Publishes)
 
-> **Status:** Drafts only — nothing has been posted.
+> **Status:** Drafts only. Nothing has been posted.
 > Every claim below is verified against the `v2.0.0` codebase. Hold all public posts until `v2.0.0` is merged to `main`, notarized and published as Latest on GitHub Releases, `appcast.xml` is verified live, and the Homebrew tap cask points at `2.0.0`.
 >
 > **Suggested staggered rollout:**
 > 1. Day 1: `r/macapps` (listen, answer every question calmly, fix any real edge cases)
-> 2. Day 3–4: `Show HN` (technical audience — focus on architecture, `SystemSafetyGuard`, and signing/update integrity)
+> 2. Day 3–4: `Show HN` (technical audience: focus on architecture, `SystemSafetyGuard`, and signing/update integrity)
 > 3. Day 5+: AlternativeTo listing & `awesome-mac` PR (long-tail discovery)
 
 ---
@@ -14,12 +14,12 @@
 
 ### Title Options
 - **Recommended:** `Brimless v2.0 – Free, open-source, Apple-notarized Mac cleaner & system monitor that never asks for Full Disk Access`
-- **Alternative:** `I built Brimless v2.0: a native SwiftUI Mac utility (uninstaller, updater, safe caches, big files, RAM/battery/thermals) — free, BSD 3-Clause, notarized, zero Full Disk Access`
+- **Alternative:** `I built Brimless v2.0: a native SwiftUI Mac utility (uninstaller, updater, safe caches, big files, RAM/battery/thermals), free, BSD 3-Clause, notarized, zero Full Disk Access`
 
 ### Body
 Hey r/macapps,
 
-I built **Brimless**, a free, open-source (BSD 3-Clause), native SwiftUI utility for macOS 14 Sonoma and later (Universal binary — Apple Silicon & Intel). `v2.0.0` is the first Apple Developer ID–signed and notarized release.
+I built **Brimless**, a free, open-source (BSD 3-Clause), native SwiftUI utility for macOS 14 Sonoma and later (Universal binary: Apple Silicon & Intel). `v2.0.0` is the first Apple Developer ID-signed and notarized release.
 
 **Website:** https://ashusterdev.github.io/Brimless-App/  
 **GitHub:** https://github.com/aShusterDev/Brimless-App  
@@ -29,12 +29,12 @@ I built **Brimless**, a free, open-source (BSD 3-Clause), native SwiftUI utility
 #### Why I built it
 Most Mac cleaners either charge a subscription, push upsells, ask for Full Disk Access right away, or permanently delete files behind opaque scripts. I wanted a calm, native tool built around two hard rules:
 
-1. **Never asks for Full Disk Access.** Brimless scans only standard user-accessible `~/Library` caches, logs, and developer cache paths. It never touches Mail, Safari, Photos, Keychains, or system files — and personal folders (Downloads, Documents, Desktop) stay untouched unless you explicitly opt in per folder inside Big Files.
+1. **Never asks for Full Disk Access.** Brimless scans only standard user-accessible `~/Library` caches, logs, and developer cache paths. It never touches Mail, Safari, Photos, Keychains, or system files, and personal folders (Downloads, Documents, Desktop) stay untouched unless you explicitly opt in per folder inside Big Files.
 2. **Trash-first with one-click Put Back.** Everything Brimless removes goes to the macOS Trash via `FileManager.trashItem` (or Finder recycle for `/Applications` bundles), logged locally (`0600` JSON, auto-pruned at 90 days or 500 entries) so you can put files or uninstalled apps back with one click. Nothing is permanently deleted except if you explicitly choose to empty the Trash and confirm.
 
 #### What's inside
 - **Review-First Quick Scan:** Sweeps memory pressure, safe app caches, available software updates, and rarely used apps with everything unchecked by default so you opt in to every item.
-- **Memory & Health Telemetry:** Live memory pressure and active apps (with hover-to-quit and a secondary Refresh Caches action), plus battery cycle count, maximum capacity, live charging wattage (when reported by macOS), and Apple Silicon chip temperature — in the sidebar footer and customizable menu bar widget.
+- **Memory & Health Telemetry:** Live memory pressure and active apps (with hover-to-quit and a secondary Refresh Caches action), plus battery cycle count, maximum capacity, live charging wattage (when reported by macOS), and Apple Silicon chip temperature, all in the sidebar footer and customizable menu bar widget.
 - **Clean App Uninstaller (with Drag & Drop):** Select or drag any third-party `.app` onto the window or Dock icon to inspect exact-matched `~/Library` leftovers before moving them to Trash.
 - **Software Updater:** Tracks updates across the Mac App Store, Sparkle feeds, Microsoft Office, and Homebrew casks.
 - **System Junk & Opt-In Developer Caches:** Third-party app caches, logs, orphaned leftovers from removed apps, and opt-in Trash-only cleanup for Homebrew, pip, Yarn, pnpm, `~/.npm/_cacache`, `~/.gradle/caches`, and Cargo registry caches (strictly excluded from Quick Scan; never touches project `node_modules`).
@@ -50,7 +50,7 @@ Because Brimless refuses to request Full Disk Access, it will not clean Mail att
 - Published SHA-256 `checksums.txt` on every release.
 - Zero telemetry, zero analytics, zero accounts. Every outbound network request (Sparkle appcast, iTunes Lookup API, installed apps' own Sparkle feeds, and local `brew` if installed) is documented on the privacy page.
 
-Happy to answer any questions or take honest critique — especially on safety edge cases or anything that feels rough.
+Happy to answer any questions or take honest critique, especially on safety edge cases or anything that feels rough.
 
 ---
 
@@ -92,7 +92,7 @@ Would love feedback on `SystemSafetyGuard`, the update pipeline, or any macOS ed
 - **Name:** Brimless
 - **Official Website:** `https://ashusterdev.github.io/Brimless-App/`
 - **Source Code:** `https://github.com/aShusterDev/Brimless-App`
-- **License:** Open Source — BSD 3-Clause
+- **License:** Open Source (BSD 3-Clause)
 - **Cost:** Free (optional Ko-fi tips, no paid tiers or feature locks)
 - **Platform:** macOS (14 Sonoma+, Apple Silicon & Intel Universal)
 - **Categories / Tags:** System Cleaner, Uninstaller, System Monitor, Software Updater, Menu Bar Utility, Open Source, Privacy-Focused

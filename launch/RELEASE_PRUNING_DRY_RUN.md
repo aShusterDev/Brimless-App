@@ -1,13 +1,13 @@
 # GitHub Release Pruning Dry-Run List (No Deletions Executed)
 
-> **Status:** DRY-RUN EXPORT ONLY — zero releases or tags have been deleted.
+> **Status:** DRY-RUN EXPORT ONLY. Zero releases or tags have been deleted.
 > **Exported:** 2026-12-28 UTC from `aShusterDev/Brimless-App` (37 total releases).
 
 ## Pruning Rules Applied
 - **KEEP (3 historical milestones):**
-  1. `v1.1.2` — First GitHub release
-  2. `v1.6.1` — Core 1.x milestone
-  3. `v1.9.7.5` — Latest `1.x` release
+  1. `v1.1.2`: First GitHub release
+  2. `v1.6.1`: Core 1.x milestone
+  3. `v1.9.7.5`: Latest `1.x` release
 - **DELETE NOW (33 intermediate `1.x` releases):** `v1.2.0`–`v1.6.0` (12 releases) and `v1.6.2`–`v1.9.7.4` (21 releases).
 - **DELETE AFTER `v2.0.0` PUBLISHES (1 pre-release):** `v2.0.0-rc.1` (notarization dry-run RC).
 

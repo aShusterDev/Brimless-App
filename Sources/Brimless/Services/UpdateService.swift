@@ -778,13 +778,10 @@ final class UpdateService {
 
     private nonisolated static func decodeHTMLEntities(_ text: String) -> String {
         let namedEntities: [(String, String)] = [
-            ("&amp;", "&"),
+            ("&quot;", "\""),
+            ("&apos;", "'"),
             ("&lt;", "<"),
             ("&gt;", ">"),
-            ("&quot;", "\""),
-            ("&#39;", "'"),
-            ("&#x27;", "'"),
-            ("&apos;", "'"),
             ("&nbsp;", " "),
             ("&middot;", "·"),
             ("&bull;", "•"),
@@ -793,10 +790,45 @@ final class UpdateService {
             ("&rarr;", "→"),
             ("&hellip;", "…")
         ]
-        var result = text
-        for (entity, replacement) in namedEntities {
-            result = result.replacingOccurrences(of: entity, with: replacement)
+
+        var current = text
+        // Loop up to 3 passes so double-encoded feeds (e.g. `&amp;quot;What&amp;#x27;s New&amp;quot;`)
+        // decode cleanly without risking infinite expansion.
+        for _ in 0..<3 {
+            var next = current
+            next = decodeNumericHTMLEntities(next)
+            for (entity, replacement) in namedEntities {
+                next = next.replacingOccurrences(of: entity, with: replacement)
+            }
+            next = next.replacingOccurrences(of: "&amp;", with: "&")
+            if next == current { break }
+            current = next
         }
-        return result
+        return current
+    }
+
+    private nonisolated static func decodeNumericHTMLEntities(_ text: String) -> String {
+        guard let regex = try? NSRegularExpression(pattern: #"&#(?:x([0-9A-Fa-f]+)|(\d+));"#) else {
+            return text
+        }
+        let nsText = text as NSString
+        let matches = regex.matches(in: text, range: NSRange(location: 0, length: nsText.length))
+        guard !matches.isEmpty else { return text }
+
+        let mutable = NSMutableString(string: text)
+        for match in matches.reversed() {
+            let scalarValue: UInt32?
+            if match.range(at: 1).location != NSNotFound {
+                scalarValue = UInt32(nsText.substring(with: match.range(at: 1)), radix: 16)
+            } else if match.range(at: 2).location != NSNotFound {
+                scalarValue = UInt32(nsText.substring(with: match.range(at: 2)), radix: 10)
+            } else {
+                scalarValue = nil
+            }
+            if let value = scalarValue, let scalar = UnicodeScalar(value) {
+                mutable.replaceCharacters(in: match.range, with: String(scalar))
+            }
+        }
+        return mutable as String
     }
 }

@@ -223,4 +223,37 @@ struct UpdateErrorTests {
         #expect(release.conciseBullets[1] == "Second item with docs")
         #expect(!release.conciseBullets.contains { $0.contains("Seventh") || $0.contains("Internal") })
     }
+
+    @Test("Decodes single- and double-encoded quoted apostrophe entities in What's New bullets")
+    func decodesDoubleEncodedWhatsNewEntities() {
+        let singleEncoded = """
+        <h3>What's New in Brimless 2.0.2</h3><ul><li>Software Update now displays clear &quot;What&#x27;s New&quot; bullet points directly inside the update sheet.</li></ul>
+        """
+        let doubleEncoded = """
+        <h3>What&amp;#x27;s New in Brimless 2.0.2</h3><ul><li>Software Update now displays clear &amp;quot;What&amp;#x27;s New&amp;quot; bullet points directly inside the update sheet.</li><li>Battery &amp;amp; thermal alerts &amp;#8212; crisp numeric entities.</li></ul>
+        """
+
+        let singleRelease = AppReleaseInfo(
+            version: "2.0.2",
+            tagName: "v2.0.2",
+            title: "Brimless 2.0.2",
+            notes: UpdateService.stripHTML(singleEncoded),
+            htmlURL: UpdateService.releasesPageURL
+        )
+        #expect(singleRelease.conciseBullets == [
+            "Software Update now displays clear \"What's New\" bullet points directly inside the update sheet."
+        ])
+
+        let doubleRelease = AppReleaseInfo(
+            version: "2.0.2",
+            tagName: "v2.0.2",
+            title: "Brimless 2.0.2",
+            notes: UpdateService.stripHTML(doubleEncoded),
+            htmlURL: UpdateService.releasesPageURL
+        )
+        #expect(doubleRelease.conciseBullets == [
+            "Software Update now displays clear \"What's New\" bullet points directly inside the update sheet.",
+            "Battery & thermal alerts — crisp numeric entities."
+        ])
+    }
 }

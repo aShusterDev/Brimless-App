@@ -150,8 +150,8 @@ if bullets:
     print(f"==> Embedded {len(bullets)} What's New bullet(s) in appcast.xml:")
     for b in bullets:
         print(f"    - {b}")
-    items_html = "".join(f"<li>{html.escape(b)}</li>" for b in bullets)
-    desc_html = f"<h3>What's New in Brimless {html.escape(ver)}</h3><ul>{items_html}</ul>"
+    items_html = "".join(f"<li>{html.escape(b, quote=False)}</li>" for b in bullets)
+    desc_html = f"<h3>What's New in Brimless {html.escape(ver, quote=False)}</h3><ul>{items_html}</ul>"
 else:
     print("==> No version bullets found; using fallback release link description.")
     desc_html = f"<p>Brimless {html.escape(ver)} is available. See <a href=\"{html.escape(rel_link)}\">GitHub Releases</a> for full notes.</p>"

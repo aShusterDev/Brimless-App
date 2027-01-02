@@ -44,7 +44,11 @@ struct UpdateErrorTests {
     @Test("Custom SPUUserDriver drives full one-click Update & Relaunch lifecycle without native dialogs")
     @MainActor
     func customUserDriverOneClickLifecycle() {
-        let service = UpdateService(configureSparkle: false)
+        let suiteName = "com.brimless.test.update.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let service = UpdateService(configureSparkle: false, defaults: defaults, currentVersionOverride: "2.0.0")
         let driver = service.userDriver
 
         let sampleRelease = AppReleaseInfo(
@@ -122,7 +126,11 @@ struct UpdateErrorTests {
     @Test("Custom SPUUserDriver handles Later dismissal, download cancellation, and error acknowledgement cleanly")
     @MainActor
     func customUserDriverDismissCancelAndError() {
-        let service = UpdateService(configureSparkle: false)
+        let suiteName = "com.brimless.test.update.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let service = UpdateService(configureSparkle: false, defaults: defaults, currentVersionOverride: "2.0.0")
         let driver = service.userDriver
 
         let sampleRelease = AppReleaseInfo(
@@ -222,5 +230,109 @@ struct UpdateErrorTests {
         #expect(release.conciseBullets[0] == "First: Cleaner Quick Scan summary")
         #expect(release.conciseBullets[1] == "Second item with docs")
         #expect(!release.conciseBullets.contains { $0.contains("Seventh") || $0.contains("Internal") })
+    }
+
+    @Test("Decodes single- and double-encoded quoted apostrophe entities in What's New bullets")
+    func decodesDoubleEncodedWhatsNewEntities() {
+        let singleEncoded = """
+        <h3>What's New in Brimless 2.0.2</h3><ul><li>Software Update now displays clear &quot;What&#x27;s New&quot; bullet points directly inside the update sheet.</li></ul>
+        """
+        let doubleEncoded = """
+        <h3>What&amp;#x27;s New in Brimless 2.0.2</h3><ul><li>Software Update now displays clear &amp;quot;What&amp;#x27;s New&amp;quot; bullet points directly inside the update sheet.</li><li>Battery &amp;amp; thermal alerts &amp;#8212; crisp numeric entities.</li></ul>
+        """
+
+        let singleRelease = AppReleaseInfo(
+            version: "2.0.2",
+            tagName: "v2.0.2",
+            title: "Brimless 2.0.2",
+            notes: UpdateService.stripHTML(singleEncoded),
+            htmlURL: UpdateService.releasesPageURL
+        )
+        #expect(singleRelease.conciseBullets == [
+            "Software Update now displays clear \"What's New\" bullet points directly inside the update sheet."
+        ])
+
+        let doubleRelease = AppReleaseInfo(
+            version: "2.0.2",
+            tagName: "v2.0.2",
+            title: "Brimless 2.0.2",
+            notes: UpdateService.stripHTML(doubleEncoded),
+            htmlURL: UpdateService.releasesPageURL
+        )
+        #expect(doubleRelease.conciseBullets == [
+            "Software Update now displays clear \"What's New\" bullet points directly inside the update sheet.",
+            "Battery & thermal alerts — crisp numeric entities."
+        ])
+    }
+
+    @Test("Persists discovered update across relaunches and clears on install, skip, or up-to-date check")
+    @MainActor
+    func persistsAvailableUpdateAcrossRelaunch() {
+        let suiteName = "com.brimless.test.update.persist.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let release203 = AppReleaseInfo(
+            version: "2.0.3",
+            tagName: "v2.0.3",
+            title: "Brimless v2.0.3",
+            notes: "- Persisted update badge across relaunches",
+            htmlURL: UpdateService.releasesPageURL
+        )
+
+        // Session 1: Update found while running v2.0.2, user clicks Later and quits app.
+        let session1 = UpdateService(configureSparkle: false, defaults: defaults, currentVersionOverride: "2.0.2")
+        session1.userDriver.handleUpdateFound(release: release203) { _ in }
+        session1.dismissUpdatePromptIfNeeded()
+        #expect(session1.availableUpdate == release203)
+
+        // Session 2: Relaunched still on v2.0.2 -> update badge & release notes restore immediately.
+        let session2 = UpdateService(configureSparkle: false, defaults: defaults, currentVersionOverride: "2.0.2")
+        #expect(session2.availableUpdate == release203)
+        #expect(session2.status == .available(release203))
+
+        // Session 3: Relaunched after installing v2.0.3 -> stale cached update auto-clears.
+        let session3 = UpdateService(configureSparkle: false, defaults: defaults, currentVersionOverride: "2.0.3")
+        #expect(session3.availableUpdate == nil)
+        #expect(session3.status == .idle)
+
+        // Session 4: Rediscover v2.0.4 on v2.0.3, skip it -> stays suppressed on relaunch,
+        // while a strictly newer v2.0.5 still surfaces cleanly.
+        let release204 = AppReleaseInfo(
+            version: "2.0.4",
+            tagName: "v2.0.4",
+            title: "Brimless v2.0.4",
+            notes: "- Skipped test version",
+            htmlURL: UpdateService.releasesPageURL
+        )
+        let release205 = AppReleaseInfo(
+            version: "2.0.5",
+            tagName: "v2.0.5",
+            title: "Brimless v2.0.5",
+            notes: "- Newer version supersedes skip",
+            htmlURL: UpdateService.releasesPageURL
+        )
+
+        let session4 = UpdateService(configureSparkle: false, defaults: defaults, currentVersionOverride: "2.0.3")
+        session4.userDriver.handleUpdateFound(release: release204) { _ in }
+        session4.skipAvailableUpdate()
+        #expect(session4.availableUpdate == nil)
+        #expect(session4.skippedVersion == "2.0.4")
+
+        let session5 = UpdateService(configureSparkle: false, defaults: defaults, currentVersionOverride: "2.0.3")
+        #expect(session5.availableUpdate == nil)
+        session5.userDriver.handleUpdateFound(release: release204) { _ in }
+        #expect(session5.availableUpdate == nil, "Skipped version should remain suppressed during background checks")
+
+        session5.userDriver.handleUpdateFound(release: release205) { _ in }
+        #expect(session5.availableUpdate == release205)
+        #expect(session5.skippedVersion == nil)
+
+        // Background check reporting up-to-date clears persisted cache.
+        session5.userDriver.showUpdateNotFoundWithError(
+            NSError(domain: SUSparkleErrorDomain, code: Int(SUError.noUpdateError.rawValue))
+        ) {}
+        let session6 = UpdateService(configureSparkle: false, defaults: defaults, currentVersionOverride: "2.0.3")
+        #expect(session6.availableUpdate == nil)
     }
 }

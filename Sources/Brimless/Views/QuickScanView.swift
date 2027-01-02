@@ -239,7 +239,7 @@ struct QuickScanView: View {
                         }
                     }
 
-                    Text("Reviews memory pressure, safe caches, outdated apps, and apps unused for \(appSettings.unusedAppDays)+ days.")
+                    Text("One calm sweep across memory, safe caches, updates, and apps untouched for \(appSettings.unusedAppDays)+ days.")
                         .font(.system(size: 12.5))
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
@@ -391,15 +391,15 @@ struct QuickScanView: View {
 
     private var summaryHeadline: String {
         if snap.pressure == .critical {
-            return "High Memory Pressure Detected"
+            return "Memory is running tight."
         }
         if snap.pressure == .warning || junkIsElevated {
-            return "Cleanup Recommended"
+            return "A quick tidy will help."
         }
         if hasAnythingToClean || junkCleaner.quickScanTotalBytes > 0 || !softwareUpdater.updates.isEmpty || !unusedApps.isEmpty {
-            return "Quick Scan Complete"
+            return "A few things worth reviewing."
         }
-        return "Your Mac Looks Fresh & Clean"
+        return "Your Mac is calm."
     }
 
     // MARK: - 4 Coherent Color-Coded Expandable Category Cards

@@ -845,14 +845,202 @@
     .reveal.visible { opacity: 1; transform: translateY(0); }
 
     @media (max-width: 920px) {
-      .story-grid { grid-template-columns: 1fr; }
-      .story-stage { order: -1; }
-      .install-grid, .safety-grid { grid-template-columns: 1fr; }
-      .dl-meta-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .story-grid { grid-template-columns: minmax(0, 1fr); }
+      .story-stage { order: -1; min-width: 0; max-width: 100%; }
+      .story-steps { min-width: 0; max-width: 100%; }
+      .install-grid, .safety-grid { grid-template-columns: minmax(0, 1fr); }
+      .install-img-card, .install-steps, .step-card { min-width: 0; max-width: 100%; }
     }
     @media (max-width: 660px) {
+      html, body { max-width: 100%; overflow-x: clip; }
+      .container { padding: 0 16px; }
+      section { padding: 60px 0; }
+      .sec-head { margin-bottom: 32px; }
+      .sec-head p { font-size: 14.5px; }
+
       .nav-links a:not(.nav-gh) { display: none; }
-      .safety-box { padding: 30px 18px; }
+
+      /* Hero mobile scaling */
+      .hero-shell { padding: 54px 0 48px; }
+      .hero-badge {
+        max-width: 100%;
+        padding: 6px 12px;
+        font-size: 11px;
+        gap: 7px;
+        flex-wrap: wrap;
+        justify-content: center;
+        text-align: center;
+        line-height: 1.35;
+        margin-bottom: 20px;
+      }
+      .hero h1 { font-size: clamp(1.92rem, 8.2vw, 2.55rem); line-height: 1.09; margin-bottom: 16px; }
+      .hero p.lead { font-size: 0.98rem; margin-bottom: 26px; }
+      .hero-meta { font-size: 11.5px; gap: 6px 10px; }
+      .scroll-cue { margin-top: 26px; }
+
+      /* Brew bar wraps cleanly with Copy always reachable */
+      .brew-bar {
+        display: flex;
+        width: 100%;
+        max-width: 100%;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px 10px;
+        padding: 10px 12px;
+        font-size: 11.5px;
+        text-align: left;
+      }
+      .brew-bar > div {
+        display: flex;
+        gap: 7px;
+        min-width: 0;
+        flex: 1 1 180px;
+        overflow: visible !important;
+      }
+      .brew-bar code {
+        min-width: 0;
+        flex: 1 1 180px;
+        white-space: normal;
+        word-break: break-word;
+        overflow-x: visible;
+        line-height: 1.42;
+      }
+      .brew-bar .copy-btn { flex-shrink: 0; margin-left: auto; }
+
+      /* Showcase stage & panes */
+      .story-step { padding: 11px 14px 11px 18px; }
+      .mac-menubar { padding: 6px 10px; font-size: 11px; gap: 8px; }
+      .mac-menubar-left { gap: 8px; min-width: 0; }
+      .mac-menubar-left span:nth-child(3),
+      .mac-menubar-left span:nth-child(4) { display: none; }
+      .mb-popover { width: min(268px, calc(100vw - 44px)); right: 0; }
+
+      .app-window { min-height: 0; border-radius: 16px; max-width: 100%; }
+      .win-topbar { padding: 11px 14px; }
+      .app-main { padding: 16px 14px; min-width: 0; }
+      .tab-pane { min-width: 0; gap: 10px; }
+      .mini-card { padding: 12px; min-width: 0; max-width: 100%; }
+      .demo-hud { max-width: calc(100% - 24px); white-space: normal; font-size: 11.5px; padding: 8px 13px; text-align: center; }
+
+      /* Stack pane headers so buttons and pills never clip right */
+      .pane-head { flex-direction: column; align-items: flex-start; gap: 9px; }
+      .pane-head h3 { font-size: 17px; }
+      .pane-head .demo-btn { align-self: flex-start; }
+      .hw-pill {
+        white-space: normal;
+        flex-wrap: wrap;
+        row-gap: 3px;
+        max-width: 100%;
+        font-size: 10px;
+        padding: 4px 9px;
+      }
+
+      /* Quick Scan rows & footer */
+      .qs-row { padding: 9px 10px; gap: 8px; }
+      .qs-row-l { min-width: 0; flex: 1 1 0; gap: 8px; }
+      .qs-row-l > div:last-child { min-width: 0; flex: 1 1 0; }
+      .qs-title { font-size: 12px; }
+      .qs-sub { font-size: 10.5px; line-height: 1.35; }
+      .qs-val { flex-shrink: 0; white-space: nowrap; font-size: 11.5px; }
+      .tab-pane[data-pane="quickscan"] > div:last-child {
+        flex-direction: column;
+        align-items: flex-start !important;
+        gap: 8px;
+      }
+
+      /* Memory tiles & footer */
+      .mem-tiles-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .tab-pane[data-pane="memory"] .mini-card.glow-mint > div:last-child {
+        flex-direction: column;
+        align-items: flex-start !important;
+        gap: 8px !important;
+      }
+      .active-app-row { gap: 9px; padding: 7px 8px; }
+      .app-name-line span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .app-trailing { width: 58px; }
+      .app-mem-val { white-space: nowrap; font-size: 11px; }
+
+      /* File / cache rows: paths truncate with ellipsis, sizes never wrap */
+      .check-row { padding: 8px 8px; gap: 8px; font-size: 11.5px; }
+      .check-row-l { flex: 1 1 0; min-width: 0; overflow: hidden; gap: 8px; }
+      .check-label {
+        display: block;
+        min-width: 0;
+        flex: 1 1 0;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .check-row > span:last-child {
+        white-space: nowrap;
+        flex-shrink: 0;
+        font-variant-numeric: tabular-nums;
+      }
+      .tab-pane[data-pane="apps"] .mini-card > div:first-child,
+      .tab-pane[data-pane="junk"] .mini-card > div:first-child,
+      .tab-pane[data-pane="updater"] .mini-card > div:first-child {
+        flex-wrap: wrap;
+        gap: 6px 10px;
+      }
+      .tab-pane[data-pane="apps"] .mini-card > div:first-child > div { min-width: 0; overflow-wrap: anywhere; }
+      #apps-total-size, #junk-total-size { white-space: nowrap; flex-shrink: 0; }
+
+      /* Big Files folder pills & notice bars */
+      .tab-pane[data-pane="bigfiles"] > .mini-card:nth-child(2) > div:first-child {
+        flex-wrap: wrap;
+        gap: 3px 10px;
+      }
+      .tab-pane[data-pane="bigfiles"] > .mini-card:nth-child(2) > div:last-child {
+        flex-wrap: wrap;
+      }
+      .folder-pill { white-space: nowrap; }
+      .tab-pane[data-pane="bigfiles"] > div:last-child {
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      /* Startup & History rows: descriptions truncate, pills never wrap or clip */
+      .tab-pane[data-pane="startup"] > div:nth-of-type(2),
+      .tab-pane[data-pane="history"] > div:nth-of-type(2) {
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .startup-row { gap: 8px; }
+      .startup-row > div:first-child { min-width: 0; flex: 1 1 0; }
+      .startup-row > div:first-child > div:first-child {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px 6px;
+      }
+      .startup-row > div:first-child > div:first-child span {
+        margin-left: 0 !important;
+        white-space: nowrap;
+      }
+      .startup-row > div:first-child > div:last-child {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .startup-row > span:last-child,
+      .putback-pill { flex-shrink: 0; white-space: nowrap; }
+
+      /* Safety, Compare, Install, FAQ, Support, Footer */
+      .safety-box { padding: 30px 18px; border-radius: 20px; }
+      .safety-item { padding: 16px; }
+      .compare-wrap { border-radius: 16px; max-width: 100%; -webkit-overflow-scrolling: touch; }
+      .dl-meta-bar { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+      .step-card { padding: 16px; }
+      details.faq-item summary { padding: 15px 16px; font-size: 14px; }
+      .faq-body { padding: 0 16px 16px; font-size: 13px; }
+      .support-card { padding: 30px 18px; border-radius: 20px; }
+      footer { flex-direction: column; align-items: flex-start; gap: 12px; }
+    }
+    @media (max-width: 520px) {
+      .cta-group { flex-direction: column; width: 100%; }
+      .cta-group .btn-primary,
+      .cta-group .btn-secondary { width: 100%; justify-content: center; }
     }
     @media (prefers-reduced-motion: reduce) {
       .reveal { opacity: 1; transform: none; }
@@ -1481,11 +1669,11 @@
       <div class="dl-meta-bar">
         <div class="dl-meta-item glow-card">
           <span class="dl-meta-label">Version &amp; Date</span>
-          <span class="dl-meta-val">v2.0.0 &middot; Dec 2026</span>
+          <span class="dl-meta-val">v2.0.2 &middot; Dec 2026</span>
         </div>
         <div class="dl-meta-item glow-card">
           <span class="dl-meta-label">Download Size</span>
-          <span class="dl-meta-val">7.4 MB DMG &middot; 6.4 MB ZIP</span>
+          <span class="dl-meta-val">7.6 MB DMG &middot; 6.5 MB ZIP</span>
         </div>
         <div class="dl-meta-item glow-card">
           <span class="dl-meta-label">Checksum</span>

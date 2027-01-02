@@ -4,7 +4,7 @@ import Observation
 import Sparkle
 import SwiftUI
 
-struct AppReleaseInfo: Equatable, Sendable {
+struct AppReleaseInfo: Equatable, Sendable, Codable {
     let version: String
     let tagName: String
     let title: String
@@ -165,6 +165,14 @@ final class BrimlessSparkleUserDriver: NSObject, SPUUserDriver {
         autoInstallOnUpdateFound = false
         if let reply = popInstallReply() {
             reply(.dismiss)
+        }
+    }
+
+    /// Skips the pending Sparkle update prompt so Sparkle and Brimless both suppress that version.
+    func skipPendingPrompt() {
+        autoInstallOnUpdateFound = false
+        if let reply = popInstallReply() {
+            reply(.skip)
         }
     }
 
@@ -344,6 +352,8 @@ final class UpdateService {
 
     private static let autoUpdateDefaultsKey = "brimless.automaticUpdatesEnabled"
     private static let lastLaunchedVersionKey = "brimless.lastLaunchedVersion"
+    private static let cachedAvailableUpdateKey = "brimless.cachedAvailableUpdate"
+    private static let skippedUpdateVersionKey = "brimless.skippedUpdateVersion"
 
     private(set) var status: UpdateStatus = .idle
     private(set) var availableUpdate: AppReleaseInfo?
@@ -358,7 +368,7 @@ final class UpdateService {
 
     var automaticUpdatesEnabled: Bool {
         didSet {
-            UserDefaults.standard.set(automaticUpdatesEnabled, forKey: Self.autoUpdateDefaultsKey)
+            defaults.set(automaticUpdatesEnabled, forKey: Self.autoUpdateDefaultsKey)
             if let updater {
                 updater.automaticallyChecksForUpdates = automaticUpdatesEnabled
                 updater.updateCheckInterval = Self.dailyCheckIntervalSeconds
@@ -366,6 +376,12 @@ final class UpdateService {
         }
     }
 
+    @ObservationIgnored
+    private let defaults: UserDefaults
+    @ObservationIgnored
+    private let currentVersionOverride: String?
+    @ObservationIgnored
+    private var isUserInitiatedCheck = false
     @ObservationIgnored
     private var updater: SPUUpdater?
     @ObservationIgnored
@@ -375,14 +391,21 @@ final class UpdateService {
     @ObservationIgnored
     private var activeCheckContinuation: CheckedContinuation<Void, Never>?
 
-    init(configureSparkle: Bool = true) {
+    init(
+        configureSparkle: Bool = true,
+        defaults: UserDefaults = .standard,
+        currentVersionOverride: String? = nil
+    ) {
+        self.defaults = defaults
+        self.currentVersionOverride = currentVersionOverride
         self.userDriver = BrimlessSparkleUserDriver()
-        if UserDefaults.standard.object(forKey: Self.autoUpdateDefaultsKey) == nil {
+        if defaults.object(forKey: Self.autoUpdateDefaultsKey) == nil {
             self.automaticUpdatesEnabled = true
         } else {
-            self.automaticUpdatesEnabled = UserDefaults.standard.bool(forKey: Self.autoUpdateDefaultsKey)
+            self.automaticUpdatesEnabled = defaults.bool(forKey: Self.autoUpdateDefaultsKey)
         }
         self.userDriver.service = self
+        restorePersistedUpdateIfValid()
 
         if configureSparkle {
             configureSparkleIfAvailable()
@@ -390,7 +413,43 @@ final class UpdateService {
     }
 
     var currentVersion: String {
-        (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String) ?? "2.0.0"
+        if let override = currentVersionOverride { return override }
+        return (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String) ?? "2.0.0"
+    }
+
+    var skippedVersion: String? {
+        defaults.string(forKey: Self.skippedUpdateVersionKey)
+    }
+
+    private func restorePersistedUpdateIfValid() {
+        let current = currentVersion
+        if let skipped = skippedVersion, !Self.isVersion(skipped, newerThan: current) {
+            defaults.removeObject(forKey: Self.skippedUpdateVersionKey)
+        }
+
+        guard let data = defaults.data(forKey: Self.cachedAvailableUpdateKey),
+              let cached = try? JSONDecoder().decode(AppReleaseInfo.self, from: data) else {
+            return
+        }
+
+        // Clear stale cache once the user has installed that version (or newer),
+        // or if the user explicitly skipped that version.
+        guard Self.isVersion(cached.version, newerThan: current),
+              skippedVersion != cached.version else {
+            defaults.removeObject(forKey: Self.cachedAvailableUpdateKey)
+            return
+        }
+
+        availableUpdate = cached
+        status = .available(cached)
+    }
+
+    private func persistAvailableUpdate(_ release: AppReleaseInfo?) {
+        if let release, let data = try? JSONEncoder().encode(release) {
+            defaults.set(data, forKey: Self.cachedAvailableUpdateKey)
+        } else {
+            defaults.removeObject(forKey: Self.cachedAvailableUpdateKey)
+        }
     }
 
     private func configureSparkleIfAvailable() {
@@ -411,16 +470,14 @@ final class UpdateService {
         delegateProxy.onFindValidUpdate = { [weak self] item in
             guard let self else { return }
             let release = Self.releaseInfo(from: item)
-            self.availableUpdate = release
-            if !self.status.isBusy {
-                self.status = .available(release)
-            }
+            self.recordDiscoveredUpdate(release)
         }
 
         delegateProxy.onDidNotFindUpdate = { [weak self] _ in
             guard let self else { return }
             if !self.userDriver.hasPendingInstallReply {
                 self.availableUpdate = nil
+                self.persistAvailableUpdate(nil)
                 self.status = .upToDate(latestVersion: self.currentVersion)
                 self.finishActiveCheck()
             }
@@ -430,6 +487,7 @@ final class UpdateService {
             guard let self else { return }
             if Self.isNoUpdateError(error) {
                 self.availableUpdate = nil
+                self.persistAvailableUpdate(nil)
                 self.status = .upToDate(latestVersion: self.currentVersion)
             } else {
                 self.status = .error(Self.friendlyErrorMessage(for: error))
@@ -465,12 +523,35 @@ final class UpdateService {
         guard automaticUpdatesEnabled, let updater else { return }
         updater.automaticallyChecksForUpdates = true
         updater.updateCheckInterval = Self.dailyCheckIntervalSeconds
+
+        // If an update badge was restored from a previous session, quietly re-verify in the
+        // background after launch settles so the badge stays accurate without blocking startup.
+        if availableUpdate != nil {
+            Task { [weak self] in
+                try? await Task.sleep(for: .seconds(2.5))
+                guard !Task.isCancelled, let self, self.automaticUpdatesEnabled, let updater = self.updater else {
+                    return
+                }
+                if !self.status.isBusy, updater.canCheckForUpdates {
+                    updater.checkForUpdatesInBackground()
+                }
+            }
+        }
     }
 
     private func detectJustUpdated() {
         let current = currentVersion
-        let previous = UserDefaults.standard.string(forKey: Self.lastLaunchedVersionKey)
-        UserDefaults.standard.set(current, forKey: Self.lastLaunchedVersionKey)
+        let previous = defaults.string(forKey: Self.lastLaunchedVersionKey)
+        defaults.set(current, forKey: Self.lastLaunchedVersionKey)
+
+        // Ensure any cached update that is no longer newer than the running version is cleared.
+        if let cached = availableUpdate, !Self.isVersion(cached.version, newerThan: current) {
+            availableUpdate = nil
+            persistAvailableUpdate(nil)
+            if case .available = status {
+                status = .idle
+            }
+        }
 
         if let previous, !previous.isEmpty, Self.isVersion(current, newerThan: previous) {
             justUpdatedVersion = current
@@ -513,6 +594,7 @@ final class UpdateService {
         }
 
         userDriver.autoInstallOnUpdateFound = false
+        isUserInitiatedCheck = true
         status = .checking
 
         await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
@@ -549,10 +631,20 @@ final class UpdateService {
     }
 
     /// Dismisses a pending Sparkle update prompt when the user chooses "Later" or closes the sheet,
-    /// freeing Sparkle's session cleanly while preserving the known `availableUpdate` badge.
+    /// freeing Sparkle's session cleanly while preserving the persisted `availableUpdate` badge.
     func dismissUpdatePromptIfNeeded() {
         guard userDriver.hasPendingInstallReply else { return }
         userDriver.dismissPendingPrompt()
+    }
+
+    /// Skips the currently available update version across relaunches until a newer version ships.
+    func skipAvailableUpdate() {
+        guard let version = availableUpdate?.version else { return }
+        defaults.set(version, forKey: Self.skippedUpdateVersionKey)
+        availableUpdate = nil
+        persistAvailableUpdate(nil)
+        userDriver.skipPendingPrompt()
+        status = .idle
     }
 
     func cancelActiveUpdate() {
@@ -571,9 +663,35 @@ final class UpdateService {
         canRetryTermination = false
     }
 
-    func driverDidFindUpdate(_ release: AppReleaseInfo) {
+    private func recordDiscoveredUpdate(_ release: AppReleaseInfo) {
+        guard Self.isVersion(release.version, newerThan: currentVersion) else {
+            availableUpdate = nil
+            persistAvailableUpdate(nil)
+            return
+        }
+
+        if let skipped = skippedVersion {
+            if release.version == skipped && !isUserInitiatedCheck {
+                return
+            }
+            if Self.isVersion(release.version, newerThan: skipped) || isUserInitiatedCheck {
+                defaults.removeObject(forKey: Self.skippedUpdateVersionKey)
+            }
+        }
+
         availableUpdate = release
-        status = .available(release)
+        persistAvailableUpdate(release)
+        switch status {
+        case .downloading, .extracting, .installing:
+            break
+        default:
+            status = .available(release)
+        }
+    }
+
+    func driverDidFindUpdate(_ release: AppReleaseInfo) {
+        recordDiscoveredUpdate(release)
+        isUserInitiatedCheck = false
         canCancelCurrentOperation = false
         canRetryTermination = false
         finishActiveCheck()
@@ -592,13 +710,16 @@ final class UpdateService {
             isInformationOnly: existing.isInformationOnly
         )
         availableUpdate = updated
+        persistAvailableUpdate(updated)
         if case .available = status {
             status = .available(updated)
         }
     }
 
     func driverDidNotFindUpdate() {
+        isUserInitiatedCheck = false
         availableUpdate = nil
+        persistAvailableUpdate(nil)
         status = .upToDate(latestVersion: currentVersion)
         canCancelCurrentOperation = false
         canRetryTermination = false
@@ -606,8 +727,10 @@ final class UpdateService {
     }
 
     func driverDidEncounterError(_ error: Error) {
+        isUserInitiatedCheck = false
         if Self.isNoUpdateError(error) {
             availableUpdate = nil
+            persistAvailableUpdate(nil)
             status = .upToDate(latestVersion: currentVersion)
         } else {
             status = .error(Self.friendlyErrorMessage(for: error))
@@ -778,13 +901,10 @@ final class UpdateService {
 
     private nonisolated static func decodeHTMLEntities(_ text: String) -> String {
         let namedEntities: [(String, String)] = [
-            ("&amp;", "&"),
+            ("&quot;", "\""),
+            ("&apos;", "'"),
             ("&lt;", "<"),
             ("&gt;", ">"),
-            ("&quot;", "\""),
-            ("&#39;", "'"),
-            ("&#x27;", "'"),
-            ("&apos;", "'"),
             ("&nbsp;", " "),
             ("&middot;", "·"),
             ("&bull;", "•"),
@@ -793,10 +913,45 @@ final class UpdateService {
             ("&rarr;", "→"),
             ("&hellip;", "…")
         ]
-        var result = text
-        for (entity, replacement) in namedEntities {
-            result = result.replacingOccurrences(of: entity, with: replacement)
+
+        var current = text
+        // Loop up to 3 passes so double-encoded feeds (e.g. `&amp;quot;What&amp;#x27;s New&amp;quot;`)
+        // decode cleanly without risking infinite expansion.
+        for _ in 0..<3 {
+            var next = current
+            next = decodeNumericHTMLEntities(next)
+            for (entity, replacement) in namedEntities {
+                next = next.replacingOccurrences(of: entity, with: replacement)
+            }
+            next = next.replacingOccurrences(of: "&amp;", with: "&")
+            if next == current { break }
+            current = next
         }
-        return result
+        return current
+    }
+
+    private nonisolated static func decodeNumericHTMLEntities(_ text: String) -> String {
+        guard let regex = try? NSRegularExpression(pattern: #"&#(?:x([0-9A-Fa-f]+)|(\d+));"#) else {
+            return text
+        }
+        let nsText = text as NSString
+        let matches = regex.matches(in: text, range: NSRange(location: 0, length: nsText.length))
+        guard !matches.isEmpty else { return text }
+
+        let mutable = NSMutableString(string: text)
+        for match in matches.reversed() {
+            let scalarValue: UInt32?
+            if match.range(at: 1).location != NSNotFound {
+                scalarValue = UInt32(nsText.substring(with: match.range(at: 1)), radix: 16)
+            } else if match.range(at: 2).location != NSNotFound {
+                scalarValue = UInt32(nsText.substring(with: match.range(at: 2)), radix: 10)
+            } else {
+                scalarValue = nil
+            }
+            if let value = scalarValue, let scalar = UnicodeScalar(value) {
+                mutable.replaceCharacters(in: match.range, with: String(scalar))
+            }
+        }
+        return mutable as String
     }
 }

@@ -384,6 +384,21 @@ struct UpdateSheetView: View {
 
             switch updateService.status {
             case .available(let release):
+                if !release.isInformationOnly {
+                    Button {
+                        updateService.skipAvailableUpdate()
+                        dismiss()
+                    } label: {
+                        Text("Skip")
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundStyle(.secondary)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 8)
+                    }
+                    .buttonStyle(BrimSubtleButtonStyle(cornerRadius: 9, hoverFillOpacity: 0.08, showHoverBorder: false))
+                    .help("Hide the update badge for v\(release.version) until a newer version ships")
+                }
+
                 Button {
                     updateService.dismissUpdatePromptIfNeeded()
                     dismiss()
